@@ -64,7 +64,7 @@ fixtures/ws1/         FX-01..FX-09 provisional fixtures + manifest.json
 fixtures/tickets/     the 30-ticket course dataset
 scripts/live_smoke.py bounded live run that writes human-review evidence
 tests/                offline unit, contract and HTTP tests (+ opt-in live tests)
-docs/pr/              PR body drafts for HQ02/HQ03/HQ04
+docs/pr/              WS1_PR_BODY.md: combined PR body for HQ02/HQ03/HQ04
 ```
 
 ### Decisions awaiting approval (Richard / HQ01)
