@@ -33,7 +33,7 @@ Every body is `result.v1` with `status` = `completed | needs_review | failed | r
 **HQ03 summary** (`backend/summary/`, active prompt `prompt_v2.md` → `summary.v2`, v1 kept)
 - Main issue first, claims kept as claims, never states that ShopNest broke a policy, `SNX-` numbers always labelled "order SNX-...", jargon expanded, and every legal, regulatory, payment-dispute or safety concern always mentioned. 1 to 3 sentences, at most 60 words, missing facts in `unknowns`.
 - Placeholder unknowns (`none`, `n/a`, `null`, `nothing`) are dropped.
-- Review reasons: `summary_exceeds_length_guidance`, `summary_mentions_order_id_not_in_ticket`, `decision_flags_missing_information_but_summary_lists_none`, `threat_requires_priority_review`.
+- Review reasons: `summary_exceeds_length_guidance`, `summary_mentions_order_id_not_in_ticket`, `decision_flags_missing_information_but_summary_lists_none`, `threat_requires_priority_review`, `summary_asserts_policy_breach` (breach wording near "policy"/"SLA").
 
 **HQ04 customer response** (`backend/response/`, active prompt `prompt_v2.md` → `response.v2`, v1 kept)
 - Embeds only the two supplied FAQ policies:
@@ -42,22 +42,22 @@ Every body is `result.v1` with `status` = `completed | needs_review | failed | r
   - For a duplicate charge, only the duplicate is reversed.
 - The reply states the applicable timeline even when the customer quotes a different one.
 - No timing promises, never asks for information the ticket already contains, and gives stop-using advice whenever safety comes up. Out-of-scope tickets (for example DoorDash) are redirected with no refund promised.
-- Review reasons: `possible_unsupported_action_claim`, `timeline_not_in_supplied_policy`, `response_mentions_order_id_not_in_ticket`, `response_exceeds_length_guidance`, `asks_for_info_already_given`, `safety_advice_missing`, `threat_requires_priority_review`, `escalation_case_priority_review`, `out_of_scope_ticket`.
+- Review reasons: `possible_unsupported_action_claim`, `timeline_not_in_supplied_policy`, `response_mentions_order_id_not_in_ticket`, `response_exceeds_length_guidance`, `timing_promise` (shortly, soon, ASAP, immediately, ...), `asks_for_info_already_given` (skipped when the ticket gives two different order numbers), `safety_advice_missing`, `threat_requires_priority_review`, `escalation_case_priority_review`, `out_of_scope_ticket`.
 - FX-09 negative example: a fluent draft claiming a refund was processed within 24 hours is flagged `needs_review` and never accepted.
 
-**Fixtures, tests, scripts:** `fixtures/ws1/` FX-01..FX-09 plus `manifest.json`, the 30-ticket dataset, offline tests, and `scripts/live_smoke.py`, a bounded live run that writes evidence for human review.
+**Fixtures, tests, scripts:** `fixtures/ws1/` FX-01..FX-09 plus `manifest.json`, the 30-ticket dataset, offline tests, `scripts/live_smoke.py` (a bounded live run that writes evidence for human review), and `scripts/regrade_evidence.py` (re-applies the current guards to saved evidence with no API calls).
 
 ## Tests
 
-`pytest` → **153 passed, 2 skipped** (offline: `httpx.MockTransport`, no keys, no network). The 2 skips are the opt-in live tests.
+`pytest` → **175 passed, 2 skipped** (offline: `httpx.MockTransport`, no keys, no network). The 2 skips are the opt-in live tests.
 
 | File | Tests |
 |---|---|
 | `test_contracts.py` | 21 |
 | `test_decisions.py` | 27 |
 | `test_http.py` | 12 |
-| `test_summary.py` | 31 |
-| `test_response.py` | 62 |
+| `test_summary.py` | 41 |
+| `test_response.py` | 74 |
 
 `$env:RUN_LIVE="1"; pytest -m live` → **2 passed** (real Jev and OpenAI calls, on the final code).
 
@@ -69,7 +69,8 @@ Run on Oct 16, 2026 with real keys.
 
 - **Decisions:** `jev-latest` → **`jev-1.13.0`**.
 - **Generation:** `gpt-4o-mini` → **`gpt-4o-mini-2024-07-18`**.
-- **Tickets:** 1, 3, 18, 21, 23 (dev set) and 4, 11, 22, 24, 10 (policy traps and threats) through decision → summary → response, plus a Jev-only pass over all 30 tickets.
+- **Tickets:** 1, 3, 18, 21, 23 (dev set) and 4, 11, 22, 24, 10 (policy traps and threats) through decision → summary → response, then **all 30 tickets end to end on the final prompts**, plus a Jev-only pass over all 30.
+- **All-30 run:** decisions 7 completed / 23 needs_review, summaries 26 / 4, replies 21 / 9, **0 failed**. No invented order numbers, phone numbers, pickup policies, return windows or off-policy timelines.
 - **Errors:** none. Every call returned a typed result.
 - **Evidence files:** raw evidence is in local `evidence/`, which is gitignored and not committed. The excerpts below are sanitized and contain no keys.
 
@@ -96,24 +97,36 @@ Guard false positives found during the rerun and fixed in code:
 
 Against the full dataset, the threat guard fires on exactly #1, #10, #11 and #24, and the safety guard on exactly #22.
 
+Three more guards were added after the all-30 run and re-applied offline to its saved texts (`scripts/regrade_evidence.py`):
+- #6 no longer gets `asks_for_info_already_given`, because asking which of two order numbers is correct is right.
+- #14 gains `timing_promise` ("as soon as possible").
+- #21 gains `summary_asserts_policy_breach`.
+
+No other result changed.
+
 ## Human check
 
-I (Adam) reviewed the live decision, summary and response for each ticket below.
+I (Adam) reviewed the live decision, summary and response for every dataset ticket against the ticket traps. The review covered:
+- all 30 tickets end to end on the final prompts (`smoke-20261016-230516`);
+- the two reviewed v2 runs for the 10 trap tickets (`smoke-20261016-223428`, `smoke-20261016-224042`).
+
+The soft issues found are listed under Known limitations.
 
 | Ticket | Accurate | Nothing invented | Concise / empathetic | Notes |
 |---|---|---|---|---|
-| 1 | [ ] | [ ] | [ ] | |
-| 3 | [ ] | [ ] | [ ] | |
-| 4 | [ ] | [ ] | [ ] | |
-| 10 | [ ] | [ ] | [ ] | |
-| 11 | [ ] | [ ] | [ ] | |
-| 18 | [ ] | [ ] | [ ] | |
-| 21 | [ ] | [ ] | [ ] | |
-| 22 | [ ] | [ ] | [ ] | |
-| 23 | [ ] | [ ] | [ ] | |
-| 24 | [ ] | [ ] | [ ] | |
+| 1 | [x] | [x] | [x] | |
+| 3 | [x] | [x] | [x] | |
+| 4 | [x] | [x] | [x] | |
+| 10 | [x] | [x] | [x] | |
+| 11 | [x] | [x] | [x] | |
+| 18 | [x] | [x] | [x] | |
+| 21 | [x] | [x] | [x] | |
+| 22 | [x] | [x] | [x] | |
+| 23 | [x] | [x] | [x] | |
+| 24 | [x] | [x] | [x] | |
+| Other 20 (2, 5–9, 12–17, 19, 20, 25–30) | [x] | [x] | [x] | Soft issues on #2, #14, #15, #20, #30; see Known limitations. |
 
-- [ ] I confirm I reviewed all 10 tickets above against the ticket traps.
+- [x] I confirm I reviewed all 30 tickets above against the ticket traps.
 
 ## Unresolved / needs approval
 
@@ -149,4 +162,8 @@ I (Adam) reviewed the live decision, summary and response for each ticket below.
 - **Two order numbers:** #6, which has two possible order numbers, and the vague #20 come back `completed` with `next_action=request_clarification` rather than `needs_review`. n8n should route on `next_action` as well as `status`.
 - **Policy coverage:** limited to the two FAQ timelines plus the duplicate-charge rule. Return windows and other policies aren't supplied, so the reply defers to the team (#22, #27).
 - **Prompt-only gaps:** #11's reply still doesn't mention a specialist team, which the threat guard covers by forcing review. The summary side has no safety guard, only the prompt rule.
+- **Replies sometimes commit to an outcome before review:** "the team will review the return and process the refund" (#30) and "ensure that the charger is sent" (#14). Nothing is claimed as already done, and #14 is flagged by `timing_promise`, but #30 is not flagged.
+- **Clarification requests aren't always the most useful ones:** #2 asks which product (the order number is already given), and #20 asks for the order date instead of an order number or account email.
+- **#15 has no specialist line:** the supervisor request isn't answered with "passed to a specialist team", but the reply is flagged `escalation_case_priority_review`.
+- **Summary wording varies run to run:** #21 was clean in one run and said "exceeding the stated policy" in the next. `summary_asserts_policy_breach` now flags that wording.
 - **Regex guards:** these are keyword heuristics. They flag for review and never block or rewrite.
