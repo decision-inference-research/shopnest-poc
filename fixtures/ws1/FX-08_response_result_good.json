@@ -1,0 +1,24 @@
+{
+  "schema_version": "result.v1",
+  "request_id": "run-001",
+  "support_ticket_id": "TKT-001",
+  "status": "completed",
+  "data": {
+    "schema_version": "generation.v1",
+    "artifact_id": "customer_response:TKT-001:run-001",
+    "kind": "customer_response",
+    "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details as soon as we have them.",
+    "generator": {
+      "id": "openai",
+      "version": "gpt-4o-mini-2024-07-18"
+    },
+    "prompt_version": "response.v1",
+    "source_ticket_id": "TKT-001",
+    "unknowns": []
+  },
+  "error": null,
+  "review": {
+    "required": false,
+    "reasons": []
+  }
+}

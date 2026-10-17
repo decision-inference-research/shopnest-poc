@@ -1,0 +1,9 @@
+{
+  "schema_version": "request.v1",
+  "request_id": "run-001",
+  "ticket": {
+    "schema_version": "ticket.v1",
+    "support_ticket_id": "TKT-001",
+    "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+  }
+}

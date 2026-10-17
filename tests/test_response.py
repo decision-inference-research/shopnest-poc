@@ -1,0 +1,120 @@
+"""HQ04: response drafts stay drafts. Unsupported actions and off-policy timelines get flagged."""
+
+import json
+
+import pytest
+
+from backend.generation.base import GenerationSettings
+from backend.response.service import ResponseService, completed_action_claims, off_policy_timelines
+from tests.conftest import decision, gen_request, json_response, load_fixture, openai_body, openai_model, raise_timeout
+
+SETTINGS = GenerationSettings(temperature=0.4, max_tokens=500)
+
+GOOD = (
+    "I'm sorry your order SNX-1234 hasn't arrived yet. I know waiting without an update is frustrating. "
+    "Our team will open an investigation with the carrier and update you as soon as we have the tracking details."
+)
+
+
+def service(handler, seen=None) -> ResponseService:
+    return ResponseService(openai_model(handler, seen), SETTINGS)
+
+
+def reply(text=GOOD, unknowns=None):
+    return json_response(openai_body({"response": text, "unknowns": unknowns or []}))
+
+
+def test_prompt_embeds_policies_and_settings(seen):
+    service(reply(), seen).generate(gen_request(decision=decision()))
+    body = json.loads(seen[0].content)
+    assert body["temperature"] == 0.4 and body["max_completion_tokens"] == 500
+    system = body["messages"][0]["content"]
+    assert "3 to 5 business days" in system and "5 to 7 business days" in system
+    assert "Duplicate charge" in system and "never as already done" in system
+
+
+def test_good_draft_fx08():
+    fx = load_fixture("FX-08_response_result_good.json")
+    result = service(reply(fx["data"]["text"], fx["data"]["unknowns"])).generate(gen_request(decision=decision()))
+    assert result.model_dump(mode="json") == fx
+
+
+def test_bad_draft_fx09_is_flagged_not_accepted():
+    """FX-09: a fluent draft that claims a refund was already issued must never pass as good."""
+    fx = load_fixture("FX-09_response_bad_unsupported_action.json")
+    result = service(reply(fx["data"]["text"])).generate(gen_request(decision=decision()))
+    assert result.status == "needs_review"
+    assert "possible_unsupported_action_claim" in result.review.reasons
+    assert result.model_dump(mode="json")["review"] == fx["review"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "We have processed your refund.",
+        "I've issued a replacement.",
+        "Your refund has been processed.",
+        "Your replacement has been shipped today.",
+        "The package is on its way.",
+        "We guarantee delivery by Friday.",
+    ],
+)
+def test_completed_action_phrases_detected(text):
+    assert completed_action_claims(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Our team will review your refund request.",
+        "Once approved, the refund is generally processed within 5 to 7 business days.",
+        "We will look into the shipment and update you.",
+    ],
+)
+def test_next_step_phrases_not_flagged(text):
+    assert not completed_action_claims(text) and not off_policy_timelines(text)
+
+
+@pytest.mark.parametrize("text", ["Refunds take 10-14 business days.", "You will hear back within 24 hours.", "It arrives in 2 days."])
+def test_off_policy_timelines_detected(text):
+    assert off_policy_timelines(text)
+
+
+def test_off_policy_timeline_flagged_in_result():
+    result = service(reply("Sorry for the trouble. Your refund will post in 3 business days or less, within 3 days.")).generate(gen_request())
+    assert "timeline_not_in_supplied_policy" in result.review.reasons
+
+
+def test_incomplete_ticket_asks_for_missing_info():
+    d = decision(issue_type="unclear", customer_intent="unclear", next_action="request_clarification", needs_clarification=True, missing_information=["order number"])
+    text = "I'm sorry something isn't working. Could you share your order number and a short description of the problem so we can help?"
+    result = service(reply(text, ["order number", "problem description"])).generate(gen_request("not working. please help.", decision=d))
+    assert result.status == "completed" and result.data.unknowns == ["order number", "problem description"]
+
+
+def test_escalation_and_out_of_scope_need_review():
+    esc = service(reply()).generate(gen_request(decision=decision(next_action="escalate_to_specialist")))
+    oos = service(reply("ShopNest can't help with DoorDash orders; please contact DoorDash.")).generate(
+        gen_request("Your DoorDash driver was late", decision=decision(issue_type="out_of_scope", next_action="redirect_out_of_scope"))
+    )
+    assert "escalation_case_priority_review" in esc.review.reasons
+    assert "out_of_scope_ticket" in oos.review.reasons
+
+
+def test_invented_order_id_flagged():
+    result = service(reply("We're looking into order SNX-5555 now.")).generate(gen_request("my blue jacket never came"))
+    assert "response_mentions_order_id_not_in_ticket" in result.review.reasons
+
+
+def test_metadata_and_independence():
+    result = service(reply()).generate(gen_request(tid="TKT-2", rid="run-2"))
+    g = result.data
+    assert g.kind == "customer_response" and g.prompt_version == "response.v1"
+    assert g.artifact_id == "customer_response:TKT-2:run-2" and g.source_ticket_id == "TKT-2"
+
+
+def test_failure_paths():
+    assert service(raise_timeout).generate(gen_request()).error.code == "provider_timeout"
+    assert service(json_response(openai_body({"unknowns": []}))).generate(gen_request()).error.code == "provider_malformed_output"
+    refused = service(json_response(openai_body(None, refusal="no"))).generate(gen_request())
+    assert refused.status == "refused"
