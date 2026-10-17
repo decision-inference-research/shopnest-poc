@@ -59,10 +59,13 @@ NEXT_ACTION_CRITERIA: dict[str, str] = {
 MISSING_INFO_QUESTIONS: dict[str, dict] = {
     "missing_order_id": {
         "label": "order number",
-        "instructions": "Is a single, complete ShopNest order number missing from this ticket?",
+        "instructions": "Is a single, complete ShopNest order number missing from this ticket? "
+        "ShopNest order numbers look like SNX- followed by digits (for example SNX-4421 or #SNX-9021). "
+        "Such a string counts as a given order number even if the customer does not call it an order number "
+        "and even if it appears without any label.",
         "criteria": {
-            "true": "No order number is given, the number looks incomplete, or the customer gives two conflicting numbers.",
-            "false": "Exactly one clear order number such as SNX-4421 is given.",
+            "true": "No SNX- number is given, the number looks incomplete, or the customer gives two conflicting numbers.",
+            "false": "Exactly one SNX- number with digits is given anywhere in the ticket, labelled or not.",
         },
     },
     "missing_product": {

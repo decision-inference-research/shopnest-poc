@@ -40,6 +40,15 @@ def test_sends_one_fanout_request_with_bearer_auth(seen):
     assert set(body["questions"]["issue_type"]["criteria"]) >= {"delivery_delay", "out_of_scope", "unclear"}
 
 
+def test_missing_order_id_question_counts_unlabelled_snx_numbers(seen):
+    """Live ticket 23 ('SNX-3301. DOA unit.') was reported as missing an order number."""
+    run(json_response(jev_body()), seen=seen)
+    q = json.loads(seen[0].content)["questions"]["missing_order_id"]
+    assert q["type"] == "noul"
+    assert "SNX-" in q["instructions"] and "does not call it an order number" in q["instructions"]
+    assert "labelled or not" in q["criteria"]["false"]
+
+
 # ------------------------------------------------------------ normal tickets
 
 
