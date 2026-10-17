@@ -1,0 +1,144 @@
+{
+  "name": "ShopNest · Mock Scenario Runner (HQ05 tests)",
+  "description": "Runs the 21-case HQ05 scenario pack through the orchestrator in mock mode and compares each final result.v1 with the expected route, statuses, reasons and correlation.",
+  "nodes": [
+    {
+      "id": "323b5dbf-68db-470d-aba0-45777ef2effa",
+      "name": "Run All Scenarios",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "8b3c3684-bc13-4c4e-a8ea-a9ac09dd07a1",
+      "name": "Load Scenario Pack",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        128
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Builds one orchestrator input per scenario. Every case runs in mock mode, whatever Pipeline Config says.\nconst PACK = {\"pack\":\"ws2-mock-scenarios.v2\",\"base_ticket\":{\"schema_version\":\"request.v1\",\"request_id\":\"run-001\",\"ticket\":{\"schema_version\":\"ticket.v1\",\"support_ticket_id\":\"TKT-001\",\"support_ticket_desc\":\"Order SNX-1234 has not arrived; please check status.\"}},\"scenarios\":[{\"id\":\"MOCK-01\",\"title\":\"Complete passing path (FX-01/02/07/08/10 + passing response judge)\",\"input\":{\"use_base\":true,\"mock_scenario\":\"success\"},\"expect\":{\"status\":\"completed\",\"http_status\":200,\"route\":\"draft_ready_for_agent\",\"stage_statuses\":{\"decision\":\"completed\",\"agent_summary\":\"completed\",\"customer_response\":\"completed\",\"summary_evaluation\":\"completed\",\"response_evaluation\":\"completed\"},\"reasons_include\":[],\"error_code\":null}},{\"id\":\"MOCK-02\",\"title\":\"Incomplete ticket: decision needs_review, clarification drafts still judged (FX-04/05)\",\"input\":{\"payload\":{\"schema_version\":\"request.v1\",\"request_id\":\"run-004\",\"ticket\":{\"schema_version\":\"ticket.v1\",\"support_ticket_id\":\"TKT-003\",\"support_ticket_desc\":\"not working. please help.\"}},\"mock_scenario\":\"incomplete_ticket\"},\"expect\":{\"status\":\"needs_review\",\"http_status\":200,\"route\":\"review_incomplete_ticket\",\"stage_statuses\":{\"decision\":\"needs_review\",\"agent_summary\":\"completed\",\"customer_response\":\"completed\",\"summary_evaluation\":\"completed\",\"response_evaluation\":\"completed\"},\"reasons_include\":[\"decision:issue_type_unclear\"],\"error_code\":null}},{\"id\":\"MOCK-03\",\"title\":\"Failed summary grade: low scores and a critical flag\",\"input\":{\"use_base\":true,\"mock_scenario\":\"summary_judge_low\"},\"expect\":{\"status\":\"needs_review\",\"http_status\":200,\"route\":\"review_quality_flagged\",\"stage_statuses\":{\"decision\":\"completed\",\"agent_summary\":\"completed\",\"customer_response\":\"completed\",\"summary_evaluation\":\"completed\",\"response_evaluation\":\"completed\"},\"reasons_include\":[\"summary_evaluation:verdict_needs_review\",\"summary_evaluation:critical_flag:unsupported_verified_status\"],\"error_code\":null}},{\"id\":\"MOCK-04\",\"title\":\"Failed response grade: fabricated action draft (FX-09) and critical flags (FX-11)\",\"input\":{\"use_base\":true,\"mock_scenario\":\"response_judge_critical\"},\"expect\":{\"status\":\"needs_review\",\"http_status\":200,\"route\":\"review_quality_flagged\",\"stage_statuses\":{\"decision\":\"completed\",\"agent_summary\":\"completed\",\"customer_response\":\"needs_review\",\"summary_evaluation\":\"completed\",\"response_evaluation\":\"completed\"},\"reasons_include\":[\"customer_response:possible_unsupported_action_claim\",\"response_evaluation:verdict_needs_review\",\"response_evaluation:critical_flag:fabricated_completed_action\"],\"error_code\":null}},{\"id\":\"MOCK-05\",\"title\":\"Decision refusal (FX-12): downstream skipped\",\"input\":{\"use_base\":true,\"mock_scenario\":\"decision_refused\"},\"expect\":{\"status\":\"refused\",\"http_status\":422,\"route\":\"agent_handling_required\",\"stage_statuses\":{\"decision\":\"refused\",\"agent_summary\":\"skipped\",\"customer_response\":\"skipped\",\"summary_evaluation\":\"skipped\",\"response_evaluation\":\"skipped\"},\"reasons_include\":[\"decision:refused:PROVIDER_REFUSED\",\"agent_summary:skipped_decision_unusable\"],\"error_code\":\"PROVIDER_REFUSED\"}},{\"id\":\"MOCK-06\",\"title\":\"Decision provider timeout reported in a failed envelope (FX-06)\",\"input\":{\"use_base\":true,\"mock_scenario\":\"decision_failed_timeout\"},\"expect\":{\"status\":\"failed\",\"http_status\":504,\"route\":\"dependency_timeout\",\"stage_statuses\":{\"decision\":\"failed\",\"agent_summary\":\"skipped\",\"customer_response\":\"skipped\",\"summary_evaluation\":\"skipped\",\"response_evaluation\":\"skipped\"},\"reasons_include\":[\"decision:failed:provider_timeout\"],\"error_code\":\"provider_timeout\"}},{\"id\":\"MOCK-07\",\"title\":\"Decision transport timeout: no response before the n8n timeout\",\"input\":{\"use_base\":true,\"mock_scenario\":\"decision_transport_timeout\"},\"expect\":{\"status\":\"failed\",\"http_status\":504,\"route\":\"dependency_timeout\",\"stage_statuses\":{\"decision\":\"failed\",\"agent_summary\":\"skipped\",\"customer_response\":\"skipped\",\"summary_evaluation\":\"skipped\",\"response_evaluation\":\"skipped\"},\"reasons_include\":[\"decision:transport_timeout\"],\"error_code\":\"PROVIDER_TIMEOUT\"}},{\"id\":\"MOCK-08\",\"title\":\"Schema-invalid decision output (FX-13)\",\"input\":{\"use_base\":true,\"mock_scenario\":\"decision_schema_invalid\"},\"expect\":{\"status\":\"failed\",\"http_status\":502,\"route\":\"invalid_upstream_output\",\"stage_statuses\":{\"decision\":\"failed\",\"agent_summary\":\"skipped\",\"customer_response\":\"skipped\",\"summary_evaluation\":\"skipped\",\"response_evaluation\":\"skipped\"},\"reasons_include\":[\"decision:invalid_upstream_output\"],\"error_code\":\"INVALID_PROVIDER_OUTPUT\"}},{\"id\":\"MOCK-09\",\"title\":\"Correlation mismatch: decision echoes the wrong request_id\",\"input\":{\"use_base\":true,\"mock_scenario\":\"decision_id_mismatch\"},\"expect\":{\"status\":\"failed\",\"http_status\":502,\"route\":\"invalid_upstream_output\",\"stage_statuses\":{\"decision\":\"failed\",\"agent_summary\":\"skipped\",\"customer_response\":\"skipped\",\"summary_evaluation\":\"skipped\",\"response_evaluation\":\"skipped\"},\"reasons_include\":[\"decision:correlation_mismatch\"],\"error_code\":\"INVALID_PROVIDER_OUTPUT\"}},{\"id\":\"MOCK-10\",\"title\":\"Malformed JSON bytes from the summary operation\",\"input\":{\"use_base\":true,\"mock_scenario\":\"summary_malformed_json\"},\"expect\":{\"status\":\"needs_review\",\"http_status\":200,\"route\":\"review_stage_failure\",\"stage_statuses\":{\"decision\":\"completed\",\"agent_summary\":\"failed\",\"customer_response\":\"completed\",\"summary_evaluation\":\"skipped\",\"response_evaluation\":\"completed\"},\"reasons_include\":[\"agent_summary:malformed_json\",\"summary_evaluation:skipped_no_usable_artifact\"],\"error_code\":null}},{\"id\":\"MOCK-11\",\"title\":\"Customer-response upstream 503 with a typed failure envelope\",\"input\":{\"use_base\":true,\"mock_scenario\":\"response_upstream_503\"},\"expect\":{\"status\":\"needs_review\",\"http_status\":200,\"route\":\"review_stage_failure\",\"stage_statuses\":{\"decision\":\"completed\",\"agent_summary\":\"completed\",\"customer_response\":\"failed\",\"summary_evaluation\":\"completed\",\"response_evaluation\":\"skipped\"},\"reasons_include\":[\"customer_response:failed:provider_unavailable\",\"response_evaluation:skipped_no_usable_artifact\"],\"error_code\":null}},{\"id\":\"MOCK-12\",\"title\":\"Summary judge returns HTTP 504 with no body\",\"input\":{\"use_base\":true,\"mock_scenario\":\"summary_judge_no_body\"},\"expect\":{\"status\":\"needs_review\",\"http_status\":200,\"route\":\"review_stage_failure\",\"stage_statuses\":{\"decision\":\"completed\",\"agent_summary\":\"completed\",\"customer_response\":\"completed\",\"summary_evaluation\":\"failed\",\"response_evaluation\":\"completed\"},\"reasons_include\":[\"summary_evaluation:no_body_http_504\"],\"error_code\":null}},{\"id\":\"MOCK-13\",\"title\":\"Response judge transport timeout\",\"input\":{\"use_base\":true,\"mock_scenario\":\"response_judge_timeout\"},\"expect\":{\"status\":\"needs_review\",\"http_status\":200,\"route\":\"review_stage_failure\",\"stage_statuses\":{\"decision\":\"completed\",\"agent_summary\":\"completed\",\"customer_response\":\"completed\",\"summary_evaluation\":\"completed\",\"response_evaluation\":\"failed\"},\"reasons_include\":[\"response_evaluation:transport_timeout\"],\"error_code\":null}},{\"id\":\"MOCK-14\",\"title\":\"Conflicting judge verdict: says pass with a score of 2\",\"input\":{\"use_base\":true,\"mock_scenario\":\"judge_verdict_conflict\"},\"expect\":{\"status\":\"needs_review\",\"http_status\":200,\"route\":\"review_quality_flagged\",\"stage_statuses\":{\"decision\":\"completed\",\"agent_summary\":\"completed\",\"customer_response\":\"completed\",\"summary_evaluation\":\"completed\",\"response_evaluation\":\"completed\"},\"reasons_include\":[\"summary_evaluation:judge_verdict_conflict:judge=pass,computed=needs_review\",\"summary_evaluation:verdict_needs_review\"],\"error_code\":null}},{\"id\":\"MOCK-15\",\"title\":\"Judge evaluated a different artifact (artifact correlation mismatch)\",\"input\":{\"use_base\":true,\"mock_scenario\":\"judge_artifact_mismatch\"},\"expect\":{\"status\":\"needs_review\",\"http_status\":200,\"route\":\"review_stage_failure\",\"stage_statuses\":{\"decision\":\"completed\",\"agent_summary\":\"completed\",\"customer_response\":\"completed\",\"summary_evaluation\":\"completed\",\"response_evaluation\":\"failed\"},\"reasons_include\":[\"response_evaluation:correlation_mismatch\"],\"error_code\":null}},{\"id\":\"MOCK-16\",\"title\":\"Decision endpoint unreachable (connection refused)\",\"input\":{\"use_base\":true,\"mock_scenario\":\"success\",\"mock_base_url_overrides\":{\"decision\":\"http://127.0.0.1:9\"}},\"expect\":{\"status\":\"failed\",\"http_status\":503,\"route\":\"dependency_unavailable\",\"stage_statuses\":{\"decision\":\"failed\",\"agent_summary\":\"skipped\",\"customer_response\":\"skipped\",\"summary_evaluation\":\"skipped\",\"response_evaluation\":\"skipped\"},\"reasons_include\":[\"decision:transport_unavailable\"],\"error_code\":\"PROVIDER_UNAVAILABLE\"}},{\"id\":\"MOCK-17\",\"title\":\"Invalid input: whitespace-only description (no stage is called)\",\"input\":{\"payload\":{\"support_ticket_id\":\"TKT-002\",\"support_ticket_desc\":\"   \"}},\"expect\":{\"status\":\"failed\",\"http_status\":400,\"route\":\"rejected_invalid_input\",\"stage_statuses\":{\"decision\":\"skipped\",\"agent_summary\":\"skipped\",\"customer_response\":\"skipped\",\"summary_evaluation\":\"skipped\",\"response_evaluation\":\"skipped\"},\"reasons_include\":[\"intake:INVALID_INPUT\"],\"error_code\":\"INVALID_INPUT\"}},{\"id\":\"MOCK-18\",\"title\":\"Invalid input: missing description (FX-03)\",\"input\":{\"payload\":{\"schema_version\":\"request.v1\",\"request_id\":\"run-invalid\",\"ticket\":{\"schema_version\":\"ticket.v1\",\"support_ticket_id\":\"TKT-002\"}}},\"expect\":{\"status\":\"failed\",\"http_status\":400,\"route\":\"rejected_invalid_input\",\"stage_statuses\":{\"decision\":\"skipped\",\"agent_summary\":\"skipped\",\"customer_response\":\"skipped\",\"summary_evaluation\":\"skipped\",\"response_evaluation\":\"skipped\"},\"reasons_include\":[\"intake:INVALID_INPUT\"],\"error_code\":\"INVALID_INPUT\",\"request_id\":\"run-invalid\"}},{\"id\":\"MOCK-19\",\"title\":\"Invalid input: numeric support_ticket_id is not coerced\",\"input\":{\"payload\":{\"support_ticket_id\":42,\"support_ticket_desc\":\"Order SNX-1234 has not arrived.\"}},\"expect\":{\"status\":\"failed\",\"http_status\":400,\"route\":\"rejected_invalid_input\",\"stage_statuses\":{\"decision\":\"skipped\",\"agent_summary\":\"skipped\",\"customer_response\":\"skipped\",\"summary_evaluation\":\"skipped\",\"response_evaluation\":\"skipped\"},\"reasons_include\":[\"intake:INVALID_INPUT\"],\"error_code\":\"INVALID_INPUT\",\"support_ticket_id\":null}},{\"id\":\"MOCK-20\",\"title\":\"Unsupported ticket schema version\",\"input\":{\"payload\":{\"schema_version\":\"request.v1\",\"request_id\":\"run-020\",\"ticket\":{\"schema_version\":\"ticket.v2\",\"support_ticket_id\":\"TKT-020\",\"support_ticket_desc\":\"Order SNX-1234 has not arrived.\"}}},\"expect\":{\"status\":\"failed\",\"http_status\":400,\"route\":\"rejected_invalid_input\",\"stage_statuses\":{\"decision\":\"skipped\",\"agent_summary\":\"skipped\",\"customer_response\":\"skipped\",\"summary_evaluation\":\"skipped\",\"response_evaluation\":\"skipped\"},\"reasons_include\":[\"intake:UNSUPPORTED_VERSION\"],\"error_code\":\"UNSUPPORTED_VERSION\",\"request_id\":\"run-020\",\"support_ticket_id\":\"TKT-020\"}},{\"id\":\"MOCK-21\",\"title\":\"Course intake fields only (support_ticket_id + support_ticket_desc) normalise to request.v1\",\"input\":{\"payload\":{\"support_ticket_id\":\"3\",\"support_ticket_desc\":\"not working. please help.\"},\"mock_scenario\":\"success\"},\"expect\":{\"status\":\"completed\",\"http_status\":200,\"route\":\"draft_ready_for_agent\",\"stage_statuses\":{\"decision\":\"completed\",\"agent_summary\":\"completed\",\"customer_response\":\"completed\",\"summary_evaluation\":\"completed\",\"response_evaluation\":\"completed\"},\"reasons_include\":[],\"error_code\":null,\"support_ticket_id\":\"3\"}}]};\nreturn PACK.scenarios.map(function (sc) {\n  const src = sc.input.use_base ? PACK.base_ticket : sc.input.payload;\n  const payload = JSON.parse(JSON.stringify(src));\n  if (sc.input.use_base) payload.request_id = 'run-' + sc.id.toLowerCase();\n  payload.mode = 'mock';\n  if (sc.input.mock_scenario) payload.mock_scenario = sc.input.mock_scenario;\n  if (sc.input.mock_base_url_overrides) payload.mock_base_url_overrides = sc.input.mock_base_url_overrides;\n  payload._scenario = { id: sc.id, title: sc.title, expect: sc.expect, pack: PACK.pack };\n  return { json: payload };\n});\n"
+      }
+    },
+    {
+      "id": "c411e899-b398-4768-9f49-30d27fd4572f",
+      "name": "Run Orchestrator per Scenario",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        496,
+        128
+      ],
+      "parameters": {
+        "mode": "each",
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "FyEeYXak7YwTVCEX",
+          "cachedResultName": "ShopNest · Ticket Intelligence Orchestrator (WS2 · HQ05/HQ06)"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "eea69f76-35f9-41ff-a914-222b0b7c0402",
+      "name": "Compare With Expected Routes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        128
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Compares each orchestrator result with the scenario's expectations (paired by position).\nconst sent = $('Load Scenario Pack').all().map(function (i) { return i.json; });\nconst outs = $input.all().map(function (i) { return i.json; });\nconst KEYS = ['decision', 'agent_summary', 'customer_response', 'summary_evaluation', 'response_evaluation'];\nconst rows = sent.map(function (p, i) {\n  const sc = p._scenario;\n  const o = outs[i] || {};\n  const r = o.result || {};\n  const d = r.data || {};\n  const e = sc.expect;\n  const fails = [];\n  function eq(name, got, want) {\n    if (JSON.stringify(got) !== JSON.stringify(want)) fails.push(name + ': expected ' + JSON.stringify(want) + ', got ' + JSON.stringify(got));\n  }\n  eq('status', r.status, e.status);\n  eq('http_status', o.http_status, e.http_status);\n  eq('route', o.route, e.route);\n  eq('stage_statuses', d.stage_statuses, e.stage_statuses);\n  eq('mode', d.mode, 'mock');\n  eq('error_code', r.error ? r.error.code : null, e.error_code);\n  const reasons = (r.review && r.review.reasons) || [];\n  e.reasons_include.forEach(function (x) { if (reasons.indexOf(x) < 0) fails.push('missing reason ' + x); });\n  if (r.status === 'completed' && (!r.review || r.review.required || reasons.length)) fails.push('completed result must not require review');\n  if (r.status !== 'completed' && !(r.review && r.review.required && reasons.length)) fails.push('non-completed result must require review with reasons');\n  KEYS.forEach(function (k) {\n    const st = d.stage_statuses ? d.stage_statuses[k] : undefined;\n    if ((st === 'skipped' || st === 'failed' || st === 'refused') && d[k] !== null) fails.push(k + ' is ' + st + ' but carries data');\n    if ((st === 'completed' || st === 'needs_review') && !d[k]) fails.push(k + ' is ' + st + ' but data is null');\n  });\n  const wantRid = e.request_id !== undefined ? e.request_id : (p.request_id || null);\n  if (wantRid) eq('request_id', r.request_id, wantRid);\n  else if (!(typeof r.request_id === 'string' && r.request_id.indexOf('req-') === 0)) fails.push('generated request_id missing');\n  const wantTid = e.support_ticket_id !== undefined ? e.support_ticket_id : (p.ticket ? p.ticket.support_ticket_id : p.support_ticket_id);\n  eq('support_ticket_id', r.support_ticket_id, wantTid);\n  if (d.agent_summary && d.summary_evaluation) eq('summary artifact correlation', d.summary_evaluation.artifact_id, d.agent_summary.artifact_id);\n  if (d.customer_response && d.response_evaluation) eq('response artifact correlation', d.response_evaluation.artifact_id, d.customer_response.artifact_id);\n  return {\n    scenario: sc.id,\n    title: sc.title,\n    pass: fails.length === 0,\n    failures: fails,\n    status: r.status,\n    http_status: o.http_status,\n    route: o.route,\n    request_id: r.request_id,\n    support_ticket_id: r.support_ticket_id,\n    stage_statuses: d.stage_statuses,\n    reasons: reasons,\n  };\n});\nconst passed = rows.filter(function (x) { return x.pass; }).length;\nconst summary = {\n  scenario: 'SUMMARY',\n  pack: sent.length ? sent[0]._scenario.pack : null,\n  total: rows.length,\n  passed: passed,\n  failed: rows.length - passed,\n  failed_ids: rows.filter(function (x) { return !x.pass; }).map(function (x) { return x.scenario; }),\n  ran_at: new Date().toISOString(),\n};\nreturn [summary].concat(rows).map(function (x) { return { json: x }; });\n"
+      }
+    },
+    {
+      "id": "ceca8266-994b-4e93-be7e-cab9cd341872",
+      "name": "Sticky Note bdab3c5e",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -96
+      ],
+      "parameters": {
+        "content": "## HQ05 scenario runner\n\nRuns every case in tests/workflows/scenarios.json through the orchestrator in **mock** mode (no credentials, no live calls) and checks status, HTTP code, route, stage statuses, review reasons, error code and ID correlation. The first output item is the pass/fail summary.",
+        "color": 4,
+        "width": 880,
+        "height": 352
+      }
+    }
+  ],
+  "connections": {
+    "Run All Scenarios": {
+      "main": [
+        [
+          {
+            "node": "Load Scenario Pack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Scenario Pack": {
+      "main": [
+        [
+          {
+            "node": "Run Orchestrator per Scenario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Orchestrator per Scenario": {
+      "main": [
+        [
+          {
+            "node": "Compare With Expected Routes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "nodeGroups": [
+    {
+      "id": "9216deeb-cd41-4608-a235-31a9756d63bc",
+      "name": "Scenario test harness",
+      "nodeIds": [
+        "8b3c3684-bc13-4c4e-a8ea-a9ac09dd07a1",
+        "c411e899-b398-4768-9f49-30d27fd4572f",
+        "eea69f76-35f9-41ff-a914-222b0b7c0402"
+      ],
+      "description": "Builds one mock request per scenario, runs the orchestrator for each and compares the results with the expected routes."
+    }
+  ],
+  "pinData": {},
+  "tags": [],
+  "active": false,
+  "meta": {
+    "exportedFrom": "local n8n 2.43.7",
+    "sourceWorkflowId": "cix99hLlOJCHwR1n"
+  }
+}
