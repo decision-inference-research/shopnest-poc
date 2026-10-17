@@ -12,7 +12,7 @@
       "id": "openai",
       "version": "gpt-4o-mini-2024-07-18"
     },
-    "prompt_version": "summary.v1",
+    "prompt_version": "summary.v2",
     "source_ticket_id": "TKT-001",
     "unknowns": [
       "tracking status",

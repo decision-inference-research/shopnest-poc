@@ -109,7 +109,7 @@ def test_invented_order_id_flagged():
 def test_metadata_and_independence():
     result = service(reply()).generate(gen_request(tid="TKT-2", rid="run-2"))
     g = result.data
-    assert g.kind == "customer_response" and g.prompt_version == "response.v1"
+    assert g.kind == "customer_response" and g.prompt_version == "response.v2"
     assert g.artifact_id == "customer_response:TKT-2:run-2" and g.source_ticket_id == "TKT-2"
 
 
@@ -118,3 +118,68 @@ def test_failure_paths():
     assert service(json_response(openai_body({"unknowns": []}))).generate(gen_request()).error.code == "provider_malformed_output"
     refused = service(json_response(openai_body(None, refusal="no"))).generate(gen_request())
     assert refused.status == "refused"
+
+
+# ------------------------------------------------------------ v2 guards
+
+SAFE_STOP = "Please stop using the blender until this is resolved. The team will review a replacement for order SNX-6644."
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "To proceed, could you please provide the specific order number associated with this unit?",
+        "Can you share your order number?",
+        "What is your order number?",
+        "Please confirm the order ID so we can look into it.",
+    ],
+)
+def test_asks_for_order_number_when_ticket_has_one(text):
+    result = service(reply(text)).generate(gen_request("SNX-3301. DOA unit. Need RMA issued."))
+    assert "asks_for_info_already_given" in result.review.reasons
+
+
+def test_asking_for_order_number_is_fine_when_ticket_has_none():
+    text = "Could you share your order number and a short description of the problem?"
+    result = service(reply(text)).generate(gen_request("not working. please help."))
+    assert "asks_for_info_already_given" not in result.review.reasons
+
+
+def test_mentioning_given_order_number_is_not_asking():
+    result = service(reply()).generate(gen_request())
+    assert "asks_for_info_already_given" not in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "ticket_text",
+    [
+        "Blender SNX-6644 grinds loudly and I am scared it causes an injury.",
+        "The charger started to smoke and spark.",
+        "I smelled burning plastic from the heater.",
+        "It gave me a shock when I touched it, it feels unsafe.",
+        "The outlet caught fire.",
+    ],
+)
+def test_safety_ticket_without_stop_using_flagged(ticket_text):
+    result = service(reply("The team will look into your return request.")).generate(gen_request(ticket_text))
+    assert "safety_advice_missing" in result.review.reasons
+
+
+def test_safety_ticket_with_stop_using_not_flagged():
+    result = service(reply(SAFE_STOP)).generate(gen_request("Blender SNX-6644 grinds and I am scared to keep using it."))
+    assert "safety_advice_missing" not in result.review.reasons
+
+
+def test_non_safety_ticket_needs_no_stop_using():
+    result = service(reply()).generate(gen_request())
+    assert "safety_advice_missing" not in result.review.reasons and result.status == "completed"
+
+
+def test_v2_prompt_rules_present(seen):
+    service(reply(), seen).generate(gen_request())
+    system = json.loads(seen[0].content)["messages"][0]["content"]
+    assert "Never ask for information the ticket already contains" in system
+    assert '"shortly"' in system and "within X hours" in system
+    assert "stop using the product" in system
+    assert "will be reversed once the team confirms it" in system
+    assert "politely state the applicable one" in system

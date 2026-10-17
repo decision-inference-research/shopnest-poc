@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 
 from ..common.contracts import GenerationRequest
-from ..common.grounding import unsupported_order_ids, word_count
+from ..common.grounding import order_ids, unsupported_order_ids, word_count
 from ..generation.base import GenerationService, load_prompt
 
 MAX_WORDS = 180  # prompt asks for < 150
@@ -41,6 +41,26 @@ _RANGE_RE = re.compile(r"\b(\d+)\s*(?:-|–|to)\s*(\d+)\s+business\s+days?\b", r
 _SINGLE_RE = re.compile(r"\b(?:within|in)\s+(\d+)\s+(?:business\s+)?(?:days?|hours?)\b", re.IGNORECASE)
 
 
+# Asking for an order number the customer already gave (live: ticket 23, "SNX-3301" read as a ticket id).
+_ASKS_ORDER_NUMBER_RE = re.compile(
+    r"\b(?:provide|share|send|give|include|confirm|tell\s+us|let\s+us\s+know|what\s+is|what's|need)\b[^.?!]{0,60}\border\s+(?:number|id|#)"
+    r"|\border\s+(?:number|id|#)[^.?!]{0,30}\?",
+    re.IGNORECASE,
+)
+
+# Safety language in the ticket means the draft must tell the customer to stop using the product (live: ticket 22).
+_SAFETY_RE = re.compile(r"\b(?:injur\w*|scared|unsafe|smok\w*|spark\w*|burn\w*|fire|shock\w*)\b", re.IGNORECASE)
+_STOP_USING_RE = re.compile(r"\bstop\s+using\b", re.IGNORECASE)
+
+
+def asks_for_order_number(text: str) -> bool:
+    return bool(_ASKS_ORDER_NUMBER_RE.search(text))
+
+
+def mentions_safety_risk(ticket_text: str) -> bool:
+    return bool(_SAFETY_RE.search(ticket_text))
+
+
 def completed_action_claims(text: str) -> list[str]:
     return [m.group(0) for rx in _COMPLETED_RE for m in rx.finditer(text)]
 
@@ -53,8 +73,8 @@ def off_policy_timelines(text: str) -> list[str]:
 
 class ResponseService(GenerationService):
     kind = "customer_response"
-    prompt_version = "response.v1"
-    system_prompt = load_prompt(__file__, "prompt_v1.md")
+    prompt_version = "response.v2"
+    system_prompt = load_prompt(__file__, "prompt_v2.md")
     schema_name = "customer_response"
     schema = SCHEMA
     text_field = "response"
@@ -67,6 +87,11 @@ class ResponseService(GenerationService):
             reasons.append("timeline_not_in_supplied_policy")
         if unsupported_order_ids(text, req.ticket.support_ticket_desc):
             reasons.append("response_mentions_order_id_not_in_ticket")
+        ticket_text = req.ticket.support_ticket_desc
+        if order_ids(ticket_text) and asks_for_order_number(text):
+            reasons.append("asks_for_info_already_given")
+        if mentions_safety_risk(ticket_text) and not _STOP_USING_RE.search(text):
+            reasons.append("safety_advice_missing")
         if word_count(text) > MAX_WORDS:
             reasons.append("response_exceeds_length_guidance")
         d = req.decision

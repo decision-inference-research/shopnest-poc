@@ -48,7 +48,7 @@ def test_generation_metadata_and_correlation():
     g = result.data
     assert (result.request_id, result.support_ticket_id, g.source_ticket_id) == ("run-9", "TKT-777", "TKT-777")
     assert g.artifact_id == "agent_summary:TKT-777:run-9"
-    assert g.kind == "agent_summary" and g.prompt_version == "summary.v1"
+    assert g.kind == "agent_summary" and g.prompt_version == "summary.v2"
     assert g.generator.id == "openai" and g.generator.version == "gpt-4o-mini-2024-07-18"
 
 
@@ -117,3 +117,24 @@ def test_refusal_is_refused():
 def test_not_configured():
     result = SummaryService(None, SETTINGS, not_configured_reason="OPENAI_API_KEY is not set").generate(gen_request())
     assert result.error.code == "provider_not_configured"
+
+
+@pytest.mark.parametrize("placeholder", ["none", "None", "N/A", "n/a", "null", "NULL", "nothing", "None."])
+def test_placeholder_unknowns_dropped(placeholder):
+    """Live ticket 4 returned unknowns=['none']; a placeholder is not a missing fact."""
+    result = service(reply(unknowns=[placeholder, "  "])).generate(gen_request())
+    assert result.data.unknowns == []
+
+
+def test_real_unknowns_kept_next_to_placeholders():
+    result = service(reply(unknowns=["order number", "none", "nothing to add later"])).generate(gen_request())
+    assert result.data.unknowns == ["order number", "nothing to add later"]
+
+
+def test_v2_prompt_rules_present(seen):
+    service(reply(), seen).generate(gen_request())
+    system = json.loads(seen[0].content)["messages"][0]["content"]
+    assert '"order SNX-..."' in system and "never" in system
+    assert "Never state that ShopNest broke" in system
+    for word in ("BBB", "FTC", "attorney", "chargeback", "safety"):
+        assert word in system

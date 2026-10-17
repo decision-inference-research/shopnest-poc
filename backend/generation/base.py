@@ -15,6 +15,16 @@ def load_prompt(package_file: str, name: str) -> str:
     return (Path(package_file).parent / name).read_text(encoding="utf-8").strip()
 
 
+# Models sometimes write a placeholder instead of an empty list (live: unknowns=['none'] on ticket 4).
+PLACEHOLDER_UNKNOWNS = {"none", "n/a", "na", "null", "nothing", "-"}
+
+
+def clean_unknowns(raw: list[str]) -> list[str]:
+    """Strip whitespace and drop empty or placeholder entries (case-insensitive, trailing '.' ignored)."""
+    cleaned = (u.strip() for u in raw)
+    return [u for u in cleaned if u and u.lower().rstrip(".") not in PLACEHOLDER_UNKNOWNS]
+
+
 @dataclass(frozen=True)
 class GenerationSettings:
     temperature: float
@@ -93,7 +103,7 @@ class GenerationService:
         if not isinstance(raw_unknowns, list) or not all(isinstance(u, str) for u in raw_unknowns):
             return failure(rid, tid, "provider_malformed_output", "model 'unknowns' is not a list of strings")
         text = text.strip()
-        unknowns = [u.strip() for u in raw_unknowns if u.strip()]
+        unknowns = clean_unknowns(raw_unknowns)
 
         generation = Generation(
             artifact_id=self.artifact_id(req),

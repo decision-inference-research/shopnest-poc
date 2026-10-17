@@ -21,8 +21,8 @@ SCHEMA = {
 
 class SummaryService(GenerationService):
     kind = "agent_summary"
-    prompt_version = "summary.v1"
-    system_prompt = load_prompt(__file__, "prompt_v1.md")
+    prompt_version = "summary.v2"
+    system_prompt = load_prompt(__file__, "prompt_v2.md")
     schema_name = "agent_summary"
     schema = SCHEMA
     text_field = "summary"
