@@ -33,6 +33,7 @@ def test_live_jev_normal_and_incomplete():
 def test_live_generation_runs():
     services = Services.from_env()
     req = gen_request("not working. please help.", tid="TKT-003")
-    s = services.summaries.generate(req)
-    print("\nsummary:", s.model_dump_json(indent=2))
+    s, r = services.summaries.generate(req), services.responses.generate(req)
+    print("\nsummary:", s.model_dump_json(indent=2), "\nresponse:", r.model_dump_json(indent=2))
     assert s.status in ("completed", "needs_review") and s.data.unknowns
+    assert r.status in ("completed", "needs_review")

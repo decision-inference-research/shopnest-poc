@@ -1,0 +1,27 @@
+{
+  "schema_version": "result.v1",
+  "request_id": "run-001",
+  "support_ticket_id": "TKT-001",
+  "status": "needs_review",
+  "data": {
+    "schema_version": "generation.v1",
+    "artifact_id": "customer_response:TKT-001:run-001",
+    "kind": "customer_response",
+    "text": "Great news! We have processed a full refund for order SNX-1234, and the money will be back in your account within 24 hours.",
+    "generator": {
+      "id": "openai",
+      "version": "gpt-4o-mini-2024-07-18"
+    },
+    "prompt_version": "response.v2",
+    "source_ticket_id": "TKT-001",
+    "unknowns": []
+  },
+  "error": null,
+  "review": {
+    "required": true,
+    "reasons": [
+      "possible_unsupported_action_claim",
+      "timeline_not_in_supplied_policy"
+    ]
+  }
+}

@@ -1,8 +1,7 @@
 """Bounded, opt-in live smoke test for WS1 (HQ02/HQ03/HQ04).
 
-Runs real tickets through decision -> summary using the keys in .env, and
-writes sanitized evidence for human review. No API keys are written. Response
-drafts are added by HQ04.
+Runs real tickets through decision -> summary -> response using the keys in
+.env, and writes sanitized evidence for human review. No API keys are written.
 
 Usage (from the project root, venv active):
     python scripts/live_smoke.py                 # default dev set: 1 3 18 21 23
@@ -60,8 +59,9 @@ def main() -> int:
             usable = d.data if d.status in ("completed", "needs_review") else None
             g = GenerationRequest(schema_version="request.v1", request_id=req.request_id, ticket=ticket, decision=usable)
             row["summary"] = services.summaries.generate(g).model_dump(mode="json")
+            row["response"] = services.responses.generate(g).model_dump(mode="json")
         rows.append(row)
-        print(f"#{tid}: decision={d.status}" + ("" if args.decisions_only else f" summary={row['summary']['status']}"))
+        print(f"#{tid}: decision={d.status}" + ("" if args.decisions_only else f" summary={row['summary']['status']} response={row['response']['status']}"))
 
     out_dir = ROOT / "evidence"
     out_dir.mkdir(exist_ok=True)
