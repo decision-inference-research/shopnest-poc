@@ -12,7 +12,7 @@ import pytest
 from dotenv import load_dotenv
 
 from backend.config import Services
-from tests.conftest import op_request
+from tests.conftest import gen_request, op_request
 
 load_dotenv()
 LIVE = os.getenv("RUN_LIVE") == "1"
@@ -28,3 +28,11 @@ def test_live_jev_normal_and_incomplete():
     assert normal.status in ("completed", "needs_review") and normal.data.provider.id == "typesafe-jev"
     assert incomplete.status in ("completed", "needs_review") and incomplete.data.needs_clarification
 
+
+@pytest.mark.skipif(not (LIVE and os.getenv("OPENAI_API_KEY")), reason="set RUN_LIVE=1 and OPENAI_API_KEY")
+def test_live_generation_runs():
+    services = Services.from_env()
+    req = gen_request("not working. please help.", tid="TKT-003")
+    s = services.summaries.generate(req)
+    print("\nsummary:", s.model_dump_json(indent=2))
+    assert s.status in ("completed", "needs_review") and s.data.unknowns

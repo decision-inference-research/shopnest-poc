@@ -1,13 +1,14 @@
 """Bounded, opt-in live smoke test for WS1 (HQ02/HQ03/HQ04).
 
-Runs real tickets through the Jev decision provider using the key in .env, and
-writes sanitized evidence for human review. No API keys are written. Summary and
-response generation are added by HQ03 and HQ04.
+Runs real tickets through decision -> summary using the keys in .env, and
+writes sanitized evidence for human review. No API keys are written. Response
+drafts are added by HQ04.
 
 Usage (from the project root, venv active):
-    python scripts/live_smoke.py --decisions-only              # default dev set: 1 3 18 21 23
-    python scripts/live_smoke.py --decisions-only --ids 4 11   # pick tickets
-    python scripts/live_smoke.py --decisions-only --all        # all 30
+    python scripts/live_smoke.py                 # default dev set: 1 3 18 21 23
+    python scripts/live_smoke.py --ids 4 11 22   # pick tickets
+    python scripts/live_smoke.py --all           # all 30 (costs more)
+    python scripts/live_smoke.py --decisions-only   # Jev only, no OpenAI key needed
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from backend.common.contracts import OperationRequest, Ticket  # noqa: E402
+from backend.common.contracts import GenerationRequest, OperationRequest, Ticket  # noqa: E402
 from backend.config import Services  # noqa: E402
 
 DEFAULT_IDS = ["1", "3", "18", "21", "23"]
@@ -38,7 +39,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ids", nargs="*", default=None)
     ap.add_argument("--all", action="store_true")
-    ap.add_argument("--decisions-only", action="store_true", help="the only mode at this layer (HQ02)")
+    ap.add_argument("--decisions-only", action="store_true")
     args = ap.parse_args()
 
     tickets = load_tickets()
@@ -55,8 +56,12 @@ def main() -> int:
         req = OperationRequest(schema_version="request.v1", request_id=f"{run_id}-{tid}", ticket=ticket)
         d = services.decisions.decide(req)
         row = {"ticket_id": tid, "ticket": tickets[tid], "decision": d.model_dump(mode="json")}
+        if not args.decisions_only:
+            usable = d.data if d.status in ("completed", "needs_review") else None
+            g = GenerationRequest(schema_version="request.v1", request_id=req.request_id, ticket=ticket, decision=usable)
+            row["summary"] = services.summaries.generate(g).model_dump(mode="json")
         rows.append(row)
-        print(f"#{tid}: decision={d.status}")
+        print(f"#{tid}: decision={d.status}" + ("" if args.decisions_only else f" summary={row['summary']['status']}"))
 
     out_dir = ROOT / "evidence"
     out_dir.mkdir(exist_ok=True)
