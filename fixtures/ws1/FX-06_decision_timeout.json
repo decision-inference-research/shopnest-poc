@@ -1,0 +1,18 @@
+{
+  "schema_version": "result.v1",
+  "request_id": "run-006",
+  "support_ticket_id": "TKT-006",
+  "status": "failed",
+  "data": null,
+  "error": {
+    "code": "provider_timeout",
+    "message": "jev request timed out: simulated timeout",
+    "retryable": true
+  },
+  "review": {
+    "required": true,
+    "reasons": [
+      "provider_timeout"
+    ]
+  }
+}

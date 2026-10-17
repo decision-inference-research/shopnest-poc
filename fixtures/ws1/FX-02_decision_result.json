@@ -1,0 +1,24 @@
+{
+  "schema_version": "result.v1",
+  "request_id": "run-001",
+  "support_ticket_id": "TKT-001",
+  "status": "completed",
+  "data": {
+    "schema_version": "decision.v1",
+    "provider": {
+      "id": "typesafe-jev",
+      "version": "jev-1.13.0"
+    },
+    "issue_type": "delivery_delay",
+    "customer_intent": "delivery_or_status_update",
+    "next_action": "investigate_shipment",
+    "needs_clarification": false,
+    "missing_information": [],
+    "uncertainty_reasons": []
+  },
+  "error": null,
+  "review": {
+    "required": false,
+    "reasons": []
+  }
+}
