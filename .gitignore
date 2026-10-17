@@ -1,0 +1,23 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+
+# local live-smoke output (attach sanitized copies to PRs instead)
+evidence/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
