@@ -17,6 +17,7 @@ from .decisions.jev import JevConfig, JevDecisionProvider
 from .decisions.openai_fallback import OpenAIDecisionProvider
 from .decisions.service import DecisionService
 from .generation.base import GenerationSettings
+from .response.service import ResponseService
 from .summary.service import SummaryService
 
 
@@ -32,6 +33,7 @@ def _i(name: str, default: int) -> int:
 class Services:
     decisions: DecisionService
     summaries: SummaryService
+    responses: ResponseService
 
     @classmethod
     def from_env(cls) -> "Services":
@@ -68,4 +70,9 @@ class Services:
             GenerationSettings(_f("SUMMARY_TEMPERATURE", 0.2), _i("SUMMARY_MAX_TOKENS", 300)),
             not_configured_reason=no_openai,
         )
-        return cls(decisions=decisions, summaries=summaries)
+        responses = ResponseService(
+            openai_model,
+            GenerationSettings(_f("RESPONSE_TEMPERATURE", 0.4), _i("RESPONSE_MAX_TOKENS", 500)),
+            not_configured_reason=no_openai,
+        )
+        return cls(decisions=decisions, summaries=summaries, responses=responses)

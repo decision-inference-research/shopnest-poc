@@ -71,6 +71,10 @@ def create_app(services: Optional[Services] = None) -> FastAPI:
     def summaries(req: GenerationRequest) -> Result:
         return services.summaries.generate(req)
 
+    @app.post("/v1/customer-responses", response_model=Result)
+    def customer_responses(req: GenerationRequest) -> Result:
+        return services.responses.generate(req)
+
     return app
 
 
