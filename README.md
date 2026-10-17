@@ -58,8 +58,8 @@ backend/
   common/             contracts, result envelope, OpenAI JSON client, grounding checks
   decisions/          HQ02: Jev questions, Jev client + mapping, OpenAI fallback, service
   generation/base.py  shared generate -> validate -> envelope flow
-  summary/            HQ03: prompt_v1.md + service
-  response/           HQ04: prompt_v1.md + service
+  summary/            HQ03: prompt_v1.md, prompt_v2.md (active) + service
+  response/           HQ04: prompt_v1.md, prompt_v2.md (active) + service
 fixtures/ws1/         FX-01..FX-09 provisional fixtures + manifest.json
 fixtures/tickets/     the 30-ticket course dataset
 scripts/live_smoke.py bounded live run that writes human-review evidence
