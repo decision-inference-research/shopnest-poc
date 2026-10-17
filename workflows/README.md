@@ -4,6 +4,9 @@ n8n owns intake, the five stage calls, branching, aggregation, routing and the f
 WS1 (decision, summary, customer response) and WS3 (two judges) stay behind HTTP; n8n never
 generates or grades text itself.
 
+New to n8n? Follow [TESTING_GUIDE.md](TESTING_GUIDE.md): setup, a tour of the n8n screen and
+step-by-step tests with ready-to-paste inputs.
+
 | File | Workflow in n8n | Purpose |
 |---|---|---|
 | `shopnest-ws2-orchestrator.json` | ShopNest · Ticket Intelligence Orchestrator (WS2 · HQ05/HQ06) | The pipeline. `POST /webhook/shopnest/tickets`, a manual demo trigger, and an Execute Workflow trigger for the test runner. |
