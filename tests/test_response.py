@@ -183,3 +183,75 @@ def test_v2_prompt_rules_present(seen):
     assert "stop using the product" in system
     assert "will be reversed once the team confirms it" in system
     assert "politely state the applicable one" in system
+
+
+# ------------------------------------------------------------ guard fixes and threat guard
+
+
+@pytest.mark.parametrize(
+    "advice",
+    [
+        "Please stop using it until this is resolved.",
+        "Please hold off on using the blender until this is resolved for your safety.",
+        "We recommend you avoid using the heater for now.",
+        "Please do not use the charger until we replace it.",
+        "Please don't use it in the meantime.",
+        "Please don’t use it in the meantime.",
+    ],
+)
+def test_stop_using_synonyms_accepted(advice):
+    result = service(reply(advice)).generate(gen_request("Blender SNX-6644 grinds and I am scared to keep using it."))
+    assert "safety_advice_missing" not in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "ticket_text",
+    [
+        "The level of disorganization here is genuinely shocking.",
+        "Honestly I was shocked by how slow the delivery was.",
+        "What a shock to see the price change on order SNX-1234.",
+    ],
+)
+def test_figurative_shock_is_not_a_safety_risk(ticket_text):
+    result = service(reply("The team will review your order.")).generate(gen_request(ticket_text))
+    assert "safety_advice_missing" not in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "ticket_text",
+    ["The kettle gave me an electric shock.", "I got shocked plugging it in.", "It shocked me when I touched the handle."],
+)
+def test_electric_shock_is_a_safety_risk(ticket_text):
+    result = service(reply("The team will review your order.")).generate(gen_request(ticket_text))
+    assert "safety_advice_missing" in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "ticket_text",
+    [
+        "Release the hold within 24 hours otherwise I will dispute the charge with my bank.",
+        "I will file a chargeback.",
+        "I have opened a bank dispute.",
+        "I have spoken with a consumer rights attorney.",
+        "My lawyer will be in touch.",
+        "I am going to sue ShopNest.",
+        "I will take legal action.",
+        "I already filed a complaint with the FTC.",
+        "I will be filing a complaint with the Better Business Bureau.",
+        "Expect a BBB complaint.",
+        "I have contacted my state's consumer protection office.",
+        "I am writing to the attorney general.",
+    ],
+)
+def test_threats_require_priority_review(ticket_text):
+    result = service(reply("The team will review your case.")).generate(gen_request(ticket_text))
+    assert "threat_requires_priority_review" in result.review.reasons and result.status == "needs_review"
+
+
+@pytest.mark.parametrize(
+    "ticket_text",
+    ["Order SNX-1234 has not arrived; please check status.", "Can you explain this charge on my bank statement?", "The suede jacket was the wrong size."],
+)
+def test_no_threat_no_priority_review(ticket_text):
+    result = service(reply("The team will review your case.")).generate(gen_request(ticket_text))
+    assert "threat_requires_priority_review" not in result.review.reasons

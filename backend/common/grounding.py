@@ -21,5 +21,19 @@ def unsupported_order_ids(generated: str, ticket_text: str) -> set[str]:
     return order_ids(generated) - order_ids(ticket_text)
 
 
+# Legal, regulatory or payment-dispute threats always get priority human review,
+# whatever the decision provider said (live: ticket 11 bank dispute was not escalated).
+THREAT_RE = re.compile(
+    r"\b(?:bank\s+dispute|charge\s?backs?|dispute\s+(?:the|this|that|my|a)?\s*(?:charge|transaction|payment)s?"
+    r"|dispute\b[^.?!]{0,40}\bbank|attorneys?|lawyers?|su(?:e|ed|ing)|legal\s+action|FTC|BBB"
+    r"|better\s+business\s+bureau|consumer\s+(?:protection|rights)|attorney\s+general)\b",
+    re.IGNORECASE,
+)
+
+
+def mentions_threat(ticket_text: str) -> bool:
+    return bool(THREAT_RE.search(ticket_text))
+
+
 def word_count(text: str) -> int:
     return len(text.split())

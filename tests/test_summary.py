@@ -138,3 +138,14 @@ def test_v2_prompt_rules_present(seen):
     assert "Never state that ShopNest broke" in system
     for word in ("BBB", "FTC", "attorney", "chargeback", "safety"):
         assert word in system
+
+
+def test_threat_in_ticket_requires_priority_review():
+    result = service(reply("Customer says order SNX-2201 is 14 days late and has contacted consumer protection.")).generate(
+        gen_request("Order SNX-2201 still not here. I have already contacted my state's consumer protection office.")
+    )
+    assert "threat_requires_priority_review" in result.review.reasons and result.status == "needs_review"
+
+
+def test_no_threat_keeps_summary_completed():
+    assert service(reply()).generate(gen_request()).review.reasons == []

@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 
 from ..common.contracts import GenerationRequest
-from ..common.grounding import order_ids, unsupported_order_ids, word_count
+from ..common.grounding import mentions_threat, order_ids, unsupported_order_ids, word_count
 from ..generation.base import GenerationService, load_prompt
 
 MAX_WORDS = 180  # prompt asks for < 150
@@ -49,8 +49,14 @@ _ASKS_ORDER_NUMBER_RE = re.compile(
 )
 
 # Safety language in the ticket means the draft must tell the customer to stop using the product (live: ticket 22).
-_SAFETY_RE = re.compile(r"\b(?:injur\w*|scared|unsafe|smok\w*|spark\w*|burn\w*|fire|shock\w*)\b", re.IGNORECASE)
-_STOP_USING_RE = re.compile(r"\bstop\s+using\b", re.IGNORECASE)
+# Only electric-shock phrasing counts: "genuinely shocking" service is not a hazard (live: ticket 10).
+_SAFETY_RE = re.compile(
+    r"\b(?:injur\w*|scared|unsafe|smok\w*|spark\w*|burn\w*|fire"
+    r"|electric(?:al)?\s+shocks?|(?:gave|gives|give|got|get|getting)\s+(?:me\s+)?(?:an?\s+)?(?:electric\s+)?shocks?|shocked\s+me|got\s+shocked)\b",
+    re.IGNORECASE,
+)
+# Accept the usual ways of saying it (live: ticket 22 wrote "hold off on using").
+_STOP_USING_RE = re.compile(r"\b(?:stop|avoid|hold\s+off\s+on)\s+using\b|\b(?:do\s+not|don['’]t)\s+use\b", re.IGNORECASE)
 
 
 def asks_for_order_number(text: str) -> bool:
@@ -92,6 +98,8 @@ class ResponseService(GenerationService):
             reasons.append("asks_for_info_already_given")
         if mentions_safety_risk(ticket_text) and not _STOP_USING_RE.search(text):
             reasons.append("safety_advice_missing")
+        if mentions_threat(ticket_text):
+            reasons.append("threat_requires_priority_review")
         if word_count(text) > MAX_WORDS:
             reasons.append("response_exceeds_length_guidance")
         d = req.decision
