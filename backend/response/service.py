@@ -1,0 +1,78 @@
+"""POST /v1/customer-responses: reply draft as generation.v1 (kind=customer_response).
+
+The draft is never sent anywhere. Deterministic guards add review reasons when
+the text looks like it claims a completed action or states a timeline that is
+not in the supplied policy.
+"""
+
+from __future__ import annotations
+
+import re
+
+from ..common.contracts import GenerationRequest
+from ..common.grounding import unsupported_order_ids, word_count
+from ..generation.base import GenerationService, load_prompt
+
+MAX_WORDS = 180  # prompt asks for < 150
+
+SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["response", "unknowns"],
+    "properties": {
+        "response": {"type": "string"},
+        "unknowns": {"type": "array", "items": {"type": "string"}},
+    },
+}
+
+# Phrases that assert an action already happened. A draft must only promise next steps.
+COMPLETED_ACTION_PATTERNS = [
+    r"\b(?:we|i)(?:\s+have|['’]ve)\s+(?:already\s+)?(?:issued|processed|refunded|reversed|released|credited|shipped|sent|dispatched|cancelled|canceled|updated|arranged|approved)\b",
+    r"\b(?:refund|reversal|replacement|credit|return label)\s+(?:has|have)\s+been\s+(?:issued|processed|initiated|approved|sent|shipped|credited|completed)\b",
+    r"\b(?:your|the)\s+(?:order|item|package|replacement|refund)\s+(?:has|have)\s+been\s+(?:shipped|dispatched|refunded|processed|delivered|cancelled|canceled|approved)\b",
+    r"\bis\s+on\s+(?:its|the)\s+way\b",
+    r"\b(?:we\s+)?guarantee\b",
+]
+_COMPLETED_RE = [re.compile(p, re.IGNORECASE) for p in COMPLETED_ACTION_PATTERNS]
+
+# Timelines allowed by the supplied policy: 3-5 and 5-7 business days.
+ALLOWED_RANGES = {(3, 5), (5, 7)}
+_RANGE_RE = re.compile(r"\b(\d+)\s*(?:-|–|to)\s*(\d+)\s+business\s+days?\b", re.IGNORECASE)
+_SINGLE_RE = re.compile(r"\b(?:within|in)\s+(\d+)\s+(?:business\s+)?(?:days?|hours?)\b", re.IGNORECASE)
+
+
+def completed_action_claims(text: str) -> list[str]:
+    return [m.group(0) for rx in _COMPLETED_RE for m in rx.finditer(text)]
+
+
+def off_policy_timelines(text: str) -> list[str]:
+    bad = [m.group(0) for m in _RANGE_RE.finditer(text) if (int(m.group(1)), int(m.group(2))) not in ALLOWED_RANGES]
+    bad += [m.group(0) for m in _SINGLE_RE.finditer(text)]
+    return bad
+
+
+class ResponseService(GenerationService):
+    kind = "customer_response"
+    prompt_version = "response.v1"
+    system_prompt = load_prompt(__file__, "prompt_v1.md")
+    schema_name = "customer_response"
+    schema = SCHEMA
+    text_field = "response"
+
+    def checks(self, req: GenerationRequest, text: str, unknowns: list[str]) -> list[str]:
+        reasons: list[str] = []
+        if completed_action_claims(text):
+            reasons.append("possible_unsupported_action_claim")
+        if off_policy_timelines(text):
+            reasons.append("timeline_not_in_supplied_policy")
+        if unsupported_order_ids(text, req.ticket.support_ticket_desc):
+            reasons.append("response_mentions_order_id_not_in_ticket")
+        if word_count(text) > MAX_WORDS:
+            reasons.append("response_exceeds_length_guidance")
+        d = req.decision
+        if d is not None:
+            if d.next_action == "escalate_to_specialist":
+                reasons.append("escalation_case_priority_review")
+            if d.issue_type == "out_of_scope":
+                reasons.append("out_of_scope_ticket")
+        return reasons
