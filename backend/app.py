@@ -18,7 +18,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from .common.contracts import OperationRequest, Result
+from .common.contracts import GenerationRequest, OperationRequest, Result
 from .common.envelope import failure
 from .config import Services
 
@@ -60,11 +60,16 @@ def create_app(services: Optional[Services] = None) -> FastAPI:
         return {
             "status": "ok",
             "decision_provider": services.decisions.provider_id,
+            "generation_model": services.summaries.model_name,
         }
 
     @app.post("/v1/decisions", response_model=Result)
     def decisions(req: OperationRequest) -> Result:
         return services.decisions.decide(req)
+
+    @app.post("/v1/summaries", response_model=Result)
+    def summaries(req: GenerationRequest) -> Result:
+        return services.summaries.generate(req)
 
     return app
 
