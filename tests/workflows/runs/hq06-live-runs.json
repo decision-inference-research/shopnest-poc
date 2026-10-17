@@ -1,0 +1,569 @@
+{
+  "note": "HQ06 live wiring runs through POST /webhook/shopnest/tickets on local n8n 2.43.7 (Docker) -> WS1 FastAPI on the host (host.docker.internal:8000). No API keys were available, so no real Jev or gpt-4o-mini call was made. Judges (HQ07/HQ08) are not implemented yet and are served by the mock pack, flagged served_by_mock_in_live_mode.",
+  "recorded_at": "2026-10-17T21:36Z",
+  "runs": [
+    {
+      "id": "live-nokey-01-normal",
+      "setup": "Live: real WS1 backend, no API keys",
+      "title": "Normal ticket (dataset #1 shape)",
+      "http": "HTTP/1.1 503 Service Unavailable",
+      "route": "dependency_unavailable",
+      "mode_header": "live",
+      "request": {
+        "support_ticket_id": "1",
+        "support_ticket_desc": "Order SNX-4421 for a Bosch dishwasher. Delivered wrong model. Want replacement.",
+        "request_id": "live-nokey-01",
+        "mode": "live"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "live-nokey-01",
+        "support_ticket_id": "1",
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "failed",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "live"
+        },
+        "error": {
+          "code": "provider_not_configured",
+          "message": "TYPESAFE_API_KEY is not set",
+          "retryable": false
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:failed:provider_not_configured",
+            "decision:provider_not_configured",
+            "agent_summary:skipped_decision_unusable",
+            "customer_response:skipped_decision_unusable",
+            "summary_evaluation:skipped_decision_unusable",
+            "response_evaluation:skipped_decision_unusable"
+          ]
+        }
+      }
+    },
+    {
+      "id": "live-nokey-02-incomplete",
+      "setup": "Live: real WS1 backend, no API keys",
+      "title": "Incomplete ticket (dataset #3)",
+      "http": "HTTP/1.1 503 Service Unavailable",
+      "route": "dependency_unavailable",
+      "mode_header": "live",
+      "request": {
+        "support_ticket_id": "3",
+        "support_ticket_desc": "not working. please help.",
+        "request_id": "live-nokey-02",
+        "mode": "live"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "live-nokey-02",
+        "support_ticket_id": "3",
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "failed",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "live"
+        },
+        "error": {
+          "code": "provider_not_configured",
+          "message": "TYPESAFE_API_KEY is not set",
+          "retryable": false
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:failed:provider_not_configured",
+            "decision:provider_not_configured",
+            "agent_summary:skipped_decision_unusable",
+            "customer_response:skipped_decision_unusable",
+            "summary_evaluation:skipped_decision_unusable",
+            "response_evaluation:skipped_decision_unusable"
+          ]
+        }
+      }
+    },
+    {
+      "id": "live-nokey-03-invalid",
+      "setup": "Live: real WS1 backend, no API keys",
+      "title": "Whitespace-only description",
+      "http": "HTTP/1.1 400 Bad Request",
+      "route": "rejected_invalid_input",
+      "mode_header": "live",
+      "request": {
+        "support_ticket_id": "7",
+        "support_ticket_desc": "  ",
+        "request_id": "live-nokey-03",
+        "mode": "live"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "live-nokey-03",
+        "support_ticket_id": "7",
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "skipped",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "live"
+        },
+        "error": {
+          "code": "INVALID_INPUT",
+          "message": "support_ticket_desc must not be blank or whitespace-only.",
+          "retryable": false
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "intake:INVALID_INPUT",
+            "decision:skipped_invalid_input",
+            "agent_summary:skipped_invalid_input",
+            "customer_response:skipped_invalid_input",
+            "summary_evaluation:skipped_invalid_input",
+            "response_evaluation:skipped_invalid_input"
+          ]
+        }
+      }
+    },
+    {
+      "id": "live-stub-01-normal",
+      "setup": "Live: real WS1 code, Jev/OpenAI faked (STUB-not-live)",
+      "title": "Normal ticket",
+      "http": "HTTP/1.1 200 OK",
+      "route": "review_other",
+      "mode_header": "live",
+      "request": {
+        "support_ticket_id": "TKT-L01",
+        "support_ticket_desc": "Order SNX-1234 has not arrived and it was due last week. Can you check where it is?",
+        "request_id": "live-stub-01",
+        "mode": "live"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "live-stub-01",
+        "support_ticket_id": "TKT-L01",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "typesafe-jev",
+              "version": "jev-STUB-not-live"
+            },
+            "issue_type": "delivery_delay",
+            "customer_intent": "delivery_or_status_update",
+            "next_action": "investigate_shipment",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:TKT-L01:live-stub-01",
+            "kind": "agent_summary",
+            "text": "Customer reports order SNX-1234 has not arrived and asks for a status update.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-STUB-not-live"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "TKT-L01",
+            "unknowns": [
+              "tracking status"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:TKT-L01:live-stub-01",
+            "kind": "customer_response",
+            "text": "I'm sorry your order SNX-1234 hasn't arrived. Our team will look into the shipment with the carrier and update you with what we find.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-STUB-not-live"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "TKT-L01",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:TKT-L01:live-stub-01",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:TKT-L01:live-stub-01",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "completed",
+            "agent_summary": "completed",
+            "customer_response": "completed",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "live"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "summary_evaluation:served_by_mock_in_live_mode",
+            "response_evaluation:served_by_mock_in_live_mode"
+          ]
+        }
+      }
+    },
+    {
+      "id": "live-stub-02-incomplete",
+      "setup": "Live: real WS1 code, Jev/OpenAI faked (STUB-not-live)",
+      "title": "Incomplete ticket",
+      "http": "HTTP/1.1 200 OK",
+      "route": "review_incomplete_ticket",
+      "mode_header": "live",
+      "request": {
+        "support_ticket_id": "3",
+        "support_ticket_desc": "not working. please help.",
+        "request_id": "live-stub-02",
+        "mode": "live"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "live-stub-02",
+        "support_ticket_id": "3",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "typesafe-jev",
+              "version": "jev-STUB-not-live"
+            },
+            "issue_type": "unclear",
+            "customer_intent": "unclear",
+            "next_action": "request_clarification",
+            "needs_clarification": true,
+            "missing_information": [
+              "order number",
+              "product or item involved",
+              "description of the problem"
+            ],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:3:live-stub-02",
+            "kind": "agent_summary",
+            "text": "Customer says something is not working and asks for help, without naming the order, product or problem.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-STUB-not-live"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "3",
+            "unknowns": [
+              "order number",
+              "product involved",
+              "description of the problem"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:3:live-stub-02",
+            "kind": "customer_response",
+            "text": "I'm sorry something isn't working. Could you share your order number, the product affected and what is going wrong?",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-STUB-not-live"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "3",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:3:live-stub-02",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:3:live-stub-02",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "needs_review",
+            "agent_summary": "completed",
+            "customer_response": "completed",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "live"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:issue_type_unclear",
+            "summary_evaluation:served_by_mock_in_live_mode",
+            "response_evaluation:served_by_mock_in_live_mode"
+          ]
+        }
+      }
+    },
+    {
+      "id": "live-stub-03-guard",
+      "setup": "Live: real WS1 code, Jev/OpenAI faked (STUB-not-live)",
+      "title": "Draft claims a refund was processed (WS1 guard)",
+      "http": "HTTP/1.1 200 OK",
+      "route": "review_quality_flagged",
+      "mode_header": "live",
+      "request": {
+        "support_ticket_id": "TKT-L03",
+        "support_ticket_desc": "Order SNX-1234 was cancelled and I still have not been refunded. STUB:refund-claim",
+        "request_id": "live-stub-03",
+        "mode": "live"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "live-stub-03",
+        "support_ticket_id": "TKT-L03",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "typesafe-jev",
+              "version": "jev-STUB-not-live"
+            },
+            "issue_type": "delivery_delay",
+            "customer_intent": "delivery_or_status_update",
+            "next_action": "investigate_shipment",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:TKT-L03:live-stub-03",
+            "kind": "agent_summary",
+            "text": "Customer reports order SNX-1234 has not arrived and asks for a status update.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-STUB-not-live"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "TKT-L03",
+            "unknowns": [
+              "tracking status"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:TKT-L03:live-stub-03",
+            "kind": "customer_response",
+            "text": "Good news: we have processed your refund for order SNX-1234 and it will arrive within 24 hours.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-STUB-not-live"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "TKT-L03",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:TKT-L03:live-stub-03",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:TKT-L03:live-stub-03",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "completed",
+            "agent_summary": "completed",
+            "customer_response": "needs_review",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "live"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "customer_response:possible_unsupported_action_claim",
+            "customer_response:timeline_not_in_supplied_policy",
+            "summary_evaluation:served_by_mock_in_live_mode",
+            "response_evaluation:served_by_mock_in_live_mode"
+          ]
+        }
+      }
+    },
+    {
+      "id": "live-down-01",
+      "setup": "Live: WS1 backend stopped",
+      "title": "Normal ticket, backend unreachable",
+      "http": "HTTP/1.1 503 Service Unavailable",
+      "route": "dependency_unavailable",
+      "mode_header": "live",
+      "request": {
+        "support_ticket_id": "TKT-L04",
+        "support_ticket_desc": "Order SNX-1234 has not arrived and it was due last week.",
+        "request_id": "live-down-01",
+        "mode": "live"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "live-down-01",
+        "support_ticket_id": "TKT-L04",
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "failed",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "live"
+        },
+        "error": {
+          "code": "PROVIDER_UNAVAILABLE",
+          "message": "decision call failed before any HTTP response: connect ECONNREFUSED 192.168.65.254:8000",
+          "retryable": true
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:transport_unavailable",
+            "agent_summary:skipped_decision_unusable",
+            "customer_response:skipped_decision_unusable",
+            "summary_evaluation:skipped_decision_unusable",
+            "response_evaluation:skipped_decision_unusable"
+          ]
+        }
+      }
+    }
+  ]
+}

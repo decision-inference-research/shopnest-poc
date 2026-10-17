@@ -169,6 +169,32 @@ The n8n runner cannot read repo files, so after editing `tests/workflows/scenari
   `automatic_retries: 0`): a transport failure or timeout fails the stage once with a typed error,
   and there is no silent provider fallback.
 
+### Live run against WS1 (HQ06)
+
+```bash
+.venv/bin/uvicorn backend.app:app --host 127.0.0.1 --port 8000
+```
+
+Docker Desktop forwards `host.docker.internal:8000` to the Mac's loopback, so the backend does not
+need to listen on the LAN. Check from inside the container:
+
+```bash
+docker exec n8n-local-dev-n8n-1 node -e "require('http').get('http://host.docker.internal:8000/healthz',r=>{let d='';r.on('data',c=>d+=c);r.on('end',()=>console.log(r.statusCode,d))})"
+```
+
+Then send tickets with `"mode":"live"` (or set `config.mode` to `live`). Without
+`TYPESAFE_API_KEY` / `OPENAI_API_KEY` in `.env`, WS1 answers `failed / provider_not_configured`,
+which n8n routes to `dependency_unavailable`.
+
+To exercise the whole live path without keys, run the real WS1 app with only Jev and OpenAI faked:
+
+```bash
+.venv/bin/python tests/workflows/ws1_stub_provider_server.py --port 8000
+```
+
+Its model versions read `jev-STUB-not-live` and `gpt-4o-mini-STUB-not-live`, and they show up in
+the run log's `component_versions`, so these runs cannot pass for real model output.
+
 ## Decisions awaiting approval
 
 * Intake: webhook (plus manual demo and Execute Workflow triggers). Numeric IDs are rejected, not coerced.
@@ -183,7 +209,9 @@ decision; and there are no automatic retries.
 
 ## Known limitations
 
-* Live mode is configured but not verified in this task; HQ06 wires and checks it against WS1.
+* No real Jev or gpt-4o-mini call has gone through n8n yet: no API keys were available. The live
+  path is verified against the real WS1 backend (typed `provider_not_configured`) and against real
+  WS1 code with faked providers.
 * HQ07/HQ08 judges do not exist yet; both judge stages run on the mock in live mode and are flagged.
 * The judge mocks follow HQ27's evaluation request schemas (`request.v1` plus the decision and the
   `generation.v1` artifact being judged); the real HQ33/HQ34 endpoints are not wired yet.
