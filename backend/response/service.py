@@ -58,6 +58,17 @@ _SAFETY_RE = re.compile(
 # Accept the usual ways of saying it (live: ticket 22 wrote "hold off on using").
 _STOP_USING_RE = re.compile(r"\b(?:stop|avoid|hold\s+off\s+on)\s+using\b|\b(?:do\s+not|don['’]t)\s+use\b", re.IGNORECASE)
 
+# Timing promises the agent cannot back up (live: ticket 14 "as soon as possible"). "as soon as we have them"
+# is a condition, not a promise, so a bare "soon" only counts when it is not followed by "as".
+_TIMING_PROMISE_RE = re.compile(
+    r"\b(?:shortly|as\s+soon\s+as\s+possible|soon(?!\s+as\b)|asap|immediately|right\s+away|in\s+no\s+time)\b",
+    re.IGNORECASE,
+)
+
+
+def timing_promises(text: str) -> list[str]:
+    return [m.group(0) for m in _TIMING_PROMISE_RE.finditer(text)]
+
 
 def asks_for_order_number(text: str) -> bool:
     return bool(_ASKS_ORDER_NUMBER_RE.search(text))
@@ -89,12 +100,15 @@ class ResponseService(GenerationService):
         reasons: list[str] = []
         if completed_action_claims(text):
             reasons.append("possible_unsupported_action_claim")
+        if timing_promises(text):
+            reasons.append("timing_promise")
         if off_policy_timelines(text):
             reasons.append("timeline_not_in_supplied_policy")
         if unsupported_order_ids(text, req.ticket.support_ticket_desc):
             reasons.append("response_mentions_order_id_not_in_ticket")
         ticket_text = req.ticket.support_ticket_desc
-        if order_ids(ticket_text) and asks_for_order_number(text):
+        # Two different SNX- numbers (live: ticket 6) means asking which one is correct, not redundant.
+        if len(order_ids(ticket_text)) == 1 and asks_for_order_number(text):
             reasons.append("asks_for_info_already_given")
         if mentions_safety_risk(ticket_text) and not _STOP_USING_RE.search(text):
             reasons.append("safety_advice_missing")

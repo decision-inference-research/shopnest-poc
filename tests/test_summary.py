@@ -149,3 +149,33 @@ def test_threat_in_ticket_requires_priority_review():
 
 def test_no_threat_keeps_summary_completed():
     assert service(reply()).generate(gen_request()).review.reasons == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Customer says the refund has not posted after five business days, exceeding the stated policy of three to five days.",
+        "The refund is now past the window set by the refund policy.",
+        "Customer says ShopNest violated its return policy.",
+        "This is a breach of the SLA.",
+        "The SLA was exceeded by two days.",
+        "Customer reports the policy has been violated.",
+    ],
+)
+def test_policy_breach_wording_flagged(text):
+    result = service(reply(text)).generate(gen_request())
+    assert "summary_asserts_policy_breach" in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Customer says the refund is overdue under a 3 to 5 day policy.",
+        "Customer cites a policy of three to five business days for refunds.",
+        "Customer says the order total exceeded their card limit; the return policy question is separate and unclear here and needs follow-up.",
+        "Customer asks about the return policy for electronics.",
+    ],
+)
+def test_policy_claims_as_claims_not_flagged(text):
+    result = service(reply(text)).generate(gen_request())
+    assert "summary_asserts_policy_breach" not in result.review.reasons

@@ -255,3 +255,49 @@ def test_threats_require_priority_review(ticket_text):
 def test_no_threat_no_priority_review(ticket_text):
     result = service(reply("The team will review your case.")).generate(gen_request(ticket_text))
     assert "threat_requires_priority_review" not in result.review.reasons
+
+
+# ------------------------------------------------------------ timing promises and two order numbers
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "We will look into this and ensure the charger is sent to you as soon as possible.",
+        "A member of our team will reach out shortly.",
+        "You should hear back soon.",
+        "We will fix this ASAP.",
+        "We will process this immediately.",
+        "The team will get on it right away.",
+        "This will be sorted in no time.",
+    ],
+)
+def test_timing_promises_flagged(text):
+    result = service(reply(text)).generate(gen_request())
+    assert "timing_promise" in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        GOOD,  # "as soon as we have them" is a condition, not a promise
+        "The team will review your case and update you with the latest tracking details.",
+        "Once confirmed, the refund is generally processed within 5 to 7 business days.",
+    ],
+)
+def test_no_timing_promise(text):
+    result = service(reply(text)).generate(gen_request())
+    assert "timing_promise" not in result.review.reasons
+
+
+def test_asking_which_of_two_order_numbers_is_not_redundant():
+    """Live ticket 6: 'SNX-3310 or maybe SNX-3130'. Asking which one is right is correct."""
+    text = "Could you please confirm the exact order number, SNX-3310 or SNX-3130?"
+    result = service(reply(text)).generate(gen_request("I believe it is SNX-3310 or maybe SNX-3130, I am not completely sure."))
+    assert "asks_for_info_already_given" not in result.review.reasons
+
+
+def test_same_order_number_written_twice_still_counts_as_one():
+    text = "Could you please provide your order number?"
+    result = service(reply(text)).generate(gen_request("Order SNX-3310 is late. Again, SNX-3310 has not arrived."))
+    assert "asks_for_info_already_given" in result.review.reasons
