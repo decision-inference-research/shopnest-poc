@@ -1,4 +1,10 @@
-# HQ43: Reusable Git Governance
+# HQ45: Reusable Git Governance
+
+## Current scope — October 18, 2026
+
+The current authority is [HQ45 — Git Governance Story](https://github.com/decision-inference-research/HQ/issues/45), under HQ48/WS5. Its child [HQ43 — foundation Task](https://github.com/decision-inference-research/HQ/issues/43) covers PR12's policy, schema, procedures, validator and offline tests. Child [HQ44 — deferred pilot Task](https://github.com/decision-inference-research/HQ/issues/44) covers repository workflow/instruction integration, automated pilot and adoption/merge evidence after HQ42 coordination.
+
+HQ43 can be accepted against its own Task criteria after review and merge; HQ45 remains open until both Tasks are accepted. These are management-only items with no classroom milestone or acceptance gate. Earlier single-PR recommendations below are historical and superseded by Richard's explicit Task/Task/Story split. Existing filenames and links are retained for continuity.
 
 ## Problem
 
@@ -18,25 +24,25 @@ Define one strict Git Governance policy for every repository in the organization
 - Keep one primary issue per PR; allow multiple PRs for an issue when needed. Use a non-closing issue reference unless the issue is explicitly complete and the human owner intends to close it.
 - Keep HQ01's contract and harness work separate from HQ43.
 
-## Approaches considered
+## Approaches considered — historical
 
-### A. One HQ43 PR: portable policy plus bounded pilot — recommended
+### A. One HQ43 PR: portable policy plus bounded pilot — original recommendation
 
 The PR defines the uniform policy, reusable agent guidance, a configuration/checking contract, and passing/failing examples, then pilots enforcement in `shopnest-poc` after coordination with HQ42. The same policy is intended for every repository, but this PR validates it in only the pilot repository.
 
-This matches HQ43's current acceptance criteria and keeps the work reviewable in one PR. It also avoids prematurely rolling changes across repositories before the pilot shows what needs adjustment.
+This matched HQ43's acceptance criteria before the scope split and keeps the work reviewable in one PR. It also avoids prematurely rolling changes across repositories before the pilot shows what needs adjustment.
 
-### B. Split policy and pilot across two PRs
+### B. Split policy and pilot across two PRs — current delivery structure
 
-The first PR lands the portable standard; a later PR integrates the pilot after HQ42 coordination. This can isolate policy review from repository integration, but HQ43 does not require the split and the user prefers a single PR.
+The first PR lands the portable standard; a later PR integrates the pilot after HQ42 coordination. Richard subsequently selected this split: HQ43 owns the foundation and HQ44 owns the deferred pilot, under Story HQ45.
 
 ### C. Enforce the policy in every repository in this PR
 
-This provides immediate broad adoption but expands beyond HQ43's bounded pilot. It also couples the PR to repository ownership, CI, and branch-protection differences that have not been inventoried. Treat broad rollout as a follow-up adoption step after the pilot, unless HQ43 is explicitly expanded.
+This provides immediate broad adoption but expands beyond the combined Story's bounded pilot. It also couples the PR to repository ownership, CI, and branch-protection differences that have not been inventoried. Treat broad rollout as a follow-up adoption step after the pilot, unless HQ45 is explicitly expanded.
 
 ## Recommended scope
 
-Deliver approach A as one focused PR after HQ42's integration makes the `shopnest-poc` workflow surface available for coordination.
+Deliver the foundation through HQ43/PR12 and the deferred pilot through HQ44 after HQ42 coordination. Both Tasks roll up to HQ45; the original single-PR recommendation is superseded.
 
 The PR should define and demonstrate:
 
@@ -49,7 +55,7 @@ The PR should define and demonstrate:
 
 ## Pilot boundary and ownership
 
-- Pilot in `shopnest-poc`, after coordinating with HQ42 and Adam's integration. HQ42 owns the current repository setup, contributor workflow, and minimal CI reconciliation; HQ43 owns the portable standard and validation design.
+- HQ44 owns the pilot in `shopnest-poc`, after coordinating with HQ42 and Adam's integration. HQ42 owns the current repository setup, contributor workflow, and minimal CI reconciliation; HQ43 owns the portable standard and validation design.
 - Keep the pilot to the governance files and checks required to demonstrate the policy. Do not mix in HQ01 contract/harness changes.
 - Do not roll the enforcement changes into every repository in this PR. Wider adoption, organization-wide rulesets, and paid-capability-dependent protections remain a later reviewed step.
 - Do not make merge alone close HQ43. Link the issue without an auto-close keyword unless all HQ43 acceptance criteria are complete and the human owner intends to close it.
@@ -60,7 +66,7 @@ The PR should define and demonstrate:
 - A branch named only `codex/<opaque-id>` fails the documented naming check or is renamed before PR submission.
 - PR validation passes when the issue ID appears in either title or body, and fails when it appears in neither.
 - Examples cover valid and invalid branch names, missing issue references, and issue references that do not accidentally close an issue.
-- The pilot CI reports clear pass/fail results without changing the existing HQ01 contract checks.
+- Under HQ44, the pilot CI reports clear pass/fail results without changing the existing HQ01 contract checks.
 - The policy has no repository-specific profile mechanism, and the pilot documents a path for later adoption by other repositories.
 
 ## Risks and constraints
