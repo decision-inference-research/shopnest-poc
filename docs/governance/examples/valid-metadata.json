@@ -1,0 +1,5 @@
+{
+  "description": "A type-prefixed branch and one non-closing qualified reference pass.",
+  "pull_request": {"branch": "docs/git-governance", "title": "HQ43: Document governance", "body": "Refs decision-inference-research/HQ#43"},
+  "expected": "pass"
+}
