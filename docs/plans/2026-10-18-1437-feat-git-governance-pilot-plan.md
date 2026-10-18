@@ -11,17 +11,23 @@ execution: code
 
 # Git Governance Pilot - Plan
 
+## Current scope — October 18, 2026
+
+The current authority is [HQ45 — Git Governance Story](https://github.com/decision-inference-research/HQ/issues/45), under HQ48/WS5. Its child [HQ43 — foundation Task](https://github.com/decision-inference-research/HQ/issues/43) covers PR12's policy, schema, procedures, validator and offline tests. Child [HQ44 — deferred pilot Task](https://github.com/decision-inference-research/HQ/issues/44) covers repository workflow/instruction integration, automated pilot and adoption/merge evidence after HQ42 coordination.
+
+HQ43 can be accepted against its own Task criteria after review and merge; HQ45 remains open until both Tasks are accepted. These are management-only items with no classroom milestone or acceptance gate. Earlier single-PR recommendations below are historical and superseded by Richard's explicit Task/Task/Story split. Existing filenames and links are retained for continuity.
+
 ## Goal Capsule
 
 **Objective:** Contributors can name work consistently and reviewers can trace every pull request to its primary issue.
 
 **Means:** Define one portable governance contract, validate it deterministically in the `shopnest-poc` pilot, and defer pilot integration until HQ42's owner confirms its integration is ready (KTD1–KTD4).
 
-**Authority:** HQ43 and the accepted decisions in `docs/brainstorms/hq43-git-governance.md` govern product scope. HQ42 owns the current repository's setup and workflow integration; its explicit blocked state takes precedence over the pilot timing. Preserve unrelated working-tree changes and HQ01 contract work.
+**Authority:** HQ45 owns the combined Story; HQ43 owns foundation Task acceptance and HQ44 owns deferred pilot acceptance. Those issue scopes and the accepted decisions in `docs/brainstorms/hq43-git-governance.md` govern product scope. HQ42 owns the current repository's setup and workflow integration; its explicit blocked state takes precedence over the pilot timing. Preserve unrelated working-tree changes and HQ01 contract work.
 
 **Stop conditions:** Do not edit pilot instructions or CI while HQ42 remains blocked or before its owner confirms coordination. Do not roll enforcement to another repository, alter branch protection, merge, or close an issue as part of this plan.
 
-**Execution profile:** One PR; one bounded pilot; uniform rules intended for every repository.
+**Execution profile:** Two independently tracked Tasks under HQ45: HQ43/PR12 for the foundation (U1–U2), and HQ44 for the gated pilot/evidence (U3–U4). Uniform rules are intended for every repository.
 
 **Tail ownership:** This plan defines code and verification only. The caller owns review, commit, push, and PR creation.
 
@@ -31,7 +37,7 @@ execution: code
 
 ### Summary
 
-HQ43 establishes a single, strict Git Governance policy and validates it in one repository. The policy makes branches recognizable, links each PR to one primary issue, and keeps review and issue completion under human control.
+HQ45 establishes a single, strict Git Governance policy through HQ43 and validates it in one repository through HQ44. The policy makes branches recognizable, links each PR to one primary issue, and keeps review and issue completion under human control.
 
 ### Problem Frame
 
@@ -91,7 +97,7 @@ Branch names and PR titles are inconsistent, including generated names that do n
 ### Dependencies
 
 - HQ42 issue 42 is open and marked blocked while awaiting Adam's workstream integration. Its owner must confirm the integration and coordinate the pilot's shared instruction/CI surface before implementation touches those files.
-- HQ43 issue 43 is the acceptance source and requires one bounded repository pilot that does not duplicate or replace HQ42.
+- HQ45 issue 45 owns Story acceptance. HQ43 issue 43 owns policy/schema/validator acceptance; HQ44 issue 44 owns the bounded repository pilot and evidence, without duplicating or replacing HQ42.
 - GitHub Actions reusable workflow access may require repository configuration when referenced across private repositories; pilot adoption cannot imply that future repositories have already enabled access.
 
 ---
@@ -102,15 +108,15 @@ Branch names and PR titles are inconsistent, including generated names that do n
 
 - KTD1. Use a single canonical policy and schema with no repository-specific profiles (session-settled: user-directed — chosen over per-repository profiles: the user wants one strict policy applied everywhere).
 - KTD2. Require the primary issue reference in each PR title or body, while leaving branch issue IDs optional (session-settled: user-directed — chosen over mandatory branch IDs: the user wants flexible branch names and PR-level traceability).
-- KTD3. Pilot the uniform policy in `shopnest-poc` only for this PR, gated on HQ42 owner coordination; do not claim multi-repository adoption (session-settled: user-approved — chosen over immediate all-repository enforcement: this matches HQ43's bounded pilot and the user selected one-repo pilot).
+- KTD3. Pilot the uniform policy in `shopnest-poc` under HQ44, gated on HQ42 owner coordination; do not claim multi-repository adoption (session-settled: user-approved — chosen over immediate all-repository enforcement: the user selected a one-repository pilot; the later scope split assigns it to HQ44 under HQ45).
 - KTD4. Store the policy and deterministic checks as separate, additive governance artifacts; do not modify the existing HQ01 contract workflow. HQ42 owns repository setup/instructions and must coordinate any overlapping files.
-- KTD5. Use `<type>/<short-kebab-topic>` branches from a finite common vocabulary; reject opaque generated names at PR validation. Assumption: vocabulary is `feat`, `fix`, `docs`, `refactor`, `test`, `ci`, and `chore`; add another type only if HQ43's documented acceptance requires it.
+- KTD5. Use `<type>/<short-kebab-topic>` branches from a finite common vocabulary; reject opaque generated names at PR validation. Assumption: vocabulary is `feat`, `fix`, `docs`, `refactor`, `test`, `ci`, and `chore`; add another type only if the documented governance acceptance requires it.
 - KTD6. Apply Conventional Commits to authored commit messages. Do not assume the format determines branch naming; Git and Conventional Commits specify different concerns.
 - KTD7. Allow multiple PRs per issue but require a unique branch per PR. Stacked PRs must state their base dependency and remain draft/not-ready until the base is merged.
-- KTD8. Choose squash merge as the uniform default because it leaves one change commit per PR; document that this pilot cannot enforce the setting across other repositories. Assumption: if HQ43's owner identifies a repository constraint that makes this unsuitable, retain the policy contract but defer that platform setting for reviewed resolution rather than adding a per-repository profile.
+- KTD8. Choose squash merge as the uniform default because it leaves one change commit per PR; document that this pilot cannot enforce the setting across other repositories. Assumption: if the governance owner identifies a repository constraint that makes this unsuitable, retain the policy contract but defer that platform setting for reviewed resolution rather than adding a per-repository profile.
 - KTD9. Use plain, non-closing issue references by default and leave issue completion to the human owner. Do not add auto-close keywords or merge-driven issue closure.
 - KTD10. Keep workflow checks read-only and deterministic. If a check is skipped, unavailable, or cannot inspect PR metadata, report that state and do not present it as passed enforcement.
-- KTD11. Use a reusable GitHub Actions workflow for the pilot if repository access permits; pin cross-repository references to an immutable commit SHA. If private-repository access cannot be configured within the authorized pilot scope, use the same validator contract in a local pilot workflow and record reusable-workflow access as a future adoption prerequisite. Assumption: this avoids widening HQ43 into organization settings work.
+- KTD11. Use a reusable GitHub Actions workflow for the pilot if repository access permits; pin cross-repository references to an immutable commit SHA. If private-repository access cannot be configured within the authorized pilot scope, use the same validator contract in a local pilot workflow and record reusable-workflow access as a future adoption prerequisite. Assumption: this avoids widening the governance Tasks into organization settings work.
 
 ### Assumptions
 
@@ -141,7 +147,7 @@ flowchart LR
 
 ## Implementation Units
 
-### U1. Define the portable governance contract
+### U1. [HQ43 Task] Define the portable governance contract
 
 **Goal:** Establish the single policy and validator inputs used by the pilot.
 
@@ -166,7 +172,7 @@ flowchart LR
 
 **Verification:** Policy, schema, and examples express the same rules; no repository-specific policy profile can be represented.
 
-### U2. Implement deterministic metadata validation
+### U2. [HQ43 Task] Implement deterministic metadata validation
 
 **Goal:** Validate branch names and PR-to-issue association with stable actionable results.
 
@@ -192,7 +198,7 @@ flowchart LR
 
 **Verification:** Validator behavior is covered by focused deterministic tests and emits the same result for the same inputs.
 
-### U3. Add the gated one-repository pilot
+### U3. [HQ44 Task] Add the gated one-repository pilot
 
 **Goal:** Wire the governance validator into the `shopnest-poc` PR workflow without changing HQ01 checks.
 
@@ -221,7 +227,7 @@ flowchart LR
 
 **Verification:** The pilot workflow runs only the governance validation for PR metadata; existing HQ01 contract validation remains unchanged.
 
-### U4. Document pilot evidence and adoption boundary
+### U4. [HQ44 Task] Document pilot evidence and adoption boundary
 
 **Goal:** Record what the pilot proves and what later repositories must configure to adopt the same policy.
 
@@ -250,7 +256,7 @@ flowchart LR
 - Confirm pilot results report skipped/unavailable conditions honestly and no check claims broad enforcement.
 - Confirm no closing keyword or merge automation was added.
 
-## Definition of Done
+## Story Definition of Done — HQ45
 
 - The policy is uniform and has no repository-specific profile mechanism.
 - Each PR requires one primary issue reference in its title or body, while branches remain issue-ID optional.
@@ -258,13 +264,15 @@ flowchart LR
 - One pilot in `shopnest-poc` passes its verification scenarios after HQ42 owner readiness and coordination.
 - HQ01's contract workflow and harness are unchanged.
 - No all-repository rollout, organization rulesets, auto-closure, or autonomous merging is included.
-- The deliverable is ready for human review in one HQ43 PR.
+- HQ43/PR12 is reviewed, merged and accepted for U1–U2; HQ44 is separately reviewed, merged and accepted for U3–U4. Only then is HQ45 complete. HQ44 deferral does not keep HQ43 incomplete against the former Story scope.
 
 ## Appendix
 
 ### Sources & Research
 
-- HQ43 issue 43: https://github.com/decision-inference-research/HQ/issues/43
+- HQ45 Story: https://github.com/decision-inference-research/HQ/issues/45
+- HQ43 foundation Task: https://github.com/decision-inference-research/HQ/issues/43
+- HQ44 deferred pilot Task: https://github.com/decision-inference-research/HQ/issues/44
 - HQ42 issue 42: https://github.com/decision-inference-research/HQ/issues/42
 - Local brainstorm: `docs/brainstorms/hq43-git-governance.md`
 - Git branch operations: https://git-scm.com/docs/git-branch/
