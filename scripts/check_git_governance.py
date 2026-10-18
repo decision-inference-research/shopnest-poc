@@ -68,7 +68,8 @@ def validate(
         for other in open_pull_requests:
             if (
                 not isinstance(other, dict)
-                or not isinstance(other.get("number"), int)
+                or type(other.get("number")) is not int
+                or other.get("number") <= 0
                 or not isinstance(other.get("head_repo"), str)
                 or not isinstance(other.get("head_ref"), str)
             ):

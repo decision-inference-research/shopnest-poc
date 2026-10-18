@@ -228,6 +228,22 @@ def test_reports_incomplete_open_pull_request_metadata_instead_of_passing_unique
     assert any("metadata is incomplete" in error for error in errors)
 
 
+def test_rejects_boolean_open_pull_request_number_even_when_it_matches_current_pr():
+    errors = validate(
+        "docs/add-governance",
+        "HQ43: Add governance",
+        "Refs decision-inference-research/HQ#43",
+        current_pr_number=1,
+        current_head_repo="decision-inference-research/shopnest-poc",
+        open_pull_requests=[{
+            "number": True,
+            "head_repo": "decision-inference-research/shopnest-poc",
+            "head_ref": "docs/add-governance",
+        }],
+    )
+    assert any("metadata is incomplete" in error for error in errors)
+
+
 def test_cli_passes_when_metadata_and_open_pr_list_are_available(capsys):
     open_prs = POLICY_PATH.parents[2] / "tests/governance/open-prs-empty.json"
     result = main([
