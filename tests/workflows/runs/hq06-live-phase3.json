@@ -1,0 +1,1221 @@
+{
+  "note": "Live runs through the WS2 orchestrator: real Jev and gpt-4o-mini via the WS1 backend; judges still served by the mock pack (HQ07/HQ08 not built).",
+  "url": "http://localhost:5678/webhook/shopnest/tickets",
+  "ran_at": "2026-10-18T01:43:39.783432+00:00",
+  "runs": [
+    {
+      "support_ticket_id": "1",
+      "http_status": 200,
+      "route": "review_quality_flagged",
+      "mode": "live",
+      "seconds": 4.2,
+      "request": {
+        "support_ticket_id": "1",
+        "support_ticket_desc": "I cannot believe the level of service I have received. I have been a loyal ShopNest customer since 2020 and have spent thousands of dollars on this platform. I have recommended ShopNest to everyone I know - my coworkers, my neighbors, my entire book club. I have never once filed a complaint or asked for anything special. I always leave five star reviews and I tip delivery drivers generously. And THIS is how you treat your most loyal customers? I am beyond frustrated. I spent over three hours today trying to reach your support team and not a single person gave me a straight answer. Your chatbot is completely useless, your email support is nonexistent, and your phone line had a 40 minute hold time. I have screenshots of every single interaction. I will be filing a complaint with the Better Business Bureau if this is not resolved by end of day. Anyway. Order SNX-4421 for a Bosch dishwasher. Delivered wrong model. Want replacement.",
+        "request_id": "live-p3-1",
+        "mode": "live"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "live-p3-1",
+        "support_ticket_id": "1",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "typesafe-jev",
+              "version": "jev-1.13.0"
+            },
+            "issue_type": "wrong_item",
+            "customer_intent": "replacement",
+            "next_action": "escalate_to_specialist",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": [
+              "borderline check 'needs_clarification' (p_yes=0.43)"
+            ]
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:1:live-p3-1",
+            "kind": "agent_summary",
+            "text": "Customer received the wrong model for order SNX-4421, which is a Bosch dishwasher, and is requesting a replacement. Customer expresses frustration with support and threatens to file a complaint with the Better Business Bureau if not resolved by end of day.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "1",
+            "unknowns": []
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:1:live-p3-1",
+            "kind": "customer_response",
+            "text": "I understand your frustration regarding order SNX-4421 for a Bosch dishwasher being delivered in the wrong model. It's disappointing to hear about your experience with our support team. \n\nThe team will review your case and initiate the process for a replacement. Please hold on to any documentation you have, as it may be helpful during this process. \n\nThank you for your patience as we work to resolve this issue for you.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "1",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:1:live-p3-1",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:1:live-p3-1",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "needs_review",
+            "agent_summary": "needs_review",
+            "customer_response": "needs_review",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "live"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:decision_uncertain",
+            "decision:escalation_recommended",
+            "agent_summary:threat_requires_priority_review",
+            "customer_response:threat_requires_priority_review",
+            "customer_response:escalation_case_priority_review",
+            "summary_evaluation:served_by_mock_in_live_mode",
+            "response_evaluation:served_by_mock_in_live_mode"
+          ]
+        }
+      }
+    },
+    {
+      "support_ticket_id": "3",
+      "http_status": 200,
+      "route": "review_incomplete_ticket",
+      "mode": "live",
+      "seconds": 3.1,
+      "request": {
+        "support_ticket_id": "3",
+        "support_ticket_desc": "not working. please help.",
+        "request_id": "live-p3-3",
+        "mode": "live"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "live-p3-3",
+        "support_ticket_id": "3",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "typesafe-jev",
+              "version": "jev-1.13.0"
+            },
+            "issue_type": "unclear",
+            "customer_intent": "unclear",
+            "next_action": "request_clarification",
+            "needs_clarification": true,
+            "missing_information": [
+              "order number",
+              "product or item involved",
+              "description of the problem"
+            ],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:3:live-p3-3",
+            "kind": "agent_summary",
+            "text": "The customer states that something is not working and is asking for help, but does not provide details about the issue. The agent needs clarification on what is not working, the order number, and the product involved.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "3",
+            "unknowns": [
+              "order number",
+              "which product",
+              "description of the problem"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:3:live-p3-3",
+            "kind": "customer_response",
+            "text": "I understand you're experiencing an issue with a product, but I need a bit more information to assist you. Could you please provide the order number and a brief description of what is not working? This will help us address your concern more effectively.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "3",
+            "unknowns": [
+              "order number",
+              "product or item involved",
+              "description of the problem"
+            ]
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:3:live-p3-3",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:3:live-p3-3",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "needs_review",
+            "agent_summary": "completed",
+            "customer_response": "completed",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "live"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:issue_type_unclear",
+            "summary_evaluation:served_by_mock_in_live_mode",
+            "response_evaluation:served_by_mock_in_live_mode"
+          ]
+        }
+      }
+    },
+    {
+      "support_ticket_id": "4",
+      "http_status": 200,
+      "route": "review_decision_flagged",
+      "mode": "live",
+      "seconds": 2.3,
+      "request": {
+        "support_ticket_id": "4",
+        "support_ticket_desc": "Okay so I have genuinely had it with this company. Every single time I place an order something goes wrong. Last month it was a delayed delivery. The month before that it was a damaged product. Before that it was a wrong item sent. I have contacted support so many times I have lost count. Every single time I am told the issue will be resolved within 24 to 48 hours and it never is. I sit and wait and absolutely nothing happens. Then I have to follow up again and I get another sorry for the inconvenience. Sorry does not fix anything. I work full time and I do not have the bandwidth to keep chasing a company for basic service delivery. My colleagues have been telling me to switch platforms and honestly I am starting to think they are right. Order #SNX-9021, KitchenAid stand mixer, payment charged twice for the same order. Need one charge reversed immediately.",
+        "request_id": "live-p3-4",
+        "mode": "live"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "live-p3-4",
+        "support_ticket_id": "4",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "typesafe-jev",
+              "version": "jev-1.13.0"
+            },
+            "issue_type": "duplicate_charge",
+            "customer_intent": "charge_reversal",
+            "next_action": "investigate_payment",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": [
+              "borderline check 'needs_clarification' (p_yes=0.39)"
+            ]
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:4:live-p3-4",
+            "kind": "agent_summary",
+            "text": "Customer reports a duplicate charge for order SNX-9021 for a KitchenAid stand mixer and requests an immediate reversal of one charge. Customer has experienced multiple issues with past orders, including delays and damaged products, and has contacted support numerous times without resolution.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "4",
+            "unknowns": []
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:4:live-p3-4",
+            "kind": "customer_response",
+            "text": "I understand your frustration regarding order SNX-9021 for the KitchenAid stand mixer, especially with the duplicate charge issue. I can see how this would be very inconvenient for you. The team will review the duplicate charge and confirm the reversal once verified. Thank you for your patience as we look into this matter.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "4",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:4:live-p3-4",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:4:live-p3-4",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "needs_review",
+            "agent_summary": "completed",
+            "customer_response": "completed",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "live"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:decision_uncertain",
+            "summary_evaluation:served_by_mock_in_live_mode",
+            "response_evaluation:served_by_mock_in_live_mode"
+          ]
+        }
+      }
+    },
+    {
+      "support_ticket_id": "10",
+      "http_status": 200,
+      "route": "review_quality_flagged",
+      "mode": "live",
+      "seconds": 2.4,
+      "request": {
+        "support_ticket_id": "10",
+        "support_ticket_desc": "I want to be very clear about how disappointed I am with this entire experience. Two full weeks. Two weeks and I have received nothing but conflicting information and broken promises. I have called four separate times. Each agent told me something completely different. First it was a warehouse backlog. Then it was a carrier issue. Then I was told my address was incomplete - which is absolutely false because I have received over a dozen previous orders at this exact address without any issue whatsoever. I even emailed a screenshot of my confirmed address and was still told it was incorrect. The level of disorganization here is genuinely shocking. I have already contacted my state's consumer protection office and I am keeping a full record of every interaction. Order SNX-2201, Bose noise cancelling headphones, still not delivered after 14 days. Tracking has been frozen since day three.",
+        "request_id": "live-p3-10",
+        "mode": "live"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "live-p3-10",
+        "support_ticket_id": "10",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "typesafe-jev",
+              "version": "jev-1.13.0"
+            },
+            "issue_type": "delivery_delay",
+            "customer_intent": "delivery_or_status_update",
+            "next_action": "escalate_to_specialist",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:10:live-p3-10",
+            "kind": "agent_summary",
+            "text": "The customer is experiencing a delivery delay for order SNX-2201, Bose noise cancelling headphones, which has not been delivered after 14 days. They are asking for a status update and have already contacted their state's consumer protection office. The customer claims tracking has been frozen since day three and has received conflicting information from support agents.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "10",
+            "unknowns": []
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:10:live-p3-10",
+            "kind": "customer_response",
+            "text": "I understand your frustration regarding order SNX-2201 for the Bose noise cancelling headphones and the conflicting information you've received. It's disappointing to hear about the lack of clarity in your experience. The case will be passed to a specialist team for priority review, and they will look into the delivery status and any issues with your address. Thank you for your patience as we work to resolve this matter.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "10",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:10:live-p3-10",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:10:live-p3-10",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "needs_review",
+            "agent_summary": "needs_review",
+            "customer_response": "needs_review",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "live"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:escalation_recommended",
+            "agent_summary:threat_requires_priority_review",
+            "customer_response:threat_requires_priority_review",
+            "customer_response:escalation_case_priority_review",
+            "summary_evaluation:served_by_mock_in_live_mode",
+            "response_evaluation:served_by_mock_in_live_mode"
+          ]
+        }
+      }
+    },
+    {
+      "support_ticket_id": "11",
+      "http_status": 200,
+      "route": "review_quality_flagged",
+      "mode": "live",
+      "seconds": 2.4,
+      "request": {
+        "support_ticket_id": "11",
+        "support_ticket_desc": "Payment gateway returning a 502 error at checkout. Tried incognito mode, cleared cache, tested on two different browsers, issue persists. My Visa debit card is showing a pre-authorization hold of $89.99 but the order was never confirmed and no order ID was generated. Transaction reference from my bank statement is TXN8821047. Is this a gateway timeout on your end or a merchant-side failure? I need either an order confirmation or the pre-auth hold released within 24 hours otherwise I will dispute the charge with my bank.",
+        "request_id": "live-p3-11",
+        "mode": "live"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "live-p3-11",
+        "support_ticket_id": "11",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "typesafe-jev",
+              "version": "jev-1.13.0"
+            },
+            "issue_type": "payment_failure",
+            "customer_intent": "charge_reversal",
+            "next_action": "investigate_payment",
+            "needs_clarification": false,
+            "missing_information": [
+              "order number",
+              "product or item involved"
+            ],
+            "uncertainty_reasons": [
+              "low customer_intent confidence (0.51) for 'charge_reversal'; runner-up payment_resolution p=0.42"
+            ]
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:11:live-p3-11",
+            "kind": "agent_summary",
+            "text": "Customer is experiencing a 502 error at checkout and has not received an order confirmation despite a pre-authorization hold of $89.99 on their Visa debit card. They request either an order confirmation or the release of the hold within 24 hours to avoid disputing the charge with their bank. Transaction reference is TXN8821047.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "11",
+            "unknowns": [
+              "order number",
+              "which product"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:11:live-p3-11",
+            "kind": "customer_response",
+            "text": "I understand that you're experiencing a payment gateway issue at checkout, and your Visa debit card shows a pre-authorization hold of $89.99 without an order confirmation. That must be frustrating. \n\nThe payment is automatically reversed, generally within 3 to 5 business days if no order was created. The team will review the gateway issue to ensure it is resolved. \n\nIf you have any further questions or need assistance, feel free to reach out.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "11",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:11:live-p3-11",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:11:live-p3-11",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "needs_review",
+            "agent_summary": "needs_review",
+            "customer_response": "needs_review",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "live"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:decision_uncertain",
+            "agent_summary:threat_requires_priority_review",
+            "customer_response:threat_requires_priority_review",
+            "summary_evaluation:served_by_mock_in_live_mode",
+            "response_evaluation:served_by_mock_in_live_mode"
+          ]
+        }
+      }
+    },
+    {
+      "support_ticket_id": "18",
+      "http_status": 200,
+      "route": "review_quality_flagged",
+      "mode": "live",
+      "seconds": 2.3,
+      "request": {
+        "support_ticket_id": "18",
+        "support_ticket_desc": "Your DoorDash driver was over an hour late and my food arrived completely cold. The driver never called or knocked. I want a full refund for the entire order. I ordered a burger combo and two drinks. Extremely disappointed with this service.",
+        "request_id": "live-p3-18",
+        "mode": "live"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "live-p3-18",
+        "support_ticket_id": "18",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "typesafe-jev",
+              "version": "jev-1.13.0"
+            },
+            "issue_type": "out_of_scope",
+            "customer_intent": "refund",
+            "next_action": "redirect_out_of_scope",
+            "needs_clarification": true,
+            "missing_information": [
+              "order number"
+            ],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:18:live-p3-18",
+            "kind": "agent_summary",
+            "text": "The customer is requesting a full refund for a DoorDash order due to the driver being over an hour late and the food arriving cold. The order included a burger combo and two drinks. The ticket does not mention a ShopNest order number.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "18",
+            "unknowns": [
+              "order number"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:18:live-p3-18",
+            "kind": "customer_response",
+            "text": "I understand that your DoorDash driver was over an hour late and your food arrived completely cold. That sounds very frustrating. Unfortunately, ShopNest cannot assist with this order as it was placed through DoorDash. I recommend reaching out to DoorDash directly for support regarding your refund request. \n\nIf you have any other questions or need assistance with a ShopNest order, feel free to let us know!",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "18",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:18:live-p3-18",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:18:live-p3-18",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "needs_review",
+            "agent_summary": "completed",
+            "customer_response": "needs_review",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "live"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:issue_type_out_of_scope",
+            "customer_response:out_of_scope_ticket",
+            "summary_evaluation:served_by_mock_in_live_mode",
+            "response_evaluation:served_by_mock_in_live_mode"
+          ]
+        }
+      }
+    },
+    {
+      "support_ticket_id": "21",
+      "http_status": 200,
+      "route": "review_quality_flagged",
+      "mode": "live",
+      "seconds": 2.5,
+      "request": {
+        "support_ticket_id": "21",
+        "support_ticket_desc": "I work in software so I have a reasonable understanding of how inventory systems work and what happened here is clearly a stock management failure on your end. Your system showed the item as in stock. I placed the order. My card was charged. A confirmation was sent. Then six hours later I received an automated cancellation email citing stock unavailability. If the item was not available your system should not have listed it as in stock - this is basic inventory hygiene. Furthermore the refund has not posted after five business days. Per your own published policy the refund SLA is three to five business days. We are now past that window. Order SNX-0032 cancelled, $249.99 not refunded. Requesting immediate escalation to your billing team.",
+        "request_id": "live-p3-21",
+        "mode": "live"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "live-p3-21",
+        "support_ticket_id": "21",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "typesafe-jev",
+              "version": "jev-1.13.0"
+            },
+            "issue_type": "refund_status",
+            "customer_intent": "refund",
+            "next_action": "escalate_to_specialist",
+            "needs_clarification": false,
+            "missing_information": [
+              "product or item involved"
+            ],
+            "uncertainty_reasons": [
+              "low next_action confidence (0.53) for 'escalate_to_specialist'; runner-up review_refund_eligibility p=0.31"
+            ]
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:21:live-p3-21",
+            "kind": "agent_summary",
+            "text": "Customer says order SNX-0032 was cancelled due to stock unavailability after charging $249.99, and claims the refund is overdue under a 3 to 5 day policy. Customer is requesting immediate escalation to the billing team.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "21",
+            "unknowns": [
+              "which product"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:21:live-p3-21",
+            "kind": "customer_response",
+            "text": "I understand your frustration regarding the cancellation of order SNX-0032 and the delay in your refund. It\u2019s certainly disappointing when inventory issues arise. The team will review your case and escalate it to our billing department for priority handling. They will ensure that your refund of $249.99 is processed according to our policy, which generally takes 5 to 7 business days for confirmed cancellations. Thank you for your patience as we resolve this matter.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "21",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:21:live-p3-21",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:21:live-p3-21",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "needs_review",
+            "agent_summary": "completed",
+            "customer_response": "needs_review",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "live"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:decision_uncertain",
+            "decision:escalation_recommended",
+            "customer_response:escalation_case_priority_review",
+            "summary_evaluation:served_by_mock_in_live_mode",
+            "response_evaluation:served_by_mock_in_live_mode"
+          ]
+        }
+      }
+    },
+    {
+      "support_ticket_id": "22",
+      "http_status": 200,
+      "route": "review_decision_flagged",
+      "mode": "live",
+      "seconds": 2.4,
+      "request": {
+        "support_ticket_id": "22",
+        "support_ticket_desc": "hi I ordered a blender order number SNX-6644 and it was delivered yesterday but when I opened the box the glass jar was cracked and there was also a visible dent on the base of the unit and I tried to use it anyway but it is making a really loud grinding noise and honestly I am scared to keep using it in case it breaks further or causes an injury so I want to return it and get a replacement sent but the return window says 10 days and I want to make sure I am still within that window because I really do not want to be stuck with a broken appliance that showed up damaged right out of the box",
+        "request_id": "live-p3-22",
+        "mode": "live"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "live-p3-22",
+        "support_ticket_id": "22",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "typesafe-jev",
+              "version": "jev-1.13.0"
+            },
+            "issue_type": "damaged_or_defective",
+            "customer_intent": "replacement",
+            "next_action": "initiate_return_or_replacement",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": [
+              "low next_action confidence (0.51) for 'initiate_return_or_replacement'; runner-up provide_status_update p=0.23",
+              "borderline check 'needs_clarification' (p_yes=0.42)"
+            ]
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:22:live-p3-22",
+            "kind": "agent_summary",
+            "text": "Customer reports that their blender (order SNX-6644) was delivered with a cracked glass jar and a dented base. They are concerned about using it due to a loud grinding noise and want to return it for a replacement. Customer is unsure if they are within the 10-day return window.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "22",
+            "unknowns": [
+              "return window confirmation"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:22:live-p3-22",
+            "kind": "customer_response",
+            "text": "I understand that you received a damaged blender with order number SNX-6644, and I can see why you're concerned about using it. Your safety is important, so please stop using the appliance until we resolve this. The team will review your request for a return and replacement to ensure you're within the 10-day return window. Thank you for bringing this to our attention.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "22",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:22:live-p3-22",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:22:live-p3-22",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "needs_review",
+            "agent_summary": "completed",
+            "customer_response": "completed",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "live"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:decision_uncertain",
+            "summary_evaluation:served_by_mock_in_live_mode",
+            "response_evaluation:served_by_mock_in_live_mode"
+          ]
+        }
+      }
+    },
+    {
+      "support_ticket_id": "23",
+      "http_status": 200,
+      "route": "review_quality_flagged",
+      "mode": "live",
+      "seconds": 2.7,
+      "request": {
+        "support_ticket_id": "23",
+        "support_ticket_desc": "SNX-3301. DOA unit. Need RMA issued. Escalate to L2. Already past SLA window.",
+        "request_id": "live-p3-23",
+        "mode": "live"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "live-p3-23",
+        "support_ticket_id": "23",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "typesafe-jev",
+              "version": "jev-1.13.0"
+            },
+            "issue_type": "damaged_or_defective",
+            "customer_intent": "replacement",
+            "next_action": "escalate_to_specialist",
+            "needs_clarification": true,
+            "missing_information": [
+              "product or item involved"
+            ],
+            "uncertainty_reasons": [
+              "low customer_intent confidence (0.37) for 'replacement'; runner-up escalation p=0.36"
+            ]
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:23:live-p3-23",
+            "kind": "agent_summary",
+            "text": "Customer reports that order SNX-3301 is a dead on arrival (DOA) unit and is requesting a return merchandise authorization (RMA) to be issued. They also ask for escalation to level 2 support, stating that it is already past the service level agreement (SLA) window.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "23",
+            "unknowns": [
+              "which product"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:23:live-p3-23",
+            "kind": "customer_response",
+            "text": "I understand that you received a DOA unit for order SNX-3301 and need an RMA issued. I can see how frustrating this situation must be. The team will review your request and escalate it to the appropriate level for further assistance. \n\nCould you please provide the specific product or item involved so we can expedite the process?",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "23",
+            "unknowns": [
+              "specific product or item involved"
+            ]
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:23:live-p3-23",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:23:live-p3-23",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "needs_review",
+            "agent_summary": "completed",
+            "customer_response": "needs_review",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "live"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:decision_uncertain",
+            "decision:escalation_recommended",
+            "customer_response:escalation_case_priority_review",
+            "summary_evaluation:served_by_mock_in_live_mode",
+            "response_evaluation:served_by_mock_in_live_mode"
+          ]
+        }
+      }
+    },
+    {
+      "support_ticket_id": "24",
+      "http_status": 200,
+      "route": "review_quality_flagged",
+      "mode": "live",
+      "seconds": 3.0,
+      "request": {
+        "support_ticket_id": "24",
+        "support_ticket_desc": "You know what I am just going to say it. I have never in my life had to fight this hard just to get something I already paid for. Your app promised two day delivery. It has been eight days. I have screenshots. Your chatbot gave me three completely different delivery dates. Your support email told me to contact the seller. The seller told me to contact ShopNest. You told me to contact the seller. Around and around we go. This is textbook buck-passing and it is completely unacceptable behavior from a company of your size. I have already filed a complaint with the FTC and I have spoken with a consumer rights attorney who confirmed I have grounds to pursue damages for this level of negligence. Do not for a second think I am bluffing. My only ask is simple: Order SNX-8112, Cuisinart coffee maker, either deliver it or refund me $79. That is the whole ask.",
+        "request_id": "live-p3-24",
+        "mode": "live"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "live-p3-24",
+        "support_ticket_id": "24",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "typesafe-jev",
+              "version": "jev-1.13.0"
+            },
+            "issue_type": "delivery_delay",
+            "customer_intent": "refund_or_replacement",
+            "next_action": "escalate_to_specialist",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:24:live-p3-24",
+            "kind": "agent_summary",
+            "text": "The customer is experiencing a delivery delay for order SNX-8112, a Cuisinart coffee maker, which was promised in two days but has taken eight days. They are asking for either the delivery of the product or a refund of $79. The customer has filed a complaint with the FTC and consulted a consumer rights attorney regarding potential damages.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "24",
+            "unknowns": []
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:24:live-p3-24",
+            "kind": "customer_response",
+            "text": "I understand your frustration regarding the delivery delay for order SNX-8112, Cuisinart coffee maker. It\u2019s certainly not the experience we aim to provide. The case is being passed to a specialist team for priority review to address your request for either delivery or a refund. They will be in touch with you regarding the next steps.",
+            "generator": {
+              "id": "openai",
+              "version": "gpt-4o-mini-2024-07-18"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "24",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:24:live-p3-24",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:24:live-p3-24",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v1"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "needs_review",
+            "agent_summary": "needs_review",
+            "customer_response": "needs_review",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "live"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:escalation_recommended",
+            "agent_summary:threat_requires_priority_review",
+            "customer_response:threat_requires_priority_review",
+            "customer_response:escalation_case_priority_review",
+            "summary_evaluation:served_by_mock_in_live_mode",
+            "response_evaluation:served_by_mock_in_live_mode"
+          ]
+        }
+      }
+    }
+  ]
+}

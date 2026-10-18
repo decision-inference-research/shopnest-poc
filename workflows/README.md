@@ -209,9 +209,9 @@ decision; and there are no automatic retries.
 
 ## Known limitations
 
-* No real Jev or gpt-4o-mini call has gone through n8n yet: no API keys were available. The live
-  path is verified against the real WS1 backend (typed `provider_not_configured`) and against real
-  WS1 code with faked providers.
+* Real Jev and gpt-4o-mini are verified through n8n on 12 live tickets
+  (`tests/workflows/runs/hq06-live-phases1-2.json`, `hq06-live-phase3.json`). The full 30-ticket live
+  run and a run on the shared runtime (HQ10/HQ11) are still to do.
 * HQ07/HQ08 judges do not exist yet; both judge stages run on the mock in live mode and are flagged.
 * The judge mocks follow HQ27's evaluation request schemas (`request.v1` plus the decision and the
   `generation.v1` artifact being judged); the real HQ33/HQ34 endpoints are not wired yet.

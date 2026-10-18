@@ -315,6 +315,51 @@ The Mock Endpoints workflow also fills its own Executions list, about five runs 
 | `result_json` | The complete result, exactly as the caller received it |
 | `started_at`, `finished_at` | When the run started and finished |
 
+<<<<<<< HEAD
+=======
+## Test 6 (optional): live mode
+
+Live mode sends the decision, summary and reply steps to your teammate's Python backend (WS1) instead of the stand-ins. You need two Terminal windows: one keeps the backend running, the other sends tickets. Open a second window with Cmd + N.
+
+The decision, summary and reply steps call WS1 in live mode. The summary and reply grading steps remain on stand-ins, so live results require human review for those evaluations.
+
+### Step 1: start the backend (window 1)
+
+```bash
+cd ~/Documents/cus-690-n8n-server/shopnest-poc && .venv/bin/uvicorn backend.app:app --host 127.0.0.1 --port 8000
+```
+
+Wait for the line `Uvicorn running on http://127.0.0.1:8000`, then leave this window alone. Each request shows up there as a log line. Press Ctrl + C in this window to stop it.
+
+### Step 2: send a live ticket (window 2)
+
+This is the Test 2 command with `"mode":"live"` added:
+
+```bash
+curl -s -D - -o /tmp/shopnest.json -X POST http://localhost:5678/webhook/shopnest/tickets -H 'Content-Type: application/json' -d '{"support_ticket_id":"1","support_ticket_desc":"Order SNX-4421 for a Bosch dishwasher. Delivered wrong model. Want replacement.","mode":"live"}' | grep -iE '^HTTP|x-shopnest'; python3 -m json.tool /tmp/shopnest.json
+```
+
+### What to expect
+
+| Backend setup | How to set it up | Expected result |
+| --- | --- | --- |
+| No API keys | Step 1 as written | HTTP 503, route `dependency_unavailable`, error `provider_not_configured: TYPESAFE_API_KEY is not set`. The four later steps are `skipped` |
+| Fake models, no keys needed | In window 1, press Ctrl + C, then run `.venv/bin/python tests/workflows/ws1_stub_provider_server.py --port 8000` | HTTP 200, route `review_other`, all five steps usable. `component_versions` in the run log says `STUB-not-live` |
+| Fake models, vague ticket | Same, send `"support_ticket_desc":"not working. please help."` | HTTP 200, route `review_incomplete_ticket`, three missing details listed |
+| Real API keys | Add the keys to `.env` (below), then restart Step 1 | HTTP 200 with real labels and real text. The route depends on the ticket |
+| Backend stopped | Press Ctrl + C in window 1 and send again | HTTP 503, route `dependency_unavailable`, error mentions `ECONNREFUSED` |
+
+The fake-model server runs your teammate's real code and only replaces the two outside AI services. It proves the wiring works, but its text is not real model output.
+
+### Adding API keys later
+
+1. In window 1, open the settings file: `open -e ~/Documents/cus-690-n8n-server/shopnest-poc/.env`
+2. Paste the Jev key after `TYPESAFE_API_KEY=` and the OpenAI key after `OPENAI_API_KEY=`, with no spaces or quotes. Save and close.
+3. Restart the backend: Ctrl + C in window 1, then run Step 1 again.
+
+Each live ticket makes one Jev call and two gpt-4o-mini calls, so it costs a small amount per ticket. The `.env` file is ignored by git and is never uploaded.
+
+>>>>>>> 1cb01f3 (HQ06: real-model live runs and live ticket runner)
 ## How to read the result
 
 Every answer has the same shape, whatever happened. Read three things first: `status` (the outcome), `data.stage_statuses` (which steps worked) and `review.reasons` (why a human must look).
