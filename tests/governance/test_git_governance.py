@@ -1,6 +1,7 @@
 import json
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 
@@ -26,15 +27,28 @@ def validate(branch, title, body, **kwargs):
     return check(branch, title, body, **(defaults | kwargs))
 
 
+def json_equal(left, right):
+    """Compare JSON values, keeping booleans distinct from numbers."""
+    if isinstance(left, bool) or isinstance(right, bool):
+        return isinstance(left, bool) and isinstance(right, bool) and left == right
+    if isinstance(left, (int, float)) and isinstance(right, (int, float)):
+        return left == right
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(json_equal(left[key], right[key]) for key in left)
+    if isinstance(left, list) and isinstance(right, list):
+        return len(left) == len(right) and all(json_equal(a, b) for a, b in zip(left, right))
+    return type(left) is type(right) and left == right
+
+
 def conforms_to_schema(value, schema):
     """Apply the JSON Schema keywords used by the checked-in policy schema."""
     if "type" in schema:
         expected = {"object": dict, "array": list}.get(schema["type"])
         if expected is None or not isinstance(value, expected):
             return False
-    if "const" in schema and value != schema["const"]:
+    if "const" in schema and not json_equal(value, schema["const"]):
         return False
-    if "enum" in schema and value not in schema["enum"]:
+    if "enum" in schema and not any(json_equal(value, item) for item in schema["enum"]):
         return False
     if isinstance(value, dict):
         if any(name not in value for name in schema.get("required", [])):
@@ -49,7 +63,11 @@ def conforms_to_schema(value, schema):
     if isinstance(value, list):
         if len(value) < schema.get("minItems", 0):
             return False
-        if schema.get("uniqueItems") and any(item in value[:index] for index, item in enumerate(value)):
+        if schema.get("uniqueItems") and any(
+            json_equal(item, earlier)
+            for index, item in enumerate(value)
+            for earlier in value[:index]
+        ):
             return False
         return all(conforms_to_schema(item, schema["items"]) for item in value) if "items" in schema else True
     return True
@@ -71,6 +89,9 @@ def test_policy_matches_closed_schema_and_has_no_repository_override_fields():
     invalid_policies.append(invalid)
     invalid = json.loads(json.dumps(policy))
     invalid["stacked_pull_requests"]["unexpected"] = True
+    invalid_policies.append(invalid)
+    invalid = json.loads(json.dumps(policy))
+    invalid["branch_per_pull_request"] = 1
     invalid_policies.append(invalid)
     assert all(not conforms_to_schema(candidate, schema) for candidate in invalid_policies)
     assert "repositories" not in policy
@@ -223,5 +244,44 @@ def test_cli_passes_when_metadata_and_open_pr_list_are_available(capsys):
 
 def test_cli_reports_unavailable_when_required_context_is_missing(capsys):
     result = main(["--branch", "docs/git-governance", "--title", "HQ43: Document governance", "--body", ""])
+    assert result == 2
+    assert "unavailable" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("contents", "filename"),
+    [
+        ("{", "malformed-open-prs.json"),
+        ('{"pull_requests": []}', "non-array-open-prs.json"),
+    ],
+)
+def test_cli_reports_unavailable_when_open_pr_json_is_invalid(capsys, contents, filename):
+    open_prs = ROOT / "tests/governance" / f".{uuid4().hex}-{filename}"
+    open_prs.write_text(contents, encoding="utf-8")
+    try:
+        result = main([
+            "--branch", "docs/git-governance",
+            "--title", "HQ43: Document governance",
+            "--body", "Refs decision-inference-research/HQ#43",
+            "--pr-number", "101",
+            "--head-repo", "decision-inference-research/shopnest-poc",
+            "--open-prs-json", str(open_prs),
+        ])
+    finally:
+        open_prs.unlink()
+    assert result == 2
+    assert "unavailable" in capsys.readouterr().err
+
+
+def test_cli_reports_unavailable_when_open_pr_input_is_missing(capsys):
+    missing_open_prs = ROOT / "tests/governance" / f".{uuid4().hex}-missing-open-prs.json"
+    result = main([
+        "--branch", "docs/git-governance",
+        "--title", "HQ43: Document governance",
+        "--body", "Refs decision-inference-research/HQ#43",
+        "--pr-number", "101",
+        "--head-repo", "decision-inference-research/shopnest-poc",
+        "--open-prs-json", str(missing_open_prs),
+    ])
     assert result == 2
     assert "unavailable" in capsys.readouterr().err
