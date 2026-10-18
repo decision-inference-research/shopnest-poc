@@ -20,6 +20,7 @@ CLOSING_REFERENCE = re.compile(
     r"(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#\d+\b",
     re.IGNORECASE,
 )
+BASE_PR_DEPENDENCY = re.compile(r"(?im)^\s*Depends on #\d+\s*$")
 
 
 def load_policy(path: Path = POLICY_PATH) -> dict[str, Any]:
@@ -48,8 +49,12 @@ def validate(
     title = title or ""
     body = body or ""
     combined = f"{title}\n{body}"
-    references = ANY_ISSUE_REFERENCE.findall(combined)
-    qualified = REFERENCE.findall(combined)
+    # A declared base-PR dependency is metadata, not a second primary issue.
+    # Keep all other references in the body in the primary-reference count.
+    primary_body = BASE_PR_DEPENDENCY.sub("", body)
+    primary_text = f"{title}\n{primary_body}"
+    references = ANY_ISSUE_REFERENCE.findall(primary_text)
+    qualified = REFERENCE.findall(primary_text)
     if len(references) != 1 or len(qualified) != 1:
         errors.append("Pull request must contain exactly one qualified primary issue reference in its title or body.")
     if CLOSING_REFERENCE.search(combined):

@@ -26,18 +26,53 @@ def validate(branch, title, body, **kwargs):
     return check(branch, title, body, **(defaults | kwargs))
 
 
+def conforms_to_schema(value, schema):
+    """Apply the JSON Schema keywords used by the checked-in policy schema."""
+    if "type" in schema:
+        expected = {"object": dict, "array": list}.get(schema["type"])
+        if expected is None or not isinstance(value, expected):
+            return False
+    if "const" in schema and value != schema["const"]:
+        return False
+    if "enum" in schema and value not in schema["enum"]:
+        return False
+    if isinstance(value, dict):
+        if any(name not in value for name in schema.get("required", [])):
+            return False
+        properties = schema.get("properties", {})
+        if schema.get("additionalProperties") is False and any(name not in properties for name in value):
+            return False
+        return all(
+            name not in properties or conforms_to_schema(item, properties[name])
+            for name, item in value.items()
+        )
+    if isinstance(value, list):
+        if len(value) < schema.get("minItems", 0):
+            return False
+        if schema.get("uniqueItems") and any(item in value[:index] for index, item in enumerate(value)):
+            return False
+        return all(conforms_to_schema(item, schema["items"]) for item in value) if "items" in schema else True
+    return True
+
+
 def test_policy_matches_closed_schema_and_has_no_repository_override_fields():
     policy = load_policy()
     schema = json.loads((POLICY_PATH.parent / "git-governance-policy.schema.json").read_text(encoding="utf-8"))
-    required = set(schema["required"])
-    assert schema["type"] == "object"
-    assert schema["additionalProperties"] is False
-    assert set(schema["properties"]) == required == set(policy)
-    for name, property_schema in schema["properties"].items():
-        if "const" in property_schema:
-            assert policy[name] == property_schema["const"]
-    assert policy["branch_types"] == schema["properties"]["branch_types"]["items"]["enum"]
-    assert set(policy["primary_issue_reference"]) == set(schema["properties"]["primary_issue_reference"]["required"])
+    assert conforms_to_schema(policy, schema)
+    invalid_policies = []
+    invalid = json.loads(json.dumps(policy))
+    invalid["primary_issue_reference"]["required"] = False
+    invalid_policies.append(invalid)
+    invalid = json.loads(json.dumps(policy))
+    invalid["stacked_pull_requests"]["dependency_required"] = False
+    invalid_policies.append(invalid)
+    invalid = json.loads(json.dumps(policy))
+    del invalid["primary_issue_reference"]["locations"]
+    invalid_policies.append(invalid)
+    invalid = json.loads(json.dumps(policy))
+    invalid["stacked_pull_requests"]["unexpected"] = True
+    invalid_policies.append(invalid)
+    assert all(not conforms_to_schema(candidate, schema) for candidate in invalid_policies)
     assert "repositories" not in policy
     assert policy["policy_exceptions"]["repository_overrides"] is False
 
@@ -97,6 +132,18 @@ def test_rejects_branch_outside_policy(branch):
 )
 def test_accepts_primary_issue_reference_in_title_or_body(title, body):
     assert validate("docs/add-governance", title, body) == []
+
+
+def test_accepts_declared_base_pr_dependency_alongside_primary_issue_reference():
+    assert validate(
+        "docs/add-governance",
+        "HQ43: Add governance",
+        "Refs decision-inference-research/HQ#43\nDepends on #11",
+    ) == []
+
+
+def test_accepts_title_only_primary_issue_reference_with_empty_body():
+    assert validate("docs/add-governance", "Refs decision-inference-research/HQ#43", "") == []
 
 
 @pytest.mark.parametrize(

@@ -20,7 +20,7 @@ Every PR must have exactly one primary qualified issue reference in its title or
 
 Use a non-closing reference by default. Do not use GitHub closing keywords unless the human issue owner has explicitly designated that issue complete and intends this PR to close it. A merge alone does not prove that all planned PRs for an issue are complete.
 
-State base-PR dependencies in the PR body. A dependent PR stays draft or otherwise marked not ready until its base is merged. Review and merge remain human decisions; coding agents do not bypass review or merge autonomously.
+Declare a base-PR dependency in the PR body with `Depends on #<PR number>`. This identifies the base PR and is separate from the primary issue reference. A dependent PR stays draft or otherwise marked not ready until its base is merged. Review and merge remain human decisions; coding agents do not bypass review or merge autonomously.
 
 ## Merge and completion
 
