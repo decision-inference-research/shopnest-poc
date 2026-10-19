@@ -1,0 +1,32 @@
+{
+  "decisions": {
+    "method": "POST",
+    "path": "/v1/decisions",
+    "request_schema": "decisions.request.schema.json",
+    "result_schema": "decisions.result.schema.json"
+  },
+  "summaries": {
+    "method": "POST",
+    "path": "/v1/summaries",
+    "request_schema": "summaries.request.schema.json",
+    "result_schema": "summaries.result.schema.json"
+  },
+  "customer-responses": {
+    "method": "POST",
+    "path": "/v1/customer-responses",
+    "request_schema": "customer-responses.request.schema.json",
+    "result_schema": "customer-responses.result.schema.json"
+  },
+  "summary-evaluation": {
+    "method": "POST",
+    "path": "/v1/evaluations/summary",
+    "request_schema": "summary-evaluation.request.schema.json",
+    "result_schema": "summary-evaluation.result.schema.json"
+  },
+  "response-evaluation": {
+    "method": "POST",
+    "path": "/v1/evaluations/response",
+    "request_schema": "response-evaluation.request.schema.json",
+    "result_schema": "response-evaluation.result.schema.json"
+  }
+}
