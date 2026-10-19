@@ -30,7 +30,7 @@ From Richard's earlier review of this PR (verdict "Ready with fixes"), using his
 | **Finding 2 (P1):** "Your refund is complete" bypassed review | `possible_unsupported_action_claim` covers present-tense completions, but not after a condition or a check (once, when, if, ensure / confirm / check (that) …). | Your exact example plus 10 paraphrases are flagged. 8 negatives pass. |
 | **Finding 3 (P2):** "Refunds take 10 days" bypassed timeline review | Bare durations are off-policy. 3 to 5 and 5 to 7 business days stay allowed (digits, "5-7" or words). Past durations are not promises. | Your exact example plus 7 durations are flagged. 7 allowed forms pass. |
 | **Finding 4 (P2):** drafts over the word limit could pass | `MAX_WORDS = 150`. | 150 words passes, 151 words is flagged |
-| **Finding 5 (P2):** the smoke command exited 0 after failures | Exits 1 on any failed result, refused unless `--allow-refused`, and now also any HQ27 contract violation. | `tests/test_smoke_script.py` (8 tests) |
+| **Finding 5 (P2):** the smoke command exited 0 after failures | Exits 1 on any failed result, refused unless `--allow-refused`, and now also any HQ27 contract violation. | `tests/test_smoke_script.py` (9 tests) |
 
 **Timing guard follow-up:** `timing_promise` fires only when the timing word attaches to our action ("we will refund you right away"), not to an instruction to the customer ("please stop using the blender right away").
 
@@ -74,12 +74,12 @@ Model `gpt-4o-mini` (configurable), temperature 0.4, max 500 tokens. The OpenAI 
 
 ## Tests
 
-The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **696 passed, 0 failed**. That's 362 WS1 tests plus HQ27's 334.
+The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **707 passed, 0 failed**. That's 373 WS1 tests plus HQ27's 334.
 
 | WS1 file | Tests |
 |---|---|
 | `test_contracts.py` | 28 |
-| `test_decisions.py` | 54 |
+| `test_decisions.py` | 65 |
 | `test_http.py` | 29 |
 | `test_summary.py` | 108 |
 | `test_response.py` | 134 |
