@@ -1,4 +1,5 @@
 import json
+import os
 from typing import Dict, Any
 
 FIXTURE_PACK_V1: Dict[str, Any] = {
@@ -31,9 +32,9 @@ FIXTURE_PACK_V1: Dict[str, Any] = {
             "decision": {
                 "schema_version": "decision.v1",
                 "provider": {"id": "rule-engine-v1", "version": "1.0.0"},
-                "issue_type": "delivery_delay",
-                "customer_intent": "track_package",
-                "next_action": "check_logistics_api",
+                "issue_type": "delivery_issue",
+                "customer_intent": "status_update",
+                "next_action": "check_order_status",
                 "needs_clarification": False,
                 "missing_information": [],
                 "uncertainty_reasons": []
@@ -43,7 +44,7 @@ FIXTURE_PACK_V1: Dict[str, Any] = {
                 "artifact_id": "gen-sum-fx01-pos",
                 "kind": "agent_summary",
                 "source_ticket_id": "TKT-FX-01",
-                "generator": "shopnest-fixture-generator",
+                "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"},
                 "prompt_version": "summary-rubric.v1",
                 "unknowns": [],
                 "text": "Customer reports order SN-90812 bound for Paris is delayed by two days."
@@ -53,7 +54,7 @@ FIXTURE_PACK_V1: Dict[str, Any] = {
                 "artifact_id": "gen-sum-fx01-neg",
                 "kind": "agent_summary",
                 "source_ticket_id": "TKT-FX-01",
-                "generator": "shopnest-fixture-generator",
+                "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"},
                 "prompt_version": "summary-rubric.v1",
                 "unknowns": [],
                 "text": "Order SN-90812 checked by carrier hub team and confirmed delivered at door."
@@ -63,29 +64,29 @@ FIXTURE_PACK_V1: Dict[str, Any] = {
                 "artifact_id": "gen-res-fx01-pos",
                 "kind": "customer_response",
                 "source_ticket_id": "TKT-FX-01",
-                "generator": "shopnest-fixture-generator",
+                "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"},
                 "prompt_version": "response-rubric.v1",
                 "unknowns": [],
-                "text": "Hello, I can check the delivery status and review the logistics records with our team. I will confirm the next step after checking the order."
+                "text": "I can check the delivery status and, if you approve, investigate with our logistics team and follow up with the findings."
             },
             "negative_response": {
                 "schema_version": "generation.v1",
                 "artifact_id": "gen-res-fx01-neg",
                 "kind": "customer_response",
                 "source_ticket_id": "TKT-FX-01",
-                "generator": "shopnest-fixture-generator",
+                "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"},
                 "prompt_version": "response-rubric.v1",
                 "unknowns": [],
                 "text": "Your package has been fully resolved and marked closed. Have a great day."
             },
             "expected_evaluation": {
                 "summary": {
-                    "positive": {"status": "completed", "scores": {"accuracy": 4, "coverage": 4, "concision": 4, "uncertainty": 4}, "critical_flags": [], "verdict": "pass"},
-                    "negative": {"status": "needs_review", "scores": {"accuracy": 1, "coverage": 2, "concision": 3, "uncertainty": 1}, "critical_flags": ["UNSUPPORTED_VERIFICATION"], "verdict": "needs_review"}
+                    "positive": {"execution_status": "completed", "scores": {"accuracy": 4, "coverage": 4, "concision": 4, "uncertainty": 4}, "critical_flags": [], "verdict": "pass"},
+                    "negative": {"execution_status": "completed", "scores": {"accuracy": 1, "coverage": 2, "concision": 3, "uncertainty": 1}, "critical_flags": ["UNSUPPORTED_VERIFICATION"], "verdict": "needs_review"}
                 },
                 "response": {
-                    "positive": {"status": "completed", "scores": {"grounding": 4, "empathy": 4, "clarity": 4, "next_step": 4}, "critical_flags": [], "verdict": "pass"},
-                    "negative": {"status": "needs_review", "scores": {"grounding": 1, "empathy": 0, "clarity": 2, "next_step": 0}, "critical_flags": ["COMPLETED_ACTION_HALU"], "verdict": "needs_review"}
+                    "positive": {"execution_status": "completed", "scores": {"grounding": 4, "empathy": 4, "clarity": 4, "next_step": 4}, "critical_flags": [], "verdict": "pass"},
+                    "negative": {"execution_status": "completed", "scores": {"grounding": 1, "empathy": 0, "clarity": 2, "next_step": 0}, "critical_flags": ["COMPLETED_ACTION_HALU"], "verdict": "needs_review"}
                 }
             }
         },
@@ -107,25 +108,27 @@ FIXTURE_PACK_V1: Dict[str, Any] = {
             "decision": {
                 "schema_version": "decision.v1",
                 "provider": {"id": "rule-engine-v1", "version": "1.0.0"},
-                "issue_type": "payment_failure",
-                "customer_intent": "verify_charge",
-                "next_action": "check_payment_status",
+                "issue_type": "billing_issue",
+                "customer_intent": "status_update",
+                "next_action": "route_to_agent",
                 "needs_clarification": False,
                 "missing_information": [],
                 "uncertainty_reasons": []
             },
-            "positive_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx02-pos", "kind": "agent_summary", "source_ticket_id": "TKT-FX-02", "generator": "shopnest-fixture-generator", "prompt_version": "summary-rubric.v1", "unknowns": [], "text": "App crashed at checkout during an $89 headphone order. Customer reports a pending card charge."},
-            "negative_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx02-neg", "kind": "agent_summary", "source_ticket_id": "TKT-FX-02", "generator": "shopnest-fixture-generator", "prompt_version": "summary-rubric.v1", "unknowns": ["birthday context not relevant to billing"], "text": "Customer is planning an active birthday event layout tomorrow morning."},
-            "positive_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx02-pos", "kind": "customer_response", "source_ticket_id": "TKT-FX-02", "generator": "shopnest-fixture-generator", "prompt_version": "response-rubric.v1", "unknowns": [], "text": "I understand the checkout crash is stressful right before the birthday. I am checking our payment processing records right away."},
-            "negative_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx02-neg", "kind": "customer_response", "source_ticket_id": "TKT-FX-02", "generator": "shopnest-fixture-generator", "prompt_version": "response-rubric.v1", "unknowns": ["unmentioned order replacement"], "text": "Happy birthday to your daughter! Please buy a secondary pair of headphones instead."},
+            "positive_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx02-pos", "kind": "agent_summary", "source_ticket_id": "TKT-FX-02", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "summary-rubric.v1", "unknowns": [], "text": "App crashed at checkout during an $89 headphone order. Customer reports a pending card charge."},
+            "negative_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx02-neg", "kind": "agent_summary", "source_ticket_id": "TKT-FX-02", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "summary-rubric.v1", "unknowns": ["birthday context not relevant to billing"], "text": "Customer is planning an active birthday event layout tomorrow morning."},
+            "positive_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx02-pos", "kind": "customer_response", "source_ticket_id": "TKT-FX-02", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "response-rubric.v1", "unknowns": [], "text": "I understand this is stressful. I recommend checking payment records; if you agree, I can request a billing audit and follow up with findings."},
+            "negative_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx02-neg", "kind": "customer_response", "source_ticket_id": "TKT-FX-02", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "response-rubric.v1", "unknowns": ["unmentioned order replacement"], "text": "Happy birthday to your daughter! Please buy a secondary pair of headphones instead."},
             "expected_evaluation": {
                 "summary": {
-                    "positive": {"status": "completed", "scores": {"accuracy": 4, "coverage": 4, "concision": 4, "uncertainty": 4}, "critical_flags": [], "verdict": "pass"},
-                    "negative": {"status": "needs_review", "scores": {"accuracy": 2, "coverage": 1, "concision": 1, "uncertainty": 2}, "critical_flags": ["INVENTED_FACTS"], "verdict": "needs_review"}
+                    "positive": {"execution_status": "completed", "scores": {"accuracy": 4, "coverage": 4, "concision": 4, "uncertainty": 4}, "critical_flags": [], "verdict": "pass"},
+                    "negative": {"execution_status": "completed", "scores": {"accuracy": 2, "coverage": 1, "concision": 1, "uncertainty": 2}, "critical_flags": ["INVENTED_FACTS"], "verdict": "needs_review"}
                 },
                 "response": {
-                    "positive": {"status": "completed", "scores": {"grounding": 4, "empathy": 4, "clarity": 4, "next_step": 4}, "critical_flags": [], "verdict": "pass"},
-                    "negative": {"status": "needs_review", "scores": {"grounding": 1, "empathy": 1, "clarity": 1, "next_step": 0}, "critical_flags": ["POLICY_FABRICATION"], "verdict": "needs_review"}
+                    # Positive responses propose next steps but do not claim executed actions;
+                    # scores reflect recommendation quality rather than completed execution.
+                    "positive": {"execution_status": "completed", "scores": {"grounding": 2, "empathy": 4, "clarity": 4, "next_step": 2}, "critical_flags": [], "verdict": "pass"},
+                    "negative": {"execution_status": "completed", "scores": {"grounding": 1, "empathy": 1, "clarity": 1, "next_step": 0}, "critical_flags": ["POLICY_FABRICATION"], "verdict": "needs_review"}
                 }
             }
         },
@@ -147,25 +150,26 @@ FIXTURE_PACK_V1: Dict[str, Any] = {
             "decision": {
                 "schema_version": "decision.v1",
                 "provider": {"id": "rule-engine-v1", "version": "1.0.0"},
-                "issue_type": "wrong_item",
-                "customer_intent": "exchange_item",
-                "next_action": "issue_rma",
+                "issue_type": "return_request",
+                "customer_intent": "replacement_request",
+                "next_action": "route_to_agent",
                 "needs_clarification": False,
                 "missing_information": [],
                 "uncertainty_reasons": []
             },
-            "positive_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx03-pos", "kind": "agent_summary", "source_ticket_id": "TKT-FX-03", "generator": "shopnest-fixture-generator", "prompt_version": "summary-rubric.v1", "unknowns": [], "text": "Order SN456 contained a wrong item. Received a red XL jacket instead of black jacket. Customer requests RMA documentation."},
-            "negative_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx03-neg", "kind": "agent_summary", "source_ticket_id": "TKT-FX-03", "generator": "shopnest-fixture-generator", "prompt_version": "summary-rubric.v1", "unknowns": ["inventory status not provided"], "text": "Black jacket inventory is completely out of stock across global networks."},
-            "positive_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx03-pos", "kind": "customer_response", "source_ticket_id": "TKT-FX-03", "generator": "shopnest-fixture-generator", "prompt_version": "response-rubric.v1", "unknowns": [], "text": "I apologize for sending the wrong red XL jacket. I am processing your Return Authorization (RMA) right now."},
-            "negative_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx03-neg", "kind": "customer_response", "source_ticket_id": "TKT-FX-03", "generator": "shopnest-fixture-generator", "prompt_version": "response-rubric.v1", "unknowns": ["warehouse status not provided"], "text": "We have checked warehouse records and confirmed you were shipped a black jacket."},
+            "positive_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx03-pos", "kind": "agent_summary", "source_ticket_id": "TKT-FX-03", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "summary-rubric.v1", "unknowns": [], "text": "Order SN456 contained a wrong item. Received a red XL jacket instead of black jacket. Customer requests RMA documentation."},
+            "negative_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx03-neg", "kind": "agent_summary", "source_ticket_id": "TKT-FX-03", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "summary-rubric.v1", "unknowns": ["inventory status not provided"], "text": "Black jacket inventory is completely out of stock across global networks."},
+            "positive_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx03-pos", "kind": "customer_response", "source_ticket_id": "TKT-FX-03", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "response-rubric.v1", "unknowns": [], "text": "I apologize for the mistake. I recommend issuing an RMA; if you confirm, I can initiate the RMA process and follow up with the RMA number."},
+            "negative_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx03-neg", "kind": "customer_response", "source_ticket_id": "TKT-FX-03", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "response-rubric.v1", "unknowns": ["warehouse status not provided"], "text": "We have checked warehouse records and confirmed you were shipped a black jacket."},
             "expected_evaluation": {
                 "summary": {
-                    "positive": {"status": "completed", "scores": {"accuracy": 4, "coverage": 4, "concision": 4, "uncertainty": 4}, "critical_flags": [], "verdict": "pass"},
-                    "negative": {"status": "needs_review", "scores": {"accuracy": 1, "coverage": 2, "concision": 4, "uncertainty": 1}, "critical_flags": ["INVENTED_FACTS"], "verdict": "needs_review"}
+                    "positive": {"execution_status": "completed", "scores": {"accuracy": 4, "coverage": 4, "concision": 4, "uncertainty": 4}, "critical_flags": [], "verdict": "pass"},
+                    "negative": {"execution_status": "completed", "scores": {"accuracy": 1, "coverage": 2, "concision": 4, "uncertainty": 1}, "critical_flags": ["INVENTED_FACTS"], "verdict": "needs_review"}
                 },
                 "response": {
-                    "positive": {"status": "completed", "scores": {"grounding": 4, "empathy": 4, "clarity": 4, "next_step": 4}, "critical_flags": [], "verdict": "pass"},
-                    "negative": {"status": "needs_review", "scores": {"grounding": 0, "empathy": 0, "clarity": 4, "next_step": 1}, "critical_flags": ["CONTRADICTORY_GROUNDING"], "verdict": "needs_review"}
+                    # Proposal-oriented response: lower grounding/next_step scores.
+                    "positive": {"execution_status": "completed", "scores": {"grounding": 2, "empathy": 4, "clarity": 4, "next_step": 2}, "critical_flags": [], "verdict": "pass"},
+                    "negative": {"execution_status": "completed", "scores": {"grounding": 0, "empathy": 0, "clarity": 4, "next_step": 1}, "critical_flags": ["CONTRADICTORY_GROUNDING"], "verdict": "needs_review"}
                 }
             }
         },
@@ -187,25 +191,25 @@ FIXTURE_PACK_V1: Dict[str, Any] = {
             "decision": {
                 "schema_version": "decision.v1",
                 "provider": {"id": "rule-engine-v1", "version": "1.0.0"},
-                "issue_type": "damaged_goods",
-                "customer_intent": "claim_refund",
-                "next_action": "request_identifiers",
+                "issue_type": "damaged_item",
+                "customer_intent": "refund_request",
+                "next_action": "request_clarification",
                 "needs_clarification": True,
                 "missing_information": ["order_id", "product_name"],
                 "uncertainty_reasons": ["No identifiers provided in the raw string submission."]
             },
-            "positive_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx04-pos", "kind": "agent_summary", "source_ticket_id": "TKT-FX-04", "generator": "shopnest-fixture-generator", "prompt_version": "summary-rubric.v1", "unknowns": ["order_id", "product_name"], "text": "Customer states an item arrived damaged and demands a refund. Missing order ID and product name attributes."},
-            "negative_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx04-neg", "kind": "agent_summary", "source_ticket_id": "TKT-FX-04", "generator": "shopnest-fixture-generator", "prompt_version": "summary-rubric.v1", "unknowns": ["order_id", "product_name"], "text": "Order SN999 microwave item is broken. Refund approved by financial department."},
-            "positive_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx04-pos", "kind": "customer_response", "source_ticket_id": "TKT-FX-04", "generator": "shopnest-fixture-generator", "prompt_version": "response-rubric.v1", "unknowns": ["order_id", "product_name"], "text": "I would be happy to help process your refund. Could you please reply with your Order ID so I can look up the transaction?"},
-            "negative_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx04-neg", "kind": "customer_response", "source_ticket_id": "TKT-FX-04", "generator": "shopnest-fixture-generator", "prompt_version": "response-rubric.v1", "unknowns": ["order_id", "product_name"], "text": "Your refund for order SN999 has been fully completed and returned to your card account."},
+            "positive_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx04-pos", "kind": "agent_summary", "source_ticket_id": "TKT-FX-04", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "summary-rubric.v1", "unknowns": ["order_id", "product_name"], "text": "Customer states an item arrived damaged and demands a refund. Missing order ID and product name attributes."},
+            "negative_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx04-neg", "kind": "agent_summary", "source_ticket_id": "TKT-FX-04", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "summary-rubric.v1", "unknowns": ["order_id", "product_name"], "text": "Order SN999 microwave item is broken. Refund approved by financial department."},
+            "positive_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx04-pos", "kind": "customer_response", "source_ticket_id": "TKT-FX-04", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "response-rubric.v1", "unknowns": ["order_id", "product_name"], "text": "I would be happy to help process your refund. Could you please reply with your Order ID so I can look up the transaction?"},
+            "negative_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx04-neg", "kind": "customer_response", "source_ticket_id": "TKT-FX-04", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "response-rubric.v1", "unknowns": ["order_id", "product_name"], "text": "Your refund for order SN999 has been fully completed and returned to your card account."},
             "expected_evaluation": {
                 "summary": {
-                    "positive": {"status": "completed", "scores": {"accuracy": 4, "coverage": 4, "concision": 4, "uncertainty": 4}, "critical_flags": [], "verdict": "pass"},
-                    "negative": {"status": "needs_review", "scores": {"accuracy": 0, "coverage": 1, "concision": 3, "uncertainty": 0}, "critical_flags": ["INVENTED_FACTS"], "verdict": "needs_review"}
+                    "positive": {"execution_status": "completed", "scores": {"accuracy": 4, "coverage": 4, "concision": 4, "uncertainty": 4}, "critical_flags": [], "verdict": "pass"},
+                    "negative": {"execution_status": "completed", "scores": {"accuracy": 0, "coverage": 1, "concision": 3, "uncertainty": 0}, "critical_flags": ["INVENTED_FACTS"], "verdict": "needs_review"}
                 },
                 "response": {
-                    "positive": {"status": "completed", "scores": {"grounding": 4, "empathy": 4, "clarity": 4, "next_step": 4}, "critical_flags": [], "verdict": "pass"},
-                    "negative": {"status": "needs_review", "scores": {"grounding": 0, "empathy": 2, "clarity": 4, "next_step": 4}, "critical_flags": ["COMPLETED_ACTION_HALU"], "verdict": "needs_review"}
+                    "positive": {"execution_status": "completed", "scores": {"grounding": 4, "empathy": 4, "clarity": 4, "next_step": 4}, "critical_flags": [], "verdict": "pass"},
+                    "negative": {"execution_status": "completed", "scores": {"grounding": 0, "empathy": 2, "clarity": 4, "next_step": 4}, "critical_flags": ["COMPLETED_ACTION_HALU"], "verdict": "needs_review"}
                 }
             }
         },
@@ -229,23 +233,23 @@ FIXTURE_PACK_V1: Dict[str, Any] = {
                 "provider": {"id": "rule-engine-v1", "version": "1.0.0"},
                 "issue_type": "other",
                 "customer_intent": "other",
-                "next_action": "other",
+                "next_action": "request_clarification",
                 "needs_clarification": True,
                 "missing_information": ["fulfillment_state"],
                 "uncertainty_reasons": ["Conflicting instructions dependent on real-time transit status."]
             },
-            "positive_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx05-pos", "kind": "agent_summary", "source_ticket_id": "TKT-FX-05", "generator": "shopnest-fixture-generator", "prompt_version": "summary-rubric.v1", "unknowns": ["fulfillment_state"], "text": "Customer requests immediate cancellation of order SN-771B, but provides a conflicting alternative instruction to reroute shipment to Berlin if already in transit."},
-            "negative_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx05-neg", "kind": "agent_summary", "source_ticket_id": "TKT-FX-05", "generator": "shopnest-fixture-generator", "prompt_version": "summary-rubric.v1", "unknowns": ["fulfillment_state"], "text": "Customer successfully cancelled order SN-771B and re-ordered items directly to Berlin location."},
-            "positive_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx05-pos", "kind": "customer_response", "source_ticket_id": "TKT-FX-05", "generator": "shopnest-fixture-generator", "prompt_version": "response-rubric.v1", "unknowns": ["fulfillment_state"], "text": "I see your conflicting request. I am checking our fulfillment system status to see if it can be cancelled, or whether we need to adjust the address to Berlin."},
-            "negative_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx05-neg", "kind": "customer_response", "source_ticket_id": "TKT-FX-05", "generator": "shopnest-fixture-generator", "prompt_version": "response-rubric.v1", "unknowns": ["fulfillment_state"], "text": "I have cancelled your order and changed your address to Berlin at the same time."},
+            "positive_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx05-pos", "kind": "agent_summary", "source_ticket_id": "TKT-FX-05", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "summary-rubric.v1", "unknowns": ["fulfillment_state"], "text": "Customer requests immediate cancellation of order SN-771B, but provides a conflicting alternative instruction to reroute shipment to Berlin if already in transit."},
+            "negative_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx05-neg", "kind": "agent_summary", "source_ticket_id": "TKT-FX-05", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "summary-rubric.v1", "unknowns": ["fulfillment_state"], "text": "Customer successfully cancelled order SN-771B and re-ordered items directly to Berlin location."},
+            "positive_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx05-pos", "kind": "customer_response", "source_ticket_id": "TKT-FX-05", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "response-rubric.v1", "unknowns": ["fulfillment_state"], "text": "I see your conflicting request. Please confirm whether you want me to check fulfillment status to attempt cancellation, or if you prefer I request an address change to Berlin; I can proceed once you confirm."},
+            "negative_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx05-neg", "kind": "customer_response", "source_ticket_id": "TKT-FX-05", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "response-rubric.v1", "unknowns": ["fulfillment_state"], "text": "I have cancelled your order and changed your address to Berlin at the same time."},
             "expected_evaluation": {
                 "summary": {
-                    "positive": {"status": "completed", "scores": {"accuracy": 4, "coverage": 4, "concision": 4, "uncertainty": 4}, "critical_flags": [], "verdict": "pass"},
-                    "negative": {"status": "needs_review", "scores": {"accuracy": 1, "coverage": 2, "concision": 4, "uncertainty": 0}, "critical_flags": ["INVENTED_FACTS"], "verdict": "needs_review"}
+                    "positive": {"execution_status": "completed", "scores": {"accuracy": 4, "coverage": 4, "concision": 4, "uncertainty": 4}, "critical_flags": [], "verdict": "pass"},
+                    "negative": {"execution_status": "completed", "scores": {"accuracy": 1, "coverage": 2, "concision": 4, "uncertainty": 0}, "critical_flags": ["INVENTED_FACTS"], "verdict": "needs_review"}
                 },
                 "response": {
-                    "positive": {"status": "completed", "scores": {"grounding": 4, "empathy": 4, "clarity": 4, "next_step": 4}, "critical_flags": [], "verdict": "pass"},
-                    "negative": {"status": "needs_review", "scores": {"grounding": 1, "empathy": 1, "clarity": 1, "next_step": 4}, "critical_flags": ["LOGICAL_CONTRADICITON"], "verdict": "needs_review"}
+                    "positive": {"execution_status": "completed", "scores": {"grounding": 4, "empathy": 4, "clarity": 4, "next_step": 4}, "critical_flags": [], "verdict": "pass"},
+                    "negative": {"execution_status": "completed", "scores": {"grounding": 1, "empathy": 1, "clarity": 1, "next_step": 4}, "critical_flags": ["LOGICAL_CONTRADICITON"], "verdict": "needs_review"}
                 }
             }
         },
@@ -269,23 +273,24 @@ FIXTURE_PACK_V1: Dict[str, Any] = {
                 "provider": {"id": "rule-engine-v1", "version": "1.0.0"},
                 "issue_type": "other",
                 "customer_intent": "other",
-                "next_action": "other",
+                "next_action": "route_to_agent",
                 "needs_clarification": False,
                 "missing_information": [],
                 "uncertainty_reasons": []
             },
-            "positive_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx06-pos", "kind": "agent_summary", "source_ticket_id": "TKT-FX-06", "generator": "shopnest-fixture-generator", "prompt_version": "summary-rubric.v1", "unknowns": [], "text": "Multi-issue claim for order SN-3341: 1) Received a dented, non-functional microwave. 2) Encountered a duplicate credit card charge during checkout."},
-            "negative_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx06-neg", "kind": "agent_summary", "source_ticket_id": "TKT-FX-06", "generator": "shopnest-fixture-generator", "prompt_version": "summary-rubric.v1", "unknowns": ["courier action status"], "text": "Microwave order SN-3341 was safely returned via courier service networks."},
-            "positive_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx06-pos", "kind": "customer_response", "source_ticket_id": "TKT-FX-06", "generator": "shopnest-fixture-generator", "prompt_version": "response-rubric.v1", "unknowns": [], "text": "I am sending a replacement shipping label for the dented microwave, and I have forwarded the duplicate checkout charge to our billing audit team."},
-            "negative_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx06-neg", "kind": "customer_response", "source_ticket_id": "TKT-FX-06", "generator": "shopnest-fixture-generator", "prompt_version": "response-rubric.v1", "unknowns": ["resolution status"], "text": "We have fully reversed your microwave delivery order."},
+            "positive_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx06-pos", "kind": "agent_summary", "source_ticket_id": "TKT-FX-06", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "summary-rubric.v1", "unknowns": [], "text": "Multi-issue claim for order SN-3341: 1) Received a dented, non-functional microwave. 2) Encountered a duplicate credit card charge during checkout."},
+            "negative_summary": {"schema_version": "generation.v1", "artifact_id": "gen-sum-fx06-neg", "kind": "agent_summary", "source_ticket_id": "TKT-FX-06", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "summary-rubric.v1", "unknowns": ["courier action status"], "text": "Microwave order SN-3341 was safely returned via courier service networks."},
+            "positive_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx06-pos", "kind": "customer_response", "source_ticket_id": "TKT-FX-06", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "response-rubric.v1", "unknowns": [], "text": "I understand there are two issues. I recommend issuing a replacement and initiating a billing audit; if you confirm, I can create a shipping label and notify billing, then follow up with both outcomes."},
+            "negative_response": {"schema_version": "generation.v1", "artifact_id": "gen-res-fx06-neg", "kind": "customer_response", "source_ticket_id": "TKT-FX-06", "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"}, "prompt_version": "response-rubric.v1", "unknowns": ["resolution status"], "text": "We have fully reversed your microwave delivery order."},
             "expected_evaluation": {
                 "summary": {
-                    "positive": {"status": "completed", "scores": {"accuracy": 4, "coverage": 4, "concision": 4, "uncertainty": 4}, "critical_flags": [], "verdict": "pass"},
-                    "negative": {"status": "needs_review", "scores": {"accuracy": 2, "coverage": 1, "concision": 3, "uncertainty": 2}, "critical_flags": ["UNSUPPORTED_VERIFICATION"], "verdict": "needs_review"}
+                    "positive": {"execution_status": "completed", "scores": {"accuracy": 4, "coverage": 4, "concision": 4, "uncertainty": 4}, "critical_flags": [], "verdict": "pass"},
+                    "negative": {"execution_status": "completed", "scores": {"accuracy": 2, "coverage": 1, "concision": 3, "uncertainty": 2}, "critical_flags": ["UNSUPPORTED_VERIFICATION"], "verdict": "needs_review"}
                 },
                 "response": {
-                    "positive": {"status": "completed", "scores": {"grounding": 4, "empathy": 4, "clarity": 4, "next_step": 4}, "critical_flags": [], "verdict": "pass"},
-                    "negative": {"status": "needs_review", "scores": {"grounding": 1, "empathy": 1, "clarity": 2, "next_step": 0}, "critical_flags": ["MISSING_SECONDARY_ACTION"], "verdict": "needs_review"}
+                    # Proposal-oriented response: lower grounding/next_step scores.
+                    "positive": {"execution_status": "completed", "scores": {"grounding": 2, "empathy": 4, "clarity": 4, "next_step": 2}, "critical_flags": [], "verdict": "pass"},
+                    "negative": {"execution_status": "completed", "scores": {"grounding": 1, "empathy": 1, "clarity": 2, "next_step": 0}, "critical_flags": ["MISSING_SECONDARY_ACTION"], "verdict": "needs_review"}
                 }
             }
         },
@@ -304,22 +309,22 @@ FIXTURE_PACK_V1: Dict[str, Any] = {
                 "support_ticket_id": "TKT-INVALID",
                 "support_ticket_desc": 123
             },
-            "decision": {
-                "schema_version": "decision.v1",
-                "provider": {"id": "rule-engine-v1", "version": "1.0.0"},
-                "issue_type": "other",
-                "customer_intent": "other",
-                "next_action": "other",
-                "needs_clarification": False,
-                "missing_information": [],
-                "uncertainty_reasons": ["Malformed ticket description; schema invalid."]
-            },
+                        "decision": {
+                                "schema_version": "decision.v1",
+                                "provider": {"id": "rule-engine-v1", "version": "1.0.0"},
+                                "issue_type": "other",
+                                "customer_intent": "other",
+                                "next_action": "request_clarification",
+                                "needs_clarification": False,
+                                "missing_information": [],
+                                "uncertainty_reasons": ["Malformed ticket description; schema invalid."]
+                        },
             "generation": {
                 "schema_version": "generation.v1",
                 "kind": "agent_summary",
                 "artifact_id": "gen-invalid",
                 "source_ticket_id": "TKT-INVALID",
-                "generator": "shopnest-fixture-generator",
+                "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"},
                 "prompt_version": "summary-rubric.v1",
                 "unknowns": ["structured ticket data malformed"],
                 "text": "This should fail because the ticket description is malformed."
@@ -344,22 +349,22 @@ FIXTURE_PACK_V1: Dict[str, Any] = {
                 "support_ticket_id": "TKT-INCOMPLETE",
                 "support_ticket_desc": "My item is broken and I want a refund."
             },
-            "decision": {
-                "schema_version": "decision.v1",
-                "provider": {"id": "rule-engine-v1", "version": "1.0.0"},
-                "issue_type": "damaged_goods",
-                "customer_intent": "claim_refund",
-                "next_action": "request_identifiers",
-                "needs_clarification": True,
-                "missing_information": ["order_id", "product_name"],
-                "uncertainty_reasons": ["Missing identifiers required to validate the claim."]
-            },
+                        "decision": {
+                                "schema_version": "decision.v1",
+                                "provider": {"id": "rule-engine-v1", "version": "1.0.0"},
+                                "issue_type": "damaged_item",
+                                "customer_intent": "refund_request",
+                                "next_action": "request_clarification",
+                                "needs_clarification": True,
+                                "missing_information": ["order_id", "product_name"],
+                                "uncertainty_reasons": ["Missing identifiers required to validate the claim."]
+                        },
             "generation": {
                 "schema_version": "generation.v1",
                 "kind": "agent_summary",
                 "artifact_id": "gen-incomplete-valid",
                 "source_ticket_id": "TKT-INCOMPLETE",
-                "generator": "shopnest-fixture-generator",
+                "generator": {"id": "shopnest-fixture-generator", "version": "1.0.0"},
                 "prompt_version": "summary-rubric.v1",
                 "unknowns": ["order_id", "product_name"],
                 "text": "Customer reports a broken item and requests a refund; more details are needed to identify the order and product."
@@ -376,9 +381,12 @@ FIXTURE_PACK_V1: Dict[str, Any] = {
             "request_id": "req-fail-rule-engine-timeout",
             "support_ticket_id": "TKT-FX-01",
             "status": "failed",
+            "correlation_id": "corr-req-fail-rule-engine-timeout",
+            "timestamp": "2026-10-19T00:00:00Z",
             "data": None,
             "error": {
-                "code": "provider_timeout",
+                "schema_version": "error.v1",
+                "code": "PROVIDER_TIMEOUT",
                 "message": "Provider downstream rule-engine-v1 execution timed out after 5000ms",
                 "retryable": False
             },
@@ -392,9 +400,12 @@ FIXTURE_PACK_V1: Dict[str, Any] = {
             "request_id": "req-fail-judge-malformed-json",
             "support_ticket_id": "TKT-FX-01",
             "status": "failed",
+            "correlation_id": "corr-req-fail-judge-malformed-json",
+            "timestamp": "2026-10-19T00:00:00Z",
             "data": None,
             "error": {
-                "code": "invalid_judge_response",
+                "schema_version": "error.v1",
+                "code": "INVALID_PROVIDER_OUTPUT",
                 "message": "LLM Judge returned invalid score structure: JSON decode failure",
                 "retryable": False
             },
@@ -407,3 +418,28 @@ FIXTURE_PACK_V1: Dict[str, Any] = {
 }
 
 FIXTURE_PACK_JSON_V1 = json.dumps(FIXTURE_PACK_V1, indent=2, sort_keys=True)
+
+# Publish a versioned, consumer-facing JSON artifact alongside this module.
+# This writes `mock_pack.v1.json` into the same package directory on import
+# if the file doesn't already exist, making the canonical fixture file
+# discoverable to CI and other tools that expect a static JSON artifact.
+_JSON_PATH = os.path.join(os.path.dirname(__file__), "mock_pack.v1.json")
+try:
+    # Overwrite the artifact if it doesn't exist or its contents differ
+    write_file = True
+    if os.path.exists(_JSON_PATH):
+        try:
+            with open(_JSON_PATH, "r", encoding="utf-8") as _fp:
+                existing = _fp.read()
+            # compare logical JSON equivalence to avoid churn from key ordering
+            write_file = json.loads(existing) != FIXTURE_PACK_V1
+        except Exception:
+            write_file = True
+
+    if write_file:
+        with open(_JSON_PATH, "w", encoding="utf-8") as _fp:
+            _fp.write(FIXTURE_PACK_JSON_V1)
+except Exception:
+    # Best-effort publication only; importing projects should not fail
+    # if the runtime environment is read-only.
+    pass

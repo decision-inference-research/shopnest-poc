@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ticket.v1",
+  "type": "object",
+  "properties": {
+    "schema_version": {"const": "ticket.v1"},
+    "support_ticket_id": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "support_ticket_desc": {"type": "string", "minLength": 1, "pattern": "\\S", "maxLength": 16384}
+  },
+  "required": ["schema_version", "support_ticket_id", "support_ticket_desc"],
+  "additionalProperties": false
+}

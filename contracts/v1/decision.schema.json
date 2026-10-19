@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "decision.v1",
+  "type": "object",
+  "properties": {
+    "schema_version": {"const": "decision.v1"},
+    "provider": {
+      "type": "object",
+      "properties": {"id": {"type": "string"}, "version": {"type": "string"}},
+      "required": ["id", "version"],
+      "additionalProperties": false
+    },
+    "issue_type": {
+      "type": "string",
+      "enum": ["delivery_issue", "damaged_item", "billing_issue", "return_request", "other", "unknown"]
+    },
+    "customer_intent": {
+      "type": "string",
+      "enum": ["status_update", "refund_request", "replacement_request", "other", "unknown"]
+    },
+    "next_action": {
+      "type": "string",
+      "enum": ["request_clarification", "check_order_status", "review_refund_request", "route_to_agent", "route_to_review"]
+    },
+    "needs_clarification": {"type": "boolean"},
+    "missing_information": {"type": "array", "items": {"type": "string"}},
+    "uncertainty_reasons": {"type": "array", "items": {"type": "string"}}
+  },
+  "required": ["schema_version", "provider", "issue_type", "customer_intent", "next_action", "needs_clarification"],
+  "additionalProperties": false
+}
