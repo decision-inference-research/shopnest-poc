@@ -179,3 +179,52 @@ def test_policy_breach_wording_flagged(text):
 def test_policy_claims_as_claims_not_flagged(text):
     result = service(reply(text)).generate(gen_request())
     assert "summary_asserts_policy_breach" not in result.review.reasons
+
+
+# ------------------------------------------------------------ review fixes: length and safety
+
+
+def _words(n: int) -> str:
+    return " ".join(["word"] * n)
+
+
+def test_summary_at_60_words_is_not_flagged():
+    result = service(reply(_words(60))).generate(gen_request())
+    assert "summary_exceeds_length_guidance" not in result.review.reasons
+
+
+def test_summary_at_61_words_is_flagged():
+    result = service(reply(_words(61))).generate(gen_request())
+    assert "summary_exceeds_length_guidance" in result.review.reasons and result.status == "needs_review"
+
+
+SAFETY_TICKET = "Blender SNX-6644 arrived cracked, it grinds loudly and I am scared it causes an injury."
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Customer reports blender order SNX-6644 arrived cracked and grinds loudly; they fear injury.",
+        "Customer says order SNX-6644 is damaged and raises a safety concern about using it.",
+        "Customer reports order SNX-6644 arrived cracked and says it may be a risk to use.",
+        "Customer says the blender from order SNX-6644 feels unsafe after arriving cracked.",
+    ],
+)
+def test_safety_ticket_summary_that_mentions_it_not_flagged(text):
+    result = service(reply(text)).generate(gen_request(SAFETY_TICKET))
+    assert "summary_omits_safety_concern" not in result.review.reasons
+
+
+def test_safety_ticket_summary_that_omits_it_is_flagged():
+    text = "Customer reports blender order SNX-6644 arrived with a cracked jar and grinds loudly, and wants a replacement."
+    result = service(reply(text)).generate(gen_request(SAFETY_TICKET))
+    assert "summary_omits_safety_concern" in result.review.reasons and result.status == "needs_review"
+
+
+@pytest.mark.parametrize(
+    "ticket_text",
+    ["Order SNX-1234 has not arrived; please check status.", "The level of disorganization here is genuinely shocking. Order SNX-2201 is late."],
+)
+def test_non_safety_ticket_needs_no_safety_mention(ticket_text):
+    result = service(reply("Customer reports order SNX-1234 is late and asks for a status update.")).generate(gen_request(ticket_text))
+    assert "summary_omits_safety_concern" not in result.review.reasons

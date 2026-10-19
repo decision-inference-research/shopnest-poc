@@ -5,10 +5,13 @@ from __future__ import annotations
 import re
 
 from ..common.contracts import GenerationRequest
-from ..common.grounding import mentions_threat, unsupported_order_ids, word_count
+from ..common.grounding import mentions_safety_risk, mentions_threat, unsupported_order_ids, word_count
 from ..generation.base import GenerationService, load_prompt
 
-MAX_WORDS = 80  # prompt asks for <= 60; anything past 80 is flagged for review, not rejected
+MAX_WORDS = 60  # same limit the prompt states; anything longer is flagged for review, not rejected
+
+# A safety ticket's summary must surface the concern (prompt rule 3), not just the product fault.
+_SAFETY_MENTION_RE = re.compile(r"\b(?:safe(?:ty|ly)?|unsafe|injur\w*|risk\w*|hazard\w*|danger\w*)\b", re.IGNORECASE)
 
 # The summary must report policy claims as claims, never as a ShopNest breach (live: ticket 21
 # "exceeding the stated policy"). Breach wording within a few words of "policy" or "SLA", either order.
@@ -51,6 +54,8 @@ class SummaryService(GenerationService):
             reasons.append("summary_asserts_policy_breach")
         if mentions_threat(req.ticket.support_ticket_desc):
             reasons.append("threat_requires_priority_review")
+        if mentions_safety_risk(req.ticket.support_ticket_desc) and not _SAFETY_MENTION_RE.search(text):
+            reasons.append("summary_omits_safety_concern")
         d = req.decision
         if d is not None and d.needs_clarification and not unknowns:
             reasons.append("decision_flags_missing_information_but_summary_lists_none")
