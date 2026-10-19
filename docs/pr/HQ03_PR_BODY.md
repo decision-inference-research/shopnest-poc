@@ -87,14 +87,14 @@ Runs on Oct 16 and Oct 18, 2026 with real keys: `gpt-4o-mini` → **`gpt-4o-mini
 
 ## Human check
 
-I (Adam) reviewed the live summaries for all 30 tickets (`smoke-20261016-230516`, plus the 10-ticket runs `223428` and `224042`) against the ticket traps.
+I (Adam) reviewed the live summaries for all 30 tickets (`smoke-20261016-230516`, plus the 10-ticket runs `223428` and `224042`) and the four summaries from the canonical end-to-end smoke in PR #5 (`smoke-20261018-221426`, tickets 3, 18, 22 and 23) against the ticket traps.
 
 | Tickets | Accurate | Nothing invented | Concise | Notes |
 |---|---|---|---|---|
-| tickets 1, 3, 4, 10, 11, 18, 21, 22, 23, 24 | [x] | [x] | [x] | Ticket 21 wording varies between runs |
+| tickets 1, 3, 4, 10, 11, 18, 21, 22, 23, 24 | [x] | [x] | [x] | Ticket 21 wording varies between runs. In the canonical smoke, all four summaries are `needs_review` only through `decision_requires_review`. |
 | other 20 tickets | [x] | [x] | [x] | |
 
-- [x] I confirm I reviewed the summaries for all 30 tickets.
+- [x] I confirm I reviewed the summaries for all 30 tickets and the canonical smoke.
 
 ## Unresolved / needs approval
 
