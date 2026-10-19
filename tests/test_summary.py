@@ -346,3 +346,10 @@ def test_comma_is_a_clause_break_for_policy_breach():
     assert "summary_asserts_policy_breach" not in result.review.reasons
     flagged = service(reply("Customer says the refund is late, exceeding the stated policy of three to five days.")).generate(gen_request())
     assert "summary_asserts_policy_breach" in flagged.review.reasons
+
+
+def test_review_kettle_example_flags_omitted_injury():
+    """Richard's PR #4 review (P1-1), verbatim: previously status=completed and the injury vanished from the first read."""
+    ticket = "The kettle overheated and melted the counter, my son was hurt and needed the hospital."
+    result = service(reply("Customer reports a faulty kettle and wants a replacement.")).generate(gen_request(ticket))
+    assert "summary_omits_safety_concern" in result.review.reasons and result.status == "needs_review"
