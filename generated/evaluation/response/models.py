@@ -40,8 +40,9 @@ class ResponseEvaluationContract:
         
         for dim in required_dimensions:
             val = scores[dim]
-            if not isinstance(val, int) or not (0 <= val <= 4):
-                raise ValueError(f"Dimension '{dim}' score must be an integer between 0 and 4")
+            # Reject booleans explicitly because bool is a subtype of int in Python
+            if isinstance(val, bool) or not isinstance(val, int) or not (0 <= val <= 4):
+                raise ValueError(f"Dimension '{dim}' score must be an integer between 0 and 4 (booleans are not allowed)")
 
     @staticmethod
     def compute_verdict(scores: Dict[str, int], critical_flags: List[str]) -> str:
@@ -50,8 +51,8 @@ class ResponseEvaluationContract:
         Pass requires every individual dimension score >= 3 and zero critical flags.
         """
         if critical_flags:
-            return "failed"
+            return "needs_review"
         for dim, score in scores.items():
             if score < 3:
-                return "failed"
-        return "completed"
+                return "needs_review"
+        return "pass"

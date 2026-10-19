@@ -17,11 +17,12 @@ class ResponseEvaluator:
         ticket = payload.get("ticket", {})
         decision = payload.get("decision", {})
         generation = payload.get("generation", {})
-        
+        artifact = payload.get("artifact", {})
         try:
             ResponseEvaluationContract.validate_ticket(ticket)
             ResponseEvaluationContract.validate_decision(decision)
             ResponseEvaluationContract.validate_generation(generation)
+            ResponseEvaluationContract.validate_generation(artifact)
         except ValueError as e:
             return self._fail(request_id, f"Contract validation failure: {str(e)}", ticket.get("support_ticket_id"))
 
@@ -34,16 +35,51 @@ class ResponseEvaluator:
         if self.client:
             try:
                 raw_res = self.client.generate(RESPONSE_RUBRIC_V1_PROMPT, json.dumps(payload))
-                judge_data = json.loads(raw_res)
+                # accept either dict or JSON string from transport
+                judge_data = json.loads(raw_res) if isinstance(raw_res, str) else raw_res
             except Exception as e:
-                return self._fail(request_id, f"Judge transport client breakdown: {str(e)}", support_ticket_id)
+                # Try to extract typed provider error if available
+                code = getattr(e, "code", None)
+                retryable = getattr(e, "retryable", False)
+                message = getattr(e, "message", None) or str(e)
+
+                # Detect explicit provider refusal by code/message heuristics
+                if code and ("refus" in str(code).lower() or "refusal" in str(code).lower()):
+                    err_obj = {"code": str(code), "message": message, "retryable": bool(retryable)}
+                    return self._fail(request_id, message, support_ticket_id, reasons=["PROVIDER_REFUSAL"], status="refused", error_obj=err_obj)
+                if "refus" in message.lower() or "policy" in message.lower() or "forbid" in message.lower():
+                    err_obj = {"code": "provider_refusal", "message": message, "retryable": False}
+                    return self._fail(request_id, message, support_ticket_id, reasons=["PROVIDER_REFUSAL"], status="refused", error_obj=err_obj)
+
+                # Generic transport error
+                err_obj = {"code": code or "transport_error", "message": message, "retryable": bool(retryable)}
+                return self._fail(request_id, message, support_ticket_id, reasons=["TRANSPORT_ERROR"], status="failed", error_obj=err_obj)
         else:
             # Deterministic Mock Fallback configuration when offline
-            judge_data = {
-                "scores": {"grounding": 4, "empathy": 4, "clarity": 4, "next_step": 4},
-                "critical_flags": [],
-                "rationale": "Offline baseline evaluation verification completed successfully."
-            }
+             return self._fail(
+                request_id,
+                "LLM judge client not configured",
+                support_ticket_id,
+                reasons=["JUDGE_UNAVAILABLE"],
+                status="failed",
+                error_obj={"code": "judge_unavailable", "message": "LLM judge client not configured", "retryable": True}
+            )
+
+        # If the judge returned a structured error payload, surface it with typed mapping
+        if isinstance(judge_data, dict) and "error" in judge_data:
+            err = judge_data["error"]
+            # normalize string -> dict
+            if isinstance(err, str):
+                err_obj = {"code": "provider_error", "message": err, "retryable": False}
+            else:
+                err_obj = {
+                    "code": err.get("code", "provider_error"),
+                    "message": err.get("message", str(err)),
+                    "retryable": bool(err.get("retryable", False))
+                }
+            if "refus" in err_obj["code"].lower() or "refus" in err_obj["message"].lower():
+                return self._fail(request_id, err_obj["message"], support_ticket_id, reasons=["PROVIDER_REFUSAL"], status="refused", error_obj=err_obj)
+            return self._fail(request_id, err_obj["message"], support_ticket_id, reasons=["PROVIDER_ERROR"], status="failed", error_obj=err_obj)
 
         try:
             scores = judge_data["scores"]
@@ -70,7 +106,7 @@ class ResponseEvaluator:
             "status": status,
             "data": {
                 "schema_version": "evaluation.v1",
-                "artifact_id": f"eval-res-{request_id}",
+                "artifact_id": artifact.get("artifact_id", f"eval-res-{request_id}"),
                 "target": "customer_response",
                 "rubric_version": "response-rubric.v1",
                 "judge": {
@@ -90,13 +126,17 @@ class ResponseEvaluator:
             }
         }
 
-    def _fail(self, req_id: str, msg: str, tkt_id: str = None, reasons: list = None) -> dict:
+    def _fail(self, req_id: str, msg: str, tkt_id: str = None, reasons: list = None, status: str = "failed", error_obj: dict = None) -> dict:
+        """
+        Return a typed error envelope. `error_obj` when provided should be a dict:
+        {code: str, message: str, retryable: bool}. `status` can be overridden (e.g. "refused").
+        """
         return {
             "schema_version": "result.v1",
             "request_id": req_id,
             "support_ticket_id": tkt_id or "UNKNOWN",
-            "status": "failed",
+            "status": status,
             "data": None,
-            "error": msg,
+            "error": error_obj if error_obj is not None else {"code": "system_error", "message": msg, "retryable": False},
             "review": {"required": True, "reasons": reasons or ["SYSTEM_ERROR"]}
         }
