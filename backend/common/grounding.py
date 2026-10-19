@@ -54,7 +54,7 @@ _INJURY_TERMS = (
     rf"(?:{_HURT_VERB})\s+{_POSSESSIVE}(?:{_BODY})"  # broke my wrist, sprained her ankle
     rf"|(?:broken|fractured|sprained|dislocated|bruised)\s+(?:(?:left|right)\s+)?(?:{_PERSON_ONLY_BODY})"
     r"(?!\s+(?:straps?|bands?|rests?|guards?|supports?|braces?|caps?|cones?|pads?|pieces?|joints?|covers?))"  # a broken wrist
-    rf"|{_POSSESSIVE}(?:{_BODY})\s+(?:is|was|were|are|got|has\s+been|had\s+been)\s+(?:\w+\s+)?"
+    rf"|{_POSSESSIVE}(?:{_BODY})\s+(?:(?:is|was|were|are|got|has\s+been|had\s+been)\s+(?:\w+\s+)?|(?:may|might|could)\s+(?:be|have\s+been)\s+)"
     r"(?:broken|fractured|sprained|dislocated|bruised|swollen|cut)"  # my ankle is sprained
     # Body part as the subject (PR #4 round 4, P1): "my wrist broke", "his arm snapped", "my finger is bleeding".
     # The verb must follow the body part directly, so "my hand mixer broke" / "my back panel cracked" never match.
