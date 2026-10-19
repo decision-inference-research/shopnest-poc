@@ -72,14 +72,14 @@ Model `gpt-4o-mini` (configurable), temperature 0.4, max 500 tokens. The OpenAI 
 
 ## Tests
 
-The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **642 passed, 0 failed**. That's 308 WS1 tests plus HQ27's 334.
+The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **664 passed, 0 failed**. That's 330 WS1 tests plus HQ27's 334.
 
 | WS1 file | Tests |
 |---|---|
 | `test_contracts.py` | 28 |
 | `test_decisions.py` | 54 |
 | `test_http.py` | 29 |
-| `test_summary.py` | 55 |
+| `test_summary.py` | 77 |
 | `test_response.py` | 134 |
 | `test_smoke_script.py` | 8 |
 
