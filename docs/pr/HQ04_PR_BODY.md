@@ -3,6 +3,8 @@ Refs decision-inference-research/HQ#30
 Stacked on PR #3 (HQ28) and PR #4 (HQ29). Merge in order: PR #3 (HQ28) → PR #4 (HQ29) → PR #5 (HQ30).
 
 > **Re-synced with PR #3:** this branch now includes PR #3 and PR #4 by merge (HQ27 baseline, HQ28 review fixes, HQ29 conformance), with no rebase and no force-push. Its own diff against `hq03-agent-summary` is the response work plus its HQ27 conformance.
+>
+> **PR #4 review round 3 merged in:** the shared safety pattern now recognizes injury descriptions ("a broken wrist", "broke my arm", concussion, stitches, emergency room), and a model output missing `unknowns` is `INVALID_PROVIDER_OUTPUT`. Both apply to responses too. Re-grading every saved run gives the same summary and response guard results as the previous head `ec8d466`.
 
 **HQ30: customer response draft → `POST /v1/customer-responses`** (WS1).
 
@@ -72,18 +74,18 @@ Model `gpt-4o-mini` (configurable), temperature 0.4, max 500 tokens. The OpenAI 
 
 ## Tests
 
-The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **664 passed, 0 failed**. That's 330 WS1 tests plus HQ27's 334.
+The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **696 passed, 0 failed**. That's 362 WS1 tests plus HQ27's 334.
 
 | WS1 file | Tests |
 |---|---|
 | `test_contracts.py` | 28 |
 | `test_decisions.py` | 54 |
 | `test_http.py` | 29 |
-| `test_summary.py` | 77 |
+| `test_summary.py` | 108 |
 | `test_response.py` | 134 |
-| `test_smoke_script.py` | 8 |
+| `test_smoke_script.py` | 9 |
 
-`$env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live` → **2 passed** (real Jev and OpenAI, every result validated with `validate_result`).
+`$env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live` → **2 passed** on head `ec8d466` (real Jev and OpenAI, every result validated with `validate_result`). Not yet re-run after the PR #4 round 3 merge.
 
 ## Live evidence
 
