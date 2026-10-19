@@ -5,6 +5,8 @@ Stacked on PR #3 (HQ28) and PR #4 (HQ29). Merge in order: PR #3 (HQ28) → PR #4
 > **Re-synced with PR #3:** this branch now includes PR #3 and PR #4 by merge (HQ27 baseline, HQ28 review fixes, HQ29 conformance), with no rebase and no force-push. Its own diff against `hq03-agent-summary` is the response work plus its HQ27 conformance.
 >
 > **PR #4 review round 3 merged in:** the shared safety pattern now recognizes injury descriptions ("a broken wrist", "broke my arm", concussion, stitches, emergency room), and a model output missing `unknowns` is `INVALID_PROVIDER_OUTPUT`. Both apply to responses too. Re-grading every saved run gives the same summary and response guard results as the previous head `ec8d466`.
+>
+> **PR #4 review round 4 merged in:** injuries with the body part as the subject ("my wrist broke", "his arm snapped", "my finger is bleeding") now arm the shared safety gate, so `safety_advice_missing` covers them too, and `live_smoke.py` exits 1 on unknown ticket IDs (before any API call) and on runs that exercise no ticket. hq04's response pipeline in `live_smoke.py` is kept.
 
 **HQ30: customer response draft → `POST /v1/customer-responses`** (WS1).
 
@@ -20,9 +22,19 @@ Stacked on PR #3 (HQ28) and PR #4 (HQ29). Merge in order: PR #3 (HQ28) → PR #4
 | Import policy | `live_smoke.py` imports `backend.config` inside `main()`, so loading the script (as `tests/test_smoke_script.py` does) pulls in no `.env` or provider client. A clean-interpreter test checks this. |
 | Old evidence | `scripts/regrade_evidence.py` has a mapping shim from the provisional labels to canonical ones, using the agreed criteria. Old escalate and out-of-scope labels become the fixed reasons, so Oct 16 evidence can still be re-graded. |
 
-## Review fixes
+## Review fixes (round 2)
 
-From Richard's earlier review of this PR (verdict "Ready with fixes"), using his numbering. All are kept.
+Answer to Richard's round-2 inline finding on this PR.
+
+| Finding | Fix | Tests |
+|---|---|---|
+| **P2:** simple-past completed actions bypass `possible_unsupported_action_claim` (`backend/response/service.py`, `COMPLETED_ACTION_PATTERNS`) | **Fixed.** The guard now also flags simple-past claims after "we" or "I" (optionally "already" or "just"): processed, refunded, reversed, released, credited, cancelled, approved, issued, arranged, updated. **sent / shipped / dispatched** count only when the object is a replacement, refund, credit or new item, so a reply that acknowledges what the customer reported ("I'm sorry we sent the wrong item", "the blender we sent arrived cracked") is not a claim. The existing exemptions still apply: a condition or check right before the subject (once, when, if, after, as soon as, until, before, whether, ensure, confirm, check (that)), or an apology in the same clause (sorry, apologize, regret, unfortunately). Commas, semicolons and full stops end the clause. | Your example verbatim: "We processed your refund." is flagged / `needs_review`. 10 paraphrases flagged ("I refunded the charge", "We issued a refund", "We reversed the duplicate charge", "We already credited your account", "We cancelled the order", "We approved your return", "We shipped your replacement", "We sent a replacement", "We sent you a new charger", "Sorry for the wait; we processed your refund"). 11 negatives not flagged: apologies ("I'm sorry we sent the wrong item", "we apologize that we shipped a damaged blender", "I'm sorry we cancelled your order by mistake", "Unfortunately we shipped the wrong model"), the relative clause "The blender we sent arrived cracked", "We sent the wrong size", and the conditions once / confirm that / check whether / if / as soon as. |
+
+**False-positive check (offline, no API calls):** every saved run (11 `evidence/smoke-*.json` files, 60 saved replies) was re-graded with the previous head `3493409` and the new head. The outputs are identical, and no saved draft gains `possible_unsupported_action_claim`. A direct scan of all 60 saved replies finds no simple-past claim.
+
+## Review fixes (round 1)
+
+From Richard's first review of this PR (verdict "Ready with fixes"), using his numbering. All are kept.
 
 | Finding | Fix | Tests |
 |---|---|---|
@@ -30,7 +42,7 @@ From Richard's earlier review of this PR (verdict "Ready with fixes"), using his
 | **Finding 2 (P1):** "Your refund is complete" bypassed review | `possible_unsupported_action_claim` covers present-tense completions, but not after a condition or a check (once, when, if, ensure / confirm / check (that) …). | Your exact example plus 10 paraphrases are flagged. 8 negatives pass. |
 | **Finding 3 (P2):** "Refunds take 10 days" bypassed timeline review | Bare durations are off-policy. 3 to 5 and 5 to 7 business days stay allowed (digits, "5-7" or words). Past durations are not promises. | Your exact example plus 7 durations are flagged. 7 allowed forms pass. |
 | **Finding 4 (P2):** drafts over the word limit could pass | `MAX_WORDS = 150`. | 150 words passes, 151 words is flagged |
-| **Finding 5 (P2):** the smoke command exited 0 after failures | Exits 1 on any failed result, refused unless `--allow-refused`, and now also any HQ27 contract violation. | `tests/test_smoke_script.py` (9 tests) |
+| **Finding 5 (P2):** the smoke command exited 0 after failures | Exits 1 on any failed result, refused unless `--allow-refused`, and now also any HQ27 contract violation. | `tests/test_smoke_script.py` (now 13 tests, with the PR #4 round-4 cases) |
 
 **Timing guard follow-up:** `timing_promise` fires only when the timing word attaches to our action ("we will refund you right away"), not to an instruction to the customer ("please stop using the blender right away").
 
@@ -50,7 +62,7 @@ From Richard's earlier review of this PR (verdict "Ready with fixes"), using his
   - for a duplicate charge, the duplicate is reversed once the team confirms it.
 - States the applicable timeline even when the customer quotes another. No timing promises, never asks for information already given, and gives stop-using advice when safety comes up.
 - Review reasons:
-  - `possible_unsupported_action_claim`
+  - `possible_unsupported_action_claim` (past, present and, since round 2, simple-past completions)
   - `timeline_not_in_supplied_policy`
   - `timing_promise`
   - `response_mentions_order_id_not_in_ticket`
@@ -74,18 +86,18 @@ Model `gpt-4o-mini` (configurable), temperature 0.4, max 500 tokens. The OpenAI 
 
 ## Tests
 
-The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **707 passed, 0 failed**. That's 373 WS1 tests plus HQ27's 334.
+The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **768 passed, 0 failed**. That's 434 WS1 tests plus HQ27's 334.
 
 | WS1 file | Tests |
 |---|---|
 | `test_contracts.py` | 28 |
-| `test_decisions.py` | 65 |
-| `test_http.py` | 29 |
-| `test_summary.py` | 108 |
-| `test_response.py` | 134 |
-| `test_smoke_script.py` | 9 |
+| `test_decisions.py` | 85 |
+| `test_http.py` | 30 |
+| `test_summary.py` | 122 |
+| `test_response.py` | 156 |
+| `test_smoke_script.py` | 13 |
 
-`$env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live` → **2 passed** on head `ec8d466` (real Jev and OpenAI, every result validated with `validate_result`). Re-run after round 3: 2 passed.
+`$env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live` → **2 passed** on head `ec8d466` (real Jev and OpenAI, every result validated with `validate_result`). Re-run after round 3: 2 passed. Not yet re-run after round 4.
 
 ## Live evidence
 
