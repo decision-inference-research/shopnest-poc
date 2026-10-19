@@ -80,7 +80,7 @@ def _answer(answers: dict, key: str, kind: str) -> dict:
 
 
 def _num(value, key: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not (0.0 <= float(value) <= 1.0):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not (0.0 <= value <= 1.0):
         raise ProviderError("INVALID_PROVIDER_OUTPUT", f"jev value for '{key}' is not a probability")
     return float(value)
 
