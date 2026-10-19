@@ -195,6 +195,20 @@ To exercise the whole live path without keys, run the real WS1 app with only Jev
 Its model versions read `jev-STUB-not-live` and `gpt-4o-mini-STUB-not-live`, and they show up in
 the run log's `component_versions`, so these runs cannot pass for real model output.
 
+To send course dataset tickets through n8n in live mode and check every reply, use the repo's live
+smoke script, the only path `CLAUDE.md` allows to spend credits (about $0.001 per ticket):
+
+```bash
+.venv/bin/python scripts/live_smoke.py --via-n8n --ids 1 3 4
+```
+
+Each ticket is sent with `"mode":"live"` and its own `request_id`. The run fails (exit 1) when a reply
+is not live, does not carry the sent `request_id` and `support_ticket_id`, comes from the mock for a
+WS1 stage, grades the wrong artifact, or ends `failed`. Connection errors and timeouts are recorded
+per ticket and the run log is always written (`evidence/<run id>.json`, or `--out`).
+`tests/workflows/test_live_smoke_via_n8n.py` checks this logic offline, including against the 10
+recorded real-model runs.
+
 ## Decisions awaiting approval
 
 * Intake: webhook (plus manual demo and Execute Workflow triggers). Numeric IDs are rejected, not coerced.

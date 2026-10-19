@@ -315,8 +315,6 @@ The Mock Endpoints workflow also fills its own Executions list, about five runs 
 | `result_json` | The complete result, exactly as the caller received it |
 | `started_at`, `finished_at` | When the run started and finished |
 
-<<<<<<< HEAD
-=======
 ## Test 6 (optional): live mode
 
 Live mode sends the decision, summary and reply steps to your teammate's Python backend (WS1) instead of the stand-ins. You need two Terminal windows: one keeps the backend running, the other sends tickets. Open a second window with Cmd + N.
@@ -359,7 +357,16 @@ The fake-model server runs your teammate's real code and only replaces the two o
 
 Each live ticket makes one Jev call and two gpt-4o-mini calls, so it costs a small amount per ticket. The `.env` file is ignored by git and is never uploaded.
 
->>>>>>> 1cb01f3 (HQ06: real-model live runs and live ticket runner)
+### Several tickets at once
+
+With the backend running (real keys or the fake-model server), this sends course dataset tickets through the pipeline in live mode and checks each answer. With real keys it costs about $0.001 per ticket; with the fake-model server it costs nothing:
+
+```bash
+cd ~/Documents/cus-690-n8n-server/shopnest-poc && .venv/bin/python scripts/live_smoke.py --via-n8n --ids 1 3
+```
+
+Each ticket gets one line with its HTTP code, route, status and decision labels, followed by its review reasons. Lines starting with `!` are problems: the answer was not live, lost your IDs, came from a stand-in for a WS1 step, or never arrived. The last line says how many tickets failed, and the full log is saved in the `evidence` folder.
+
 ## How to read the result
 
 Every answer has the same shape, whatever happened. Read three things first: `status` (the outcome), `data.stage_statuses` (which steps worked) and `review.reasons` (why a human must look).
@@ -415,6 +422,11 @@ Most problems come from something not running or not published. Check those two 
 | `Expecting value: line 1 column 1` after the command | n8n sent no result back, so there was nothing to lay out | Read the first lines of the output for the HTTP status, then check the two rows above |
 | A run takes about 3 seconds | You picked a timeout situation. n8n waits 3 seconds, then gives up (no automatic retries) | Nothing. This is the expected behaviour |
 | **Waiting for you to call the test URL** on the Ticket Intake node | You started the webhook trigger in the editor | Click Stop and use the **Run Demo Ticket** play button, or send a ticket to the test address (Test 1) |
+| Live: 503 with `provider_not_configured` | The backend has no API keys | Expected today. Add keys as described in Test 6, or use the fake-model server |
+| Live: 503 with `ECONNREFUSED` and port 8000 | The backend is not running | Start it in Terminal window 1 (Test 6, Step 1) |
+| `address already in use` when starting the backend | Another server already uses port 8000, often the fake-model server | Press Ctrl + C in the other Terminal window, then start again |
+| `.venv/bin/uvicorn: No such file or directory` | The backend's Python setup is missing | Run the setup command below once, then start the backend again |
+| `no reply: URLError: [Errno 61] Connection refused` from `live_smoke.py --via-n8n` | n8n is not running, so nothing answers on port 5678 | Start n8n (Before you start) and check `healthz`, then run it again |
 | Scenario Runner fails with a missing-workflow error | The runner points at an old copy of the Orchestrator, usually after an import | Double-click **Run Orchestrator per Scenario** and pick the Orchestrator from the Workflow list |
 | The Scenario Runner and the Terminal run show a different number of cases | The runner carries its own copy of the case list, and that copy is out of date | Run `python3 tests/workflows/sync_runner_pack.py` in the project folder, then import `workflows/shopnest-hq05-scenario-runner.json` again |
 
@@ -445,6 +457,10 @@ Optional extras: `"request_id": "my-test-1"`, `"mock_scenario": "decision_refuse
 | Start n8n | `cd ~/Documents/cus-690-n8n-server/n8n-local-dev && ./scripts/start.sh` |
 | Check n8n | `curl -s http://localhost:5678/healthz` |
 | Run all 29 cases | `cd ~/Documents/cus-690-n8n-server/shopnest-poc && uv run --locked python tests/workflows/run_scenarios.py` |
+| Start the live backend | `cd ~/Documents/cus-690-n8n-server/shopnest-poc && .venv/bin/uvicorn backend.app:app --host 127.0.0.1 --port 8000` |
+| Start the fake-model backend | `cd ~/Documents/cus-690-n8n-server/shopnest-poc && .venv/bin/python tests/workflows/ws1_stub_provider_server.py --port 8000` |
+| Send live tickets through n8n and check them | `cd ~/Documents/cus-690-n8n-server/shopnest-poc && .venv/bin/python scripts/live_smoke.py --via-n8n --ids 1 3` |
+| Stop a backend | Ctrl + C in its Terminal window |
 
 ### Pipeline words
 

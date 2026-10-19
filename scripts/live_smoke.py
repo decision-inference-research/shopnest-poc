@@ -1,7 +1,9 @@
-"""Bounded, opt-in live smoke test for WS1 (HQ02/HQ03/HQ04).
+"""Bounded, opt-in live smoke test for WS1 (HQ02/HQ03/HQ04) and the WS2 n8n workflow (HQ32).
 
 Runs real tickets through decision -> summary -> response using the keys in
 .env, and writes sanitized evidence for human review. No API keys are written.
+With --via-n8n the same tickets go through the n8n orchestrator in live mode
+instead; n8n calls the WS1 host (uvicorn backend.app:app), which spends the credits.
 
 Usage (from the project root, venv active):
     python scripts/live_smoke.py                 # default dev set: 1 3 18 21 23
@@ -9,6 +11,7 @@ Usage (from the project root, venv active):
     python scripts/live_smoke.py --all           # all 30 (costs more)
     python scripts/live_smoke.py --decisions-only   # Jev only, no OpenAI key needed
     python scripts/live_smoke.py --allow-refused    # do not fail the run on refused results
+    python scripts/live_smoke.py --via-n8n --ids 1 3   # through n8n (WS1 host must be running)
 
 Every live result is checked with HQ27's validate_result.
 Exit code: 0 when every result ran and conforms; 1 if --ids is given with no IDs, or any requested ID is unknown (checked before
@@ -20,9 +23,13 @@ from __future__ import annotations
 
 import argparse
 import csv
+import http.client
 import json
 import sys
-from datetime import datetime
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,6 +40,9 @@ from backend.common import contract_v1  # noqa: E402
 
 DEFAULT_IDS = ["1", "3", "18", "21", "23"]
 CSV_PATH = ROOT / "fixtures" / "tickets" / "support_ticket_data.csv"
+N8N_URL = "http://localhost:5678/webhook/shopnest/tickets"
+WS1_STAGES = ("decision", "agent_summary", "customer_response")
+HTTP_FOR_STATUS = {"completed": 200, "needs_review": 200, "refused": 422}
 
 
 def load_tickets() -> dict[str, str]:
@@ -46,6 +56,10 @@ def main() -> int:
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--decisions-only", action="store_true")
     ap.add_argument("--allow-refused", action="store_true", help="refused results do not fail the run")
+    ap.add_argument("--via-n8n", nargs="?", const=N8N_URL, default=None, metavar="URL",
+                    help=f"send the tickets through the WS2 n8n orchestrator in live mode (default {N8N_URL})")
+    ap.add_argument("--out", default=None, help="with --via-n8n: write the run log here instead of evidence/")
+    ap.add_argument("--timeout", type=float, default=180.0, help="with --via-n8n: seconds to wait for each ticket")
     args = ap.parse_args()
 
     tickets = load_tickets()
@@ -56,6 +70,8 @@ def main() -> int:
         return 1
     # Reject unknown IDs before any provider is built, so no API call is made.
     unknown = unknown_ids(ids, tickets)
+    if args.via_n8n:
+        return run_via_n8n(args.via_n8n, ids, tickets, args.out, args.timeout)
     if unknown or not ids:
         code, bad = exit_code([], allow_refused=args.allow_refused, unknown=unknown)
         for item in bad:
@@ -155,6 +171,126 @@ def render_md(run_id: str, rows: list[dict]) -> str:
         out += ["", f"Contract (HQ27 validate_result): {'ok' if not r.get('contract') else '; '.join(r['contract'])}"]
         out += ["", "Human check: [ ] accurate  [ ] nothing invented  [ ] concise/empathetic  Notes: ", "", "---", ""]
     return "\n".join(out)
+
+
+# ---------------------------------------------------------------------------
+# --via-n8n: the same tickets through the WS2 n8n orchestrator (HQ32)
+# ---------------------------------------------------------------------------
+
+
+def _post_json(url: str, payload: dict, timeout: float) -> tuple[int, dict[str, str], bytes]:
+    req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.status, {k.lower(): v for k, v in resp.headers.items()}, resp.read()
+    except urllib.error.HTTPError as err:  # n8n answers 4xx/5xx for rejected, refused or failed runs
+        return err.code, {k.lower(): v for k, v in err.headers.items()}, err.read()
+
+
+def check_live_result(payload: dict, status_code: int, headers: dict[str, str], result) -> list[str]:
+    """Why this n8n reply does not prove a live run of the ticket that was sent (empty when it does)."""
+    if not isinstance(result, dict):
+        return [f"HTTP {status_code}: body is not a JSON object"]
+    problems = []
+    tid = payload["support_ticket_id"]
+    data = _obj(result.get("data"))
+    status = result.get("status")
+    if status == "failed":
+        problems.append(f"status failed ({_obj(result.get('error')).get('code')})")
+    elif status not in HTTP_FOR_STATUS:
+        problems.append(f"unknown status {status!r}")
+    elif status_code != HTTP_FOR_STATUS[status]:
+        problems.append(f"HTTP {status_code} for status {status}")
+    if result.get("request_id") != payload["request_id"]:
+        problems.append(f"request_id {result.get('request_id')!r} != sent {payload['request_id']!r}")
+    if result.get("support_ticket_id") != tid:
+        problems.append(f"support_ticket_id {result.get('support_ticket_id')!r} != sent {tid!r}")
+    if data.get("mode") != "live":
+        problems.append(f"mode {data.get('mode')!r}, not 'live'")
+    if headers.get("x-shopnest-mode", "live") != "live":
+        problems.append(f"X-ShopNest-Mode {headers['x-shopnest-mode']!r}, not 'live'")
+    reasons = _obj(result.get("review")).get("reasons") or []
+    for stage in WS1_STAGES:
+        out = _obj(data.get(stage))
+        who = _obj(out.get("provider") or out.get("generator"))
+        if who.get("id") == "mock" or f"{stage}:served_by_mock_in_live_mode" in reasons:
+            problems.append(f"{stage} was served by the mock")
+    for art, judge in (("agent_summary", "summary_evaluation"), ("customer_response", "response_evaluation")):
+        a, j = _obj(data.get(art)), _obj(data.get(judge))
+        if a and a.get("source_ticket_id") != tid:
+            problems.append(f"{art} source_ticket_id {a.get('source_ticket_id')!r} != sent {tid!r}")
+        if a and j and j.get("artifact_id") != a.get("artifact_id"):
+            problems.append(f"{judge} graded {j.get('artifact_id')!r}, not {a.get('artifact_id')!r}")
+    return problems
+
+
+def _obj(value) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def run_via_n8n(url: str, ids: list[str], tickets: dict[str, str], out: str | None, timeout: float) -> int:
+    """Send each ticket with "mode": "live", check the reply, and always write the run log.
+
+    A ticket fails when the transport fails (refused, timeout, reset), the reply is not JSON,
+    the run failed, or the reply does not prove a live run with the sent request and ticket IDs.
+    """
+    run_id = datetime.now().strftime("n8n-smoke-%Y%m%d-%H%M%S")
+    runs = []
+    for tid in ids:
+        if tid not in tickets:
+            print(f"skip unknown ticket id {tid}")
+            continue
+        payload = {"support_ticket_id": tid, "support_ticket_desc": tickets[tid], "request_id": f"{run_id}-{tid}", "mode": "live"}
+        started = time.monotonic()
+        code, headers, result, transport_error = None, {}, None, None
+        try:
+            code, headers, raw = _post_json(url, payload, timeout)
+            try:
+                result = json.loads(raw or b"null")
+            except ValueError:
+                result = None
+            problems = check_live_result(payload, code, headers, result)
+        except (OSError, http.client.HTTPException) as err:  # URLError, refused, timeout, reset, bad status line
+            transport_error = f"{type(err).__name__}: {getattr(err, 'reason', None) or err}"
+            problems = [f"no reply: {transport_error}"]
+        runs.append({
+            "support_ticket_id": tid,
+            "http_status": code,
+            "route": headers.get("x-shopnest-route"),
+            "mode": headers.get("x-shopnest-mode"),
+            "seconds": round(time.monotonic() - started, 1),
+            "request": payload,
+            "result": result,
+            "transport_error": transport_error,
+            "problems": problems,
+        })
+        res = _obj(result)
+        decision = _obj(_obj(res.get("data")).get("decision"))
+        labels = "/".join(str(decision.get(k)) for k in ("issue_type", "customer_intent", "next_action")) if decision else "-"
+        print(f"#{tid:<3} {code or '---'}  {headers.get('x-shopnest-route', '-'):<26} {str(res.get('status', '-')):<13} {labels}")
+        for reason in _obj(res.get("review")).get("reasons") or []:
+            if "served_by_mock_in_live_mode" not in reason:
+                print(f"       - {reason}")
+        for problem in problems:
+            print(f"       ! {problem}")
+
+    bad = [r["support_ticket_id"] for r in runs if r["problems"]]
+    log = {
+        "note": "Live runs through the WS2 n8n orchestrator: WS1 stages call the real providers through the WS1 host; "
+                "a stage still served by the mock is flagged <stage>:served_by_mock_in_live_mode.",
+        "url": url,
+        "run_id": run_id,
+        "ran_at": datetime.now(timezone.utc).isoformat(),
+        "tickets": len(runs),
+        "failed": bad,
+        "runs": runs,
+    }
+    path = Path(out) if out else ROOT / "evidence" / f"{run_id}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(log, indent=2) + "\n", encoding="utf-8")
+    print(f"\nRun log written to {path}")
+    print(f"{len(runs)} tickets, {len(bad)} failed{': ' + ', '.join(bad) if bad else ''}")
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":
