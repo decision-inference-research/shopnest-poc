@@ -18,22 +18,24 @@ class SummaryEvaluationContract:
             raise ValueError("Decision provider id is required")
 
     @staticmethod
-    def validate_generation(generation: Dict[str, Any]) -> None:
-        if generation.get("schema_version") != "generation.v1":
-            raise ValueError("Invalid generation schema_version")
-        if generation.get("kind") != "agent_summary":
-            raise ValueError("generation kind must be agent_summary")
-        if "artifact_id" not in generation or "text" not in generation:
-            raise ValueError("artifact_id and text are required in generation")
+    def validate_artifact(artifact: Dict[str, Any]) -> None:
+        if artifact.get("schema_version") != "generation.v1":
+            raise ValueError("Invalid artifact schema_version")
+        if artifact.get("kind") != "agent_summary":
+            raise ValueError("artifact kind must be agent_summary")
+        if not isinstance(artifact.get("artifact_id"), str) or not artifact["artifact_id"].strip():
+            raise ValueError("artifact_id must be a nonblank string")
+        if not isinstance(artifact.get("text"), str) or not artifact["text"].strip():
+            raise ValueError("artifact text must be a nonblank string")
 
     @staticmethod
     def validate_evaluation_scores(scores: Dict[str, Any]) -> None:
         required_dimensions = {"accuracy", "coverage", "concision", "uncertainty"}
-        if not required_dimensions.issubset(scores.keys()):
-            raise ValueError("Missing score dimensions")
+        if set(scores) != required_dimensions:
+            raise ValueError("Scores must contain exactly the required dimensions")
         for dim in required_dimensions:
             val = scores[dim]
-            if not isinstance(val, int) or not (0 <= val <= 4):
+            if isinstance(val, bool) or not isinstance(val, int) or not (0 <= val <= 4):
                 raise ValueError(f"Dimension '{dim}' score must be an integer between 0 and 4")
 
     @staticmethod
