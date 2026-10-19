@@ -301,3 +301,124 @@ def test_same_order_number_written_twice_still_counts_as_one():
     text = "Could you please provide your order number?"
     result = service(reply(text)).generate(gen_request("Order SNX-3310 is late. Again, SNX-3310 has not arrived."))
     assert "asks_for_info_already_given" in result.review.reasons
+
+
+# ------------------------------------------------------------ review fixes (HQ30)
+
+SAFETY_TICKET = "Blender SNX-6644 grinds and I am scared it causes an injury."
+
+
+@pytest.mark.parametrize(
+    "advice",
+    [
+        "You do not need to stop using the blender while we review this.",
+        "You don't need to stop using it in the meantime.",
+        "There is no need to stop using it.",
+        "Please stop using it if you like, but you can keep using it until the replacement arrives.",
+        "You can continue using the blender for now.",
+        "Feel free to continue to use it. Please avoid using it only if it smokes.",
+        "It's still safe to use, so please don't use it roughly.",
+    ],
+)
+def test_negated_or_contradicted_safety_advice_is_missing(advice):
+    result = service(reply(advice)).generate(gen_request(SAFETY_TICKET))
+    assert "safety_advice_missing" in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "advice",
+    [
+        "Please do not keep using the blender until this is resolved.",
+        "Please don't continue using it; stop using it until the team reviews this.",
+        "For your safety, please stop using the blender until this is resolved.",
+    ],
+)
+def test_affirmative_safety_advice_is_accepted(advice):
+    result = service(reply(advice)).generate(gen_request(SAFETY_TICKET))
+    assert "safety_advice_missing" not in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Good news, your refund is complete.",
+        "Your refund is done.",
+        "The refund is issued.",
+        "Your refund is on its way.",
+        "The replacement is shipped.",
+        "The replacement is on its way to you.",
+        "Your order is now dispatched.",
+        "This has been taken care of.",
+        "Your issue has already been resolved.",
+        "It's all taken care of.",
+    ],
+)
+def test_present_tense_completion_claims_flagged(text):
+    assert completed_action_claims(text)
+    result = service(reply(text)).generate(gen_request())
+    assert "possible_unsupported_action_claim" in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Once the refund is complete, it will show on your statement.",
+        "When the replacement is shipped, you will get tracking details.",
+        "We will confirm the refund is processed and update you.",
+        "The team will check whether the order is dispatched.",
+        "We will look into this and ensure that the charger is sent to you.",  # live: ticket 14, a commitment, not a claim
+        "The team will make sure that the replacement is shipped to the right address.",
+        "If your refund is approved, it is generally processed within 5 to 7 business days.",
+        "The team will review your refund request.",
+    ],
+)
+def test_conditional_or_future_completion_not_flagged(text):
+    assert not completed_action_claims(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Refunds usually takes 10 days.",
+        "It can take 10 business days.",
+        "You will hear back within a week.",
+        "The replacement arrives in 2 weeks.",
+        "This usually takes a few days.",
+        "We aim to fix this in two weeks.",
+        "Expect an update within 48 hours.",
+    ],
+)
+def test_bare_durations_are_off_policy(text):
+    assert off_policy_timelines(text)
+    result = service(reply(text)).generate(gen_request())
+    assert "timeline_not_in_supplied_policy" in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The payment is automatically reversed, generally within 3 to 5 business days.",
+        "The refund is generally processed within 5 to 7 business days.",
+        "The refund is generally processed within 5-7 business days.",
+        "The refund is generally processed within five to seven business days.",
+        "It has been 14 days since your order, and tracking stopped after three days.",
+        "Your order is now seven days past the estimated delivery date.",
+        "You placed it over a week ago.",
+    ],
+)
+def test_policy_ranges_and_past_durations_allowed(text):
+    assert not off_policy_timelines(text)
+
+
+def _words(n: int) -> str:
+    return " ".join(["word"] * n)
+
+
+def test_response_at_150_words_is_not_flagged():
+    result = service(reply(_words(150))).generate(gen_request())
+    assert "response_exceeds_length_guidance" not in result.review.reasons
+
+
+def test_response_at_151_words_is_flagged():
+    result = service(reply(_words(151))).generate(gen_request())
+    assert "response_exceeds_length_guidance" in result.review.reasons and result.status == "needs_review"

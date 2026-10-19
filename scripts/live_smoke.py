@@ -8,6 +8,10 @@ Usage (from the project root, venv active):
     python scripts/live_smoke.py --ids 4 11 22   # pick tickets
     python scripts/live_smoke.py --all           # all 30 (costs more)
     python scripts/live_smoke.py --decisions-only   # Jev only, no OpenAI key needed
+    python scripts/live_smoke.py --allow-refused    # do not fail the run on refused results
+
+Exit code: 0 when every result ran; 1 if any result is failed, or refused
+(unless --allow-refused). Evidence is written either way.
 """
 
 from __future__ import annotations
@@ -39,6 +43,7 @@ def main() -> int:
     ap.add_argument("--ids", nargs="*", default=None)
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--decisions-only", action="store_true")
+    ap.add_argument("--allow-refused", action="store_true", help="refused results do not fail the run")
     args = ap.parse_args()
 
     tickets = load_tickets()
@@ -69,7 +74,23 @@ def main() -> int:
     (out_dir / f"{run_id}.md").write_text(render_md(run_id, rows), encoding="utf-8")
     print(f"\nEvidence written to evidence/{run_id}.md and .json")
     print("Fill in the 'Human check' lines in the .md before attaching it to a PR.")
-    return 0
+    code, bad = exit_code(rows, allow_refused=args.allow_refused)
+    for item in bad:
+        print(f"NOT OK: {item}")
+    return code
+
+
+def exit_code(rows: list[dict], *, allow_refused: bool = False) -> tuple[int, list[str]]:
+    """1 if any result failed (or was refused, unless allowed), with a line per offending result."""
+    bad_status = {"failed"} if allow_refused else {"failed", "refused"}
+    bad = []
+    for r in rows:
+        for kind in ("decision", "summary", "response"):
+            res = r.get(kind)
+            if res and res.get("status") in bad_status:
+                code = (res.get("error") or {}).get("code", "-")
+                bad.append(f"ticket {r['ticket_id']} {kind} {res['status']} ({code})")
+    return (1 if bad else 0), bad
 
 
 def _data(result: dict, key: str, default="-"):
