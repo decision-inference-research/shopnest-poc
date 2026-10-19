@@ -123,7 +123,9 @@ def test_every_ws1_fixture_matches_the_canonical_schema(path):
         contract_v1.validate_request(operation, body)
         (GenerationRequest if "decision" in body else OperationRequest).model_validate(body)
     else:
-        family = (body.get("data") or {}).get("schema_version", "decision.v1")
-        operation = {"decision.v1": "decisions", "generation.v1": "summaries"}[family]
+        data = body.get("data") or {}
+        family = data.get("schema_version", "decision.v1")
+        kind_op = {"agent_summary": "summaries", "customer_response": "customer-responses"}
+        operation = "decisions" if family == "decision.v1" else kind_op[data["kind"]]
         contract_v1.validate(f"{operation}.result", body)
         Result.model_validate(body)

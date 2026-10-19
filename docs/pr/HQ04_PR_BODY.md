@@ -2,142 +2,126 @@ Refs decision-inference-research/HQ#30
 
 Stacked on PR #3 (HQ28) and PR #4 (HQ29). Merge in order: PR #3 (HQ28) → PR #4 (HQ29) → PR #5 (HQ30).
 
-> **Re-sync pending:** Richard is reworking PR #3 on new scaffolding. Once PR #3 is final, this branch will be re-synced with it through PR #4 (merge, no force-push), and the contract module will move to the HQ27 canonical version.
+> **Re-synced with PR #3:** this branch now includes PR #3 and PR #4 by merge (HQ27 baseline, HQ28 review fixes, HQ29 conformance), with no rebase and no force-push. Its own diff against `hq03-agent-summary` is the response work plus its HQ27 conformance.
 
-**HQ30: customer response draft → `POST /v1/customer-responses`** (WS1). This branch includes PR #4 by merge, so its own diff against `hq03-agent-summary` is only the response work.
+**HQ30: customer response draft → `POST /v1/customer-responses`** (WS1).
+
+## HQ27 conformance
+
+| Change | Detail |
+|---|---|
+| Served by the shared host | `/v1/customer-responses` goes through `backend.contract_app` with the WS1 component injected. Validation, limits, the 30 s deadline, `validate_result` and HTTP status come from the host. |
+| Canonical envelope and errors | Same canonical codes, statuses and fixed messages as HQ29. A request without a `decision` gets 400 `INVALID_INPUT`. |
+| **Guards on canonical signals** | The canonical labels have no `escalate_to_specialist` or `out_of_scope`. `escalation_case_priority_review` and `out_of_scope_ticket` now fire on the decision's fixed reasons (`ESCALATION_REASON`, `OUT_OF_SCOPE_REASON` from `backend/common/grounding.py`), which PR #3's Jev and fallback providers write. `route_to_agent` alone is not treated as an escalation. |
+| Review signal kept downstream | A decision that needs review (HQ27 `decision_reasons`) adds `decision_requires_review` to the draft, through the shared generation flow. |
+| Every result validated | Each response test runs its result through `validate_result("customer-responses", request, result)`. `scripts/live_smoke.py` now checks every live decision, summary and response with `validate_result`, shows the verdict in the evidence, and exits 1 on any contract violation. |
+| Import policy | `live_smoke.py` imports `backend.config` inside `main()`, so loading the script (as `tests/test_smoke_script.py` does) pulls in no `.env` or provider client. A clean-interpreter test checks this. |
+| Old evidence | `scripts/regrade_evidence.py` has a mapping shim from the provisional labels to canonical ones, using the agreed criteria. Old escalate and out-of-scope labels become the fixed reasons, so Oct 16 evidence can still be re-graded. |
 
 ## Review fixes
 
-Answers to Richard's review of this PR (verdict "Ready with fixes"), using his numbering.
+From Richard's earlier review of this PR (verdict "Ready with fixes"), using his numbering. All are kept.
 
 | Finding | Fix | Tests |
 |---|---|---|
-| **Finding 1 (P1):** negated safety advice passed the safety check | The advice must be affirmative and not contradicted. "do not / don't / no need to stop", "keep using", "continue using", "can continue using" and "it's still safe to use" now count as `safety_advice_missing`. "Please do not keep using it" still counts as advice. The ticket safety pattern now comes from `backend/common/grounding.py`, shared with the summary guard. | Your exact example ("You do not need to stop using it; keep using it while we investigate") plus 7 more negated or contradicted variants are flagged. Three affirmative forms pass. |
-| **Finding 2 (P1):** "Your refund is complete" bypassed review | `possible_unsupported_action_claim` now covers present-tense completions: "your refund is complete / done / issued / processed", "the replacement is shipped", "your order is now dispatched", "has been taken care of / resolved", "it's all taken care of", plus the existing "is on its way". It does not fire after a condition or a check: once, when, after, until, if, whether, ensure (that), confirm (that), check (that), make sure (that). | Your exact example plus 10 paraphrases are flagged. 8 negatives ("Once the refund is complete…", "We will confirm the refund is processed…", "ensure that the charger is sent") pass. |
-| **Finding 3 (P2):** "Refunds take 10 days" bypassed timeline review | `timeline_not_in_supplied_policy` now catches any bare duration ("takes 10 days", "10 business days", "within a week", "2 weeks", "a few days", "48 hours"). The two policy ranges stay allowed (3 to 5 and 5 to 7 business days, in digits, "5-7" or words). Durations describing the past ("it has been 14 days", "seven days past the estimate", "over a week ago") are not treated as promises. | Your exact example plus 7 bare durations are flagged. 7 allowed forms (both ranges in three spellings, plus past durations) pass. |
-| **Finding 4 (P2):** drafts over the stated word limit could pass | `MAX_WORDS = 150`, the same limit the prompt states. | Boundary: 150 words passes, 151 words is flagged |
-| **Finding 5 (P2):** the smoke command exited 0 after provider failures | `scripts/live_smoke.py` exits **1** if any decision, summary or response is `failed`, or `refused` unless `--allow-refused` is passed. It prints one `NOT OK: ticket N <kind> <status> (<error code>)` line per offender and writes evidence either way. | New `tests/test_smoke_script.py` (offline): all-ran exits 0, failed exits 1, refused fails unless allowed, failed still fails with `--allow-refused`, decisions-only rows are checked |
+| **Finding 1 (P1):** negated safety advice passed the safety check | The advice must be affirmative and not contradicted ("do not / no need to stop", "keep using", "can continue using", "it's still safe to use" count as `safety_advice_missing`). | Your exact example plus 7 variants are flagged. 3 affirmative forms pass. |
+| **Finding 2 (P1):** "Your refund is complete" bypassed review | `possible_unsupported_action_claim` covers present-tense completions, but not after a condition or a check (once, when, if, ensure / confirm / check (that) …). | Your exact example plus 10 paraphrases are flagged. 8 negatives pass. |
+| **Finding 3 (P2):** "Refunds take 10 days" bypassed timeline review | Bare durations are off-policy. 3 to 5 and 5 to 7 business days stay allowed (digits, "5-7" or words). Past durations are not promises. | Your exact example plus 7 durations are flagged. 7 allowed forms pass. |
+| **Finding 4 (P2):** drafts over the word limit could pass | `MAX_WORDS = 150`. | 150 words passes, 151 words is flagged |
+| **Finding 5 (P2):** the smoke command exited 0 after failures | Exits 1 on any failed result, refused unless `--allow-refused`, and now also any HQ27 contract violation. | `tests/test_smoke_script.py` (8 tests) |
 
-**False-positive check.** I re-applied the final guards offline to all 60 saved texts from the all-30 run (`scripts/regrade_evidence.py`, no API calls). Exactly three results changed, all from earlier fixes:
-- ticket 6 loses `asks_for_info_already_given`;
-- ticket 14 gains `timing_promise`;
-- ticket 21's summary gains `summary_asserts_policy_breach`.
-
-**None of the five review fixes fires on any real output.** During this check, "ensure that the charger is sent" (ticket 14) was briefly flagged as a completion claim. The guard was fixed and a negative test added before commit.
-
-**Timing guard follow-up.** A fresh live run (Oct 18) showed `timing_promise` flagging ticket 22's "please stop using the blender right away", which is an instruction to the customer, not a promise.
-- The guard now flags a timing word only when the clause attaches it to our action (we / I / our / the team / you'll receive / expect / update / refund / ship …).
-- It skips timing that belongs to an instruction (stop using / unplug / turn off / disconnect …).
-- Ticket 22's exact sentence passes, while "we will refund you right away" and "the team will update you shortly" are still flagged.
-- Re-grading every saved run: only that ticket 22 flag disappears. Ticket 14's "we will … ensure that the charger is sent to you as soon as possible" is still flagged.
+**Timing guard follow-up:** `timing_promise` fires only when the timing word attaches to our action ("we will refund you right away"), not to an instruction to the customer ("please stop using the blender right away").
 
 ## Endpoint
 
 | Endpoint | Returns |
 |---|---|
-| `POST /v1/customer-responses` | `generation.v1` (`kind=customer_response`) in `result.v1`. **Draft only, never sent anywhere.** |
-
-The request is `request.v1` with an optional `decision`, as for summaries.
+| `POST /v1/customer-responses` | `generation.v1` (`kind=customer_response`) in `result.v1`. The request is `request.v1` plus the required `decision.v1`. **Draft only, never sent anywhere.** |
 
 ## Changes
 
 **Response** (`backend/response/`)
 - Active prompt `prompt_v2.md` (`response.v2`). `prompt_v1.md` is kept for comparison.
-- Each draft acknowledges the specific issue, includes one empathy phrase, and gives one next step phrased as future, never as done. Under 150 words.
-- Embeds **only** the supplied ShopNest policies:
-  - 3 to 5 business day auto-reversal when payment was taken but no order was created or confirmed;
+- Embeds **only** the supplied policies:
+  - 3 to 5 business day auto-reversal when no order was created or confirmed;
   - 5 to 7 business day refund when the order was confirmed and then cancelled or returned;
-  - for a duplicate charge, the duplicate is reversed once the team confirms it and the order stands.
-- The reply states the applicable timeline even when the customer quotes a different one, and never invents other windows (for example a return window).
-- No timing promises, and never asks for information the ticket already contains.
-- Special cases:
-  - out-of-scope tickets (for example DoorDash) are redirected with no refund promised;
-  - legal, regulatory and bank threats go to a specialist for priority review;
-  - any safety language gets stop-using advice.
-- Review reasons (deterministic, never rewrite text):
-  - `possible_unsupported_action_claim`: past and present-tense completions (Finding 2)
-  - `timeline_not_in_supplied_policy`: off-policy ranges, "in / within N", and bare durations (Finding 3)
-  - `timing_promise` (shortly, soon, as soon as possible, ASAP, immediately, right away, in no time), only when the timing word attaches to something we do ("we will refund you right away", "the team will update you shortly"), not to an instruction to the customer ("please stop using the blender right away")
+  - for a duplicate charge, the duplicate is reversed once the team confirms it.
+- States the applicable timeline even when the customer quotes another. No timing promises, never asks for information already given, and gives stop-using advice when safety comes up.
+- Review reasons:
+  - `possible_unsupported_action_claim`
+  - `timeline_not_in_supplied_policy`
+  - `timing_promise`
   - `response_mentions_order_id_not_in_ticket`
-  - `response_exceeds_length_guidance`: over 150 words (Finding 4)
-  - `asks_for_info_already_given`: the ticket has one SNX- number and the draft asks for an order number. It is skipped when the ticket gives two different numbers.
-  - `safety_advice_missing`: safety language in the ticket, and no affirmative, non-contradicted stop-using advice (Finding 1)
+  - `response_exceeds_length_guidance`
+  - `asks_for_info_already_given`
+  - `safety_advice_missing`
   - `threat_requires_priority_review`
-  - `escalation_case_priority_review`
-  - `out_of_scope_ticket`
-- Wiring: `/v1/customer-responses` in `app.py`, and `ResponseService` in `config.py`.
+  - `escalation_case_priority_review` (fixed reason)
+  - `out_of_scope_ticket` (fixed reason)
+  - `decision_requires_review` (HQ27)
+- Wiring: `ResponseService` in `backend/components.py` (optional, like summaries) and `backend/config.py`.
 
 **Fixtures, tests, scripts**
-- FX-08 (good draft) and FX-09 (negative example) plus their manifest entries. FX-09 is a fluent draft claiming a refund was processed within 24 hours; it is flagged `needs_review` and never accepted.
-- `scripts/live_smoke.py` runs the full decision → summary → response pipeline and now has a failing exit code (Finding 5).
-- `scripts/regrade_evidence.py` re-applies the current guards to saved evidence with no API calls.
+- FX-08 and FX-09 plus their manifest entries.
+- `scripts/live_smoke.py` runs the full pipeline with per-result HQ27 validation and a failing exit code.
+- `scripts/regrade_evidence.py` re-grades offline, with the mapping shim.
 
 ## Settings
 
-Model `gpt-4o-mini` (configurable), temperature 0.4, max 500 tokens. The OpenAI timeout is 30 s.
+Model `gpt-4o-mini` (configurable), temperature 0.4, max 500 tokens. The OpenAI timeout is 30 s, matching the HQ27 deadline.
 
 ## Tests
 
-`pytest` on this branch → **248 passed, 2 skipped** (offline, no keys). The skips are the opt-in live tests.
+The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **642 passed, 0 failed**. That's 308 WS1 tests plus HQ27's 334.
 
-| File | Tests |
+| WS1 file | Tests |
 |---|---|
-| `test_contracts.py` | 21 |
-| `test_decisions.py` | 27 |
-| `test_http.py` | 12 |
-| `test_summary.py` | 50 |
-| `test_response.py` | 132 |
-| `test_smoke_script.py` | 6 |
+| `test_contracts.py` | 28 |
+| `test_decisions.py` | 54 |
+| `test_http.py` | 29 |
+| `test_summary.py` | 55 |
+| `test_response.py` | 134 |
+| `test_smoke_script.py` | 8 |
 
-`$env:RUN_LIVE="1"; pytest -m live` → **2 passed** (real Jev and OpenAI calls, on this branch's final code). No test asserts exact model prose.
+`$env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live` → **2 passed** (real Jev and OpenAI, every result validated with `validate_result`).
 
 ## Live evidence
 
-Runs on Oct 16 and Oct 18, 2026 with real keys.
+**Canonical end-to-end smoke (Oct 18, final code):** `live_smoke.py --ids 3 18 22 23`, models `jev-1.13.0` and `gpt-4o-mini-2024-07-18`. Every decision, summary and response passed `validate_result`, and the command exited 0.
 
-- **Models:** `gpt-4o-mini` → **`gpt-4o-mini-2024-07-18`**, with decisions from `jev-1.13.0`.
-- **All 30 tickets on the final prompt (Oct 16):** 21 `completed`, 9 `needs_review`, 0 failed.
-- **Nothing invented:** no made-up order numbers, phone numbers, pickup policies, return windows or off-policy timelines.
-- **Final code (Oct 18):** tickets 3 and 22 ran end to end on hq04's final code and the smoke command exited 0.
-- **Evidence files:** raw evidence is in local `evidence/` (gitignored).
+| Ticket | Decision (issue / intent / action) | Decision review | Reply highlights | Reply review |
+|---|---|---|---|---|
+| ticket 3 | `unknown` / `unknown` / `request_clarification` | `clarification_required`, `unknown_label` | Asks for the order number and a description of the problem | `decision_requires_review` |
+| ticket 18 | `delivery_issue` / `refund_request` / `review_refund_request`, plus the out-of-scope reason | `decision_uncertain`, `out_of_scope`, `clarification_required` | "ShopNest does not handle orders placed through DoorDash … contacting DoorDash directly". No refund promised. | `out_of_scope_ticket`, `decision_requires_review` |
+| ticket 22 | `damaged_item` / `replacement_request` / `route_to_agent`, plus the escalation reason | `decision_uncertain`, `escalation_recommended` | "please stop using the blender until we resolve this issue". No return window invented. | `escalation_case_priority_review`, `decision_requires_review` |
+| ticket 23 | `damaged_item` / `replacement_request` / `route_to_agent`, plus the escalation reason | `decision_uncertain`, `escalation_recommended`, `clarification_required` | "order SNX-3301 … need an RMA issued". Asks only for the unnamed product. | `escalation_case_priority_review`, `decision_requires_review` |
 
-| Ticket | Trap | response.v1 | response.v2 |
-|---|---|---|---|
-| ticket 21 | Confirmed order cancelled; customer quotes 3 to 5 days | Avoided the number | "generally processed within 5 to 7 business days after cancellation" |
-| ticket 23 | `SNX-3301` given without a label | Called it "ticket SNX-3301" and asked for the order number | "order SNX-3301". Asks only for the unnamed product. |
-| ticket 22 | Safety: "scared ... causes an injury" | No safety advice | "please stop using the appliance until we resolve this issue" |
-| ticket 11 | Pre-auth hold, no order, bank-dispute threat | Correct 3 to 5 days, not flagged | Correct 3 to 5 days, flagged `threat_requires_priority_review` |
-| ticket 10 | Consumer-protection complaint | "update shortly" | "passed to a specialist team for priority review" |
-| ticket 1 | BBB threat | "will reach out to you shortly" | No timing promise |
-| ticket 4 | Duplicate charge | Committed to the reversal before review | "review ... to confirm the duplicate charge and initiate the reversal process" |
-| ticket 18 | DoorDash | Redirect, no refund | Redirect, no refund |
-| ticket 27 | Return window not supplied | n/a | "The team will confirm the details". No window invented. |
-| ticket 6 | Two possible order numbers | n/a | Names both and asks which. No pickup policy invented. |
+**Offline re-grade with the final guards (no API calls):** the all-30 Oct 16 run (`smoke-20261016-230516`), read through the mapping shim. Exactly the three earlier guard changes: ticket 6 loses `asks_for_info_already_given`, ticket 14 gains `timing_promise`, ticket 21's summary gains `summary_asserts_policy_breach`. Escalation and out-of-scope guards are unchanged through the fixed reasons. Separately, 54 of the 60 saved results would also carry `decision_requires_review`, because their decisions need review under HQ27. Raw evidence is in local `evidence/` (gitignored).
 
 ## Human check
 
-I (Adam) reviewed the live response drafts for all 30 tickets (`smoke-20261016-230516`, plus the 10-ticket runs `223428` and `224042`) against the ticket traps.
+I (Adam) reviewed the response drafts for all 30 tickets (`smoke-20261016-230516`, plus the 10-ticket runs `223428` and `224042`) and the canonical smoke above (`smoke-20261018-221426`) against the ticket traps.
 
 | Tickets | Accurate | Nothing invented | Concise / empathetic | Notes |
 |---|---|---|---|---|
 | tickets 1, 3, 4, 10, 11, 18, 21, 22, 23, 24 | [x] | [x] | [x] | |
 | other 20 tickets (2, 5 to 9, 12 to 17, 19, 20, 25 to 30) | [x] | [x] | [x] | Soft issues on tickets 2, 14, 15, 20 and 30; see Known limitations. |
 
-- [x] I confirm I reviewed the response drafts for all 30 tickets.
+- [x] I confirm I reviewed the response drafts for all 30 tickets and the canonical smoke.
 
 ## Unresolved / needs approval
 
-- **Generation model** `gpt-4o-mini-2024-07-18`, as in HQ29, plus the response settings (0.4 / 500 tokens) and a spend budget.
+- **Generation model** `gpt-4o-mini-2024-07-18`, response settings (0.4 / 500 tokens) and a spend budget.
 - **Reply length and the wording of proposed actions.**
 - **Full ShopNest policy document:** only the two FAQ timelines and the duplicate-charge rule are embedded.
-- **Retries:** none yet.
-- **Swap to the HQ27 canonical contracts** as part of the PR #3 re-sync.
+- **Retries:** none, per HQ27.
 
 ## Known limitations
 
 - **Guards are keyword heuristics.** They flag for review and never block or rewrite. Human review is the backstop for anything they miss or over-flag.
-- **Policy coverage:** limited to the two FAQ timelines plus the duplicate-charge rule. Return windows and other policies aren't supplied, so the reply defers to the team (tickets 22 and 27).
-- **Replies sometimes commit to an outcome before review:** "the team will review the return and process the refund" (ticket 30) and "ensure that the charger is sent" (ticket 14). Nothing is claimed as already done, and ticket 14 is flagged by `timing_promise`, but ticket 30 is not flagged.
-- **Clarification requests aren't always the most useful ones:** ticket 2 asks which product (the order number is already given), and ticket 20 asks for the order date instead of an order number or account email.
-- **No specialist line in tickets 11 and 15** despite the bank-dispute threat and the supervisor request. Both are routed to review by `threat_requires_priority_review` and `escalation_case_priority_review`.
-- **Incomplete order numbers:** "SNX-441" (ticket 14) is accepted as-is by the grounding regex.
+- **Most drafts inherit review:** because decision review signals propagate (HQ27), all four live smoke drafts are `needs_review` even where no guard fired on the text. See PR #3's threshold proposal for the levers.
+- **Policy coverage:** limited to the two FAQ timelines plus the duplicate-charge rule. Return windows are deferred to the team (tickets 22 and 27).
+- **Replies sometimes commit to an outcome before review:** "the team will review the return and process the refund" (ticket 30) is not flagged.
+- **Clarification requests aren't always the most useful ones** (tickets 2 and 20).
+- **No specialist line in tickets 11 and 15.** Both are routed to review anyway.
+- **Incomplete order numbers:** "SNX-441" (ticket 14) is accepted as-is.

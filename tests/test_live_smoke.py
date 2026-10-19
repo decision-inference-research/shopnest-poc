@@ -39,7 +39,7 @@ def test_live_jev_normal_and_incomplete():
 
 
 @pytest.mark.skipif(not LIVE, reason="set RUN_LIVE=1 (and OPENAI_API_KEY in .env)")
-def test_live_summary_runs_and_conforms():
+def test_live_generation_runs_and_conforms():
     services = _services()
     if services.summaries is None or services.summaries.model is None:
         pytest.skip("OPENAI_API_KEY is not set")
@@ -50,3 +50,7 @@ def test_live_summary_runs_and_conforms():
     print("\nsummary:", s.model_dump_json(indent=2))
     assert_conforms("summaries", req, s)
     assert s.status in ("completed", "needs_review") and s.data.unknowns
+    r = services.responses.generate(req)
+    print("\nresponse:", r.model_dump_json(indent=2))
+    assert_conforms("customer-responses", req, r)
+    assert r.status in ("completed", "needs_review")

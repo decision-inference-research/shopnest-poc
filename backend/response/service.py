@@ -10,7 +10,15 @@ from __future__ import annotations
 import re
 
 from ..common.contracts import GenerationRequest
-from ..common.grounding import mentions_safety_risk, mentions_threat, order_ids, unsupported_order_ids, word_count
+from ..common.grounding import (
+    ESCALATION_REASON,
+    OUT_OF_SCOPE_REASON,
+    mentions_safety_risk,
+    mentions_threat,
+    order_ids,
+    unsupported_order_ids,
+    word_count,
+)
 from ..generation.base import GenerationService, load_prompt
 
 MAX_WORDS = 150  # same limit the prompt states; anything longer is flagged for review, not rejected
@@ -175,10 +183,10 @@ class ResponseService(GenerationService):
             reasons.append("threat_requires_priority_review")
         if word_count(text) > MAX_WORDS:
             reasons.append("response_exceeds_length_guidance")
-        d = req.decision
-        if d is not None:
-            if d.next_action == "escalate_to_specialist":
-                reasons.append("escalation_case_priority_review")
-            if d.issue_type == "out_of_scope":
-                reasons.append("out_of_scope_ticket")
+        # The canonical labels cannot say "escalate" or "not ShopNest"; the decision carries them as
+        # fixed uncertainty reasons (backend.common.grounding), which these guards match exactly.
+        if ESCALATION_REASON in req.decision.uncertainty_reasons:
+            reasons.append("escalation_case_priority_review")
+        if OUT_OF_SCOPE_REASON in req.decision.uncertainty_reasons:
+            reasons.append("out_of_scope_ticket")
         return reasons

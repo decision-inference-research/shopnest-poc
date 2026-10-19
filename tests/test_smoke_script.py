@@ -37,6 +37,29 @@ def test_failed_still_fails_when_refused_allowed():
     assert code == 1
 
 
+def test_contract_violation_fails_the_run():
+    rows = [{**_row(), "contract": ["summaries: Decision review signal was lost."]}]
+    code, bad = live_smoke.exit_code(rows)
+    assert code == 1 and bad == ["ticket 3 contract violation (summaries: Decision review signal was lost.)"]
+
+
+def test_importing_the_script_loads_no_env_or_provider():
+    """HQ27 import policy: loading the script (as this test module does) must not import config, Jev or dotenv."""
+    import subprocess
+    import sys
+
+    script = Path(__file__).resolve().parent.parent / "scripts" / "live_smoke.py"
+    code = (
+        "import importlib.util, sys; "
+        f"spec = importlib.util.spec_from_file_location('live_smoke', r'{script}'); "
+        "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); "
+        "bad = [n for n in ('backend.config', 'backend.decisions.jev', 'dotenv') if n in sys.modules]; "
+        "print(bad); sys.exit(1 if bad else 0)"
+    )
+    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
 def test_decisions_only_rows_are_checked():
     rows = [{"ticket_id": "3", "decision": {"status": "failed", "error": {"code": "provider_auth"}}}]
     assert live_smoke.exit_code(rows)[0] == 1

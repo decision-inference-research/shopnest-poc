@@ -1,12 +1,16 @@
-"""HQ04: response drafts stay drafts. Unsupported actions and off-policy timelines get flagged."""
+"""HQ30: response drafts stay drafts. Unsupported actions and off-policy timelines get flagged.
+
+Every response result is run through HQ27's validate_result("customer-responses", request, result).
+"""
 
 import json
 
 import pytest
 
+from backend.common.grounding import ESCALATION_REASON, OUT_OF_SCOPE_REASON
 from backend.generation.base import GenerationSettings
 from backend.response.service import ResponseService, completed_action_claims, off_policy_timelines, timing_promises
-from tests.conftest import decision, gen_request, json_response, load_fixture, openai_body, openai_model, raise_timeout
+from tests.conftest import assert_conforms, decision, gen_request, json_response, load_fixture, openai_body, openai_model, raise_timeout
 
 SETTINGS = GenerationSettings(temperature=0.4, max_tokens=500)
 
@@ -16,8 +20,20 @@ GOOD = (
 )
 
 
-def service(handler, seen=None) -> ResponseService:
-    return ResponseService(openai_model(handler, seen), SETTINGS)
+class _Checked:
+    """A ResponseService whose every result must pass validate_result."""
+
+    def __init__(self, svc: ResponseService):
+        self.svc = svc
+
+    def generate(self, req):
+        result = self.svc.generate(req)
+        assert_conforms("customer-responses", req, result)
+        return result
+
+
+def service(handler, seen=None) -> _Checked:
+    return _Checked(ResponseService(openai_model(handler, seen), SETTINGS))
 
 
 def reply(text=GOOD, unknowns=None):
@@ -86,16 +102,19 @@ def test_off_policy_timeline_flagged_in_result():
 
 
 def test_incomplete_ticket_asks_for_missing_info():
-    d = decision(issue_type="unclear", customer_intent="unclear", next_action="request_clarification", needs_clarification=True, missing_information=["order number"])
+    d = decision(issue_type="unknown", customer_intent="unknown", next_action="request_clarification", needs_clarification=True, missing_information=["order number"])
     text = "I'm sorry something isn't working. Could you share your order number and a short description of the problem so we can help?"
     result = service(reply(text, ["order number", "problem description"])).generate(gen_request("not working. please help.", decision=d))
-    assert result.status == "completed" and result.data.unknowns == ["order number", "problem description"]
+    # No guard fires on the draft itself; the decision's clarification signal keeps it in review (HQ27).
+    assert result.status == "needs_review" and result.review.reasons == ["decision_requires_review"]
+    assert result.data.unknowns == ["order number", "problem description"]
 
 
 def test_escalation_and_out_of_scope_need_review():
-    esc = service(reply()).generate(gen_request(decision=decision(next_action="escalate_to_specialist")))
+    """The canonical labels can't express these; the guards read the decision's fixed reasons."""
+    esc = service(reply()).generate(gen_request(decision=decision(next_action="route_to_agent", uncertainty_reasons=[ESCALATION_REASON])))
     oos = service(reply("ShopNest can't help with DoorDash orders; please contact DoorDash.")).generate(
-        gen_request("Your DoorDash driver was late", decision=decision(issue_type="out_of_scope", next_action="redirect_out_of_scope"))
+        gen_request("Your DoorDash driver was late", decision=decision(issue_type="other", next_action="route_to_agent", uncertainty_reasons=[OUT_OF_SCOPE_REASON]))
     )
     assert "escalation_case_priority_review" in esc.review.reasons
     assert "out_of_scope_ticket" in oos.review.reasons
@@ -114,10 +133,21 @@ def test_metadata_and_independence():
 
 
 def test_failure_paths():
-    assert service(raise_timeout).generate(gen_request()).error.code == "provider_timeout"
-    assert service(json_response(openai_body({"unknowns": []}))).generate(gen_request()).error.code == "provider_malformed_output"
+    assert service(raise_timeout).generate(gen_request()).error.code == "PROVIDER_TIMEOUT"
+    assert service(json_response(openai_body({"unknowns": []}))).generate(gen_request()).error.code == "INVALID_PROVIDER_OUTPUT"
     refused = service(json_response(openai_body(None, refusal="no"))).generate(gen_request())
-    assert refused.status == "refused"
+    assert refused.status == "refused" and refused.error.code == "PROVIDER_REFUSED"
+
+
+def test_old_label_routing_no_longer_needed():
+    """route_to_agent alone (no fixed reason) is not an escalation; out-of-scope needs the fixed reason too."""
+    result = service(reply()).generate(gen_request(decision=decision(next_action="route_to_agent", issue_type="other")))
+    assert "escalation_case_priority_review" not in result.review.reasons and "out_of_scope_ticket" not in result.review.reasons
+
+
+def test_decision_review_signal_is_kept_downstream():
+    result = service(reply()).generate(gen_request(decision=decision(missing_information=["order number"])))
+    assert result.status == "needs_review" and "decision_requires_review" in result.review.reasons
 
 
 # ------------------------------------------------------------ v2 guards
