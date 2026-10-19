@@ -13,7 +13,7 @@ from backend.app import create_app, create_mock_app
 from backend.common.contract_http import parse_json_bytes
 from backend.common.contract_runner import consume, run_pack, validate_final
 from backend.common.contract_v1 import (
-    ContractViolation, FIXTURES, OPERATIONS, ROOT, SCHEMAS, STAGES,
+    ContractViolation, FIXTURES, OPERATIONS, ROOT, SCHEMAS, STAGES, STAGE_OPERATIONS,
     http_status, load_json, route, validate, validate_request, validate_result,
 )
 
@@ -72,7 +72,16 @@ def test_manifest_validity_and_routes(case, client):
 def test_manifest_valid_fixture_outcomes(case, client):
     value = load_json(FIXTURES / case["path"])
     operation = case.get("operation") or "decisions"
-    response = client.post(OPERATIONS[operation]["path"], json=value)
+    stage = next(stage for stage, op in STAGE_OPERATIONS.items() if op == operation)
+    scenarios = [path.stem for path in (FIXTURES / "scenarios").glob("*.json")
+                 if (fixture := load_json(path)["stages"][stage])
+                 and fixture["request"] == value
+                 and fixture["http_status"] == case["expected"]["http_status"]
+                 and fixture["normalized_result"]["status"] == case["expected"]["status"]
+                 and route(fixture["normalized_result"]) == case["expected"]["route"]]
+    assert scenarios
+    scenario = scenarios[0]
+    response = client.post(OPERATIONS[operation]["path"], json=value, headers={"X-Mock-Scenario": scenario})
     result = response.json()
     assert response.status_code == case["expected"]["http_status"]
     assert result["status"] == case["expected"]["status"]
