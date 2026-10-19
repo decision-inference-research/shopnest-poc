@@ -55,6 +55,11 @@ stage was skipped or failed), `stage_statuses` (`completed | needs_review | fail
 and `mode` (`mock | live`). Every review reason survives aggregation, prefixed with its stage,
 for example `response_evaluation:critical_flag:fabricated_completed_action`.
 
+This is the final-workflow envelope from approved section 4 ("Outer envelope remains `result.v1`"),
+not a single-operation reply: WS1's `contracts.Result` cannot parse it (see Decisions awaiting
+approval). Each stage output inside `data` is a normal `decision.v1`, `generation.v1` or
+`evaluation.v1` artifact.
+
 | Route (`X-ShopNest-Route`) | Final status | HTTP | When |
 |---|---|---|---|
 | `draft_ready_for_agent` | completed | 200 | All five stages usable, both judges pass, no review reason. Still a draft for a human. |
@@ -99,7 +104,8 @@ The body may be the course intake fields (`support_ticket_id`, `support_ticket_d
 `request.v1`. Optional control fields: `request_id` (otherwise `req-<execution id>`),
 `mode` (`mock` or `live`), and three mock-mode test hooks that live mode ignores:
 
-* `mock_scenario` (or the `X-Mock-Scenario` header) picks a mock behaviour.
+* `mock_scenario` (or the `X-Mock-Scenario` header) picks a mock behaviour. An unknown name is a
+  caller error: HTTP 400 `rejected_invalid_input`, and no stage is called.
 * `mock_base_url_overrides` sends a stage to another URL, but only to an exact URL listed in
   **Pipeline Config** `mock_base_url_override_allowlist`. Anything else is rejected with HTTP 400
   before any stage is called, so a caller cannot make n8n reach a host of its choosing.
@@ -119,7 +125,9 @@ python3 tests/workflows/run_scenarios.py --out tests/workflows/runs/mock-scenari
 
 The pytest files check the exports offline: sanitized, mock by default, the override allowlist, one
 HTTP call with an error output per stage, a lane for every route, all five mock operations present,
-decision labels equal to WS1's, and the runner's embedded pack equal to `scenarios.json`. With Node.js
+decision labels equal to WS1's, the intake's mock behaviour list equal to the mock's, the runner's
+embedded pack equal to `scenarios.json`, and every recorded webhook body matching the section 4 final
+envelope (which `contracts.Result` rejects, by design). With Node.js
 installed, `test_mock_contract_parity.py` also runs the mock's code and checks it accepts and rejects
 the same requests as WS1's pydantic models.
 
@@ -154,9 +162,14 @@ The n8n runner cannot read repo files, so after editing `tests/workflows/scenari
 
 * Intake: webhook (plus manual demo and Execute Workflow triggers). Numeric IDs are rejected, not coerced.
 * Mock hosting: a separate n8n mock-endpoint workflow, so switching to live only changes base URLs.
-* Final envelope: `data` is kept on failed/refused finals (with `error`) so stage statuses stay
-  inspectable. Section 4 says operation-level failures carry null data; the aggregate is treated as
-  its own envelope here.
+* Final envelope: the webhook body keeps the `result.v1` label, as approved section 4 specifies for
+  the final workflow ("Outer envelope remains `result.v1`"), with the section 4 stage map as `data`.
+  `data` is also kept on failed/refused finals (with `error`) so stage statuses stay inspectable;
+  section 4's null-data rule is applied per operation, not to the aggregate. As a result WS1's
+  `contracts.Result`, which models single-operation replies (data is a decision or generation, null
+  on failure, no extra keys), cannot parse the webhook body. `test_webhook_body_is_the_section_4_final_envelope`
+  pins the final shape instead. The alternative is a separately versioned body (for example
+  `aggregate.v1`), which would be a contract change for HQ27.
 * Error codes: n8n-created failures use the section 4 codes (`PROVIDER_TIMEOUT`, `PROVIDER_UNAVAILABLE`,
   `INVALID_PROVIDER_OUTPUT`, `INVALID_INPUT`, `UNSUPPORTED_VERSION`); upstream codes such as WS1's
   `provider_not_configured` pass through unchanged.

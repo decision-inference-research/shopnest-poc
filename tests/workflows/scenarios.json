@@ -1,6 +1,6 @@
 {
-  "pack": "ws2-mock-scenarios.v3",
-  "note": "HQ05 scenario pack. Each case is sent to the WS2 orchestrator (webhook or Execute Workflow) and the final result.v1 is checked against its expect block. Mock behaviours come from the mock endpoint workflow (X-Mock-Scenario); the mocks answer a request that breaks its contract with HTTP 422 invalid_request, as WS1 does. mock_base_url_overrides (allowlisted URLs only) and mock_request_fault are mock-mode test hooks. reasons_include lists reasons that must appear; other reasons may also be present. The n8n Scenario Runner carries a verbatim copy written by sync_runner_pack.py.",
+  "pack": "ws2-mock-scenarios.v4",
+  "note": "HQ05 scenario pack. Each case is sent to the WS2 orchestrator (webhook or Execute Workflow) and the final result.v1 is checked against its expect block. Mock behaviours come from the mock endpoint workflow (X-Mock-Scenario), and an unknown name is rejected at intake; the mocks answer a request that breaks its contract with HTTP 422 invalid_request, as WS1 does. mock_base_url_overrides (allowlisted URLs only) and mock_request_fault are mock-mode test hooks. reasons_include lists reasons that must appear; other reasons may also be present. The n8n Scenario Runner carries a verbatim copy written by sync_runner_pack.py.",
   "base_ticket": {
     "schema_version": "request.v1",
     "request_id": "run-001",
@@ -678,6 +678,30 @@
           "summary_evaluation:judge_low_confidence"
         ],
         "error_code": null
+      }
+    },
+    {
+      "id": "MOCK-27",
+      "title": "Unknown mock_scenario is rejected at intake as caller error (no stage is called)",
+      "input": {
+        "use_base": true,
+        "mock_scenario": "no_such_scenario"
+      },
+      "expect": {
+        "status": "failed",
+        "http_status": 400,
+        "route": "rejected_invalid_input",
+        "stage_statuses": {
+          "decision": "skipped",
+          "agent_summary": "skipped",
+          "customer_response": "skipped",
+          "summary_evaluation": "skipped",
+          "response_evaluation": "skipped"
+        },
+        "reasons_include": [
+          "intake:INVALID_INPUT"
+        ],
+        "error_code": "INVALID_INPUT"
       }
     }
   ]

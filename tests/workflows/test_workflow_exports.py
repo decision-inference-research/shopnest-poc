@@ -1,12 +1,14 @@
 """Offline checks on the exported n8n workflows (no n8n, no network, no keys)."""
 
 import json
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
+from pydantic import ValidationError
 
-from backend.common.contracts import CUSTOMER_INTENTS, ISSUE_TYPES, NEXT_ACTIONS
+from backend.common.contracts import CUSTOMER_INTENTS, ISSUE_TYPES, NEXT_ACTIONS, Decision, Generation, Result
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = ROOT / "workflows"
@@ -14,6 +16,7 @@ ORCHESTRATOR = WORKFLOWS / "shopnest-ws2-orchestrator.json"
 MOCK = WORKFLOWS / "shopnest-ws1-ws3-mock-endpoints.json"
 RUNNER = WORKFLOWS / "shopnest-hq05-scenario-runner.json"
 SCENARIOS = Path(__file__).resolve().parent / "scenarios.json"
+RUN_LOG = Path(__file__).resolve().parent / "runs" / "mock-scenarios-run.json"
 
 OPERATIONS = {
     "decision": "/v1/decisions",
@@ -107,6 +110,38 @@ def test_decision_labels_match_the_ws1_contract():
         assert {k: sorted(v) for k, v in labels.items()} == want
 
 
+def test_intake_accepts_exactly_the_mock_behaviours():
+    # An unknown mock_scenario is rejected at intake, so the two lists must not drift.
+    names = re.findall(r"case '([a-z0-9_]+)':", code(load(MOCK), "Build Mock Result"))
+    assert embedded(code(load(ORCHESTRATOR), "Validate & Normalize Intake"), "MOCK_SCENARIOS") == names
+
+
+def test_webhook_body_is_the_section_4_final_envelope():
+    # Approved section 4 keeps the result.v1 outer envelope for the final workflow with the stage map as
+    # data, and this workflow keeps data on failed/refused finals too. WS1's contracts.Result models one
+    # operation, so it cannot parse this body; each stage output inside it is a normal artifact.
+    runs = load(RUN_LOG)["scenarios"]
+    assert len(runs) == len(load(SCENARIOS)["scenarios"])
+    for run in runs:
+        body = run["result"]
+        assert set(body) == {"schema_version", "request_id", "support_ticket_id", "status", "data", "error", "review"}
+        assert body["schema_version"] == "result.v1"
+        data = body["data"]
+        assert set(data) == set(OPERATIONS) | {"stage_statuses", "mode"}, run["scenario"]
+        assert set(data["stage_statuses"]) == set(OPERATIONS)
+        assert set(data["stage_statuses"].values()) <= {"completed", "needs_review", "failed", "refused", "skipped"}
+        assert data["mode"] in ("mock", "live")
+        assert (body["error"] is None) == (body["status"] in ("completed", "needs_review"))
+        assert body["review"]["required"] == (body["status"] != "completed")
+        if data["decision"]:
+            Decision.model_validate(data["decision"])
+        for kind in ("agent_summary", "customer_response"):
+            if data[kind]:
+                Generation.model_validate(data[kind])
+        with pytest.raises(ValidationError):
+            Result.model_validate(body)
+
+
 def test_runner_embeds_the_scenario_pack_verbatim():
     # The n8n runner cannot read repo files; tests/workflows/sync_runner_pack.py writes its copy.
     assert embedded(code(load(RUNNER), "Load Scenario Pack"), "PACK") == load(SCENARIOS), (
@@ -161,3 +196,7 @@ def test_scenario_pack_covers_every_route_and_the_mandatory_cases():
     assert faults == {"summary_request_missing_ticket_desc", "response_judge_request_null_artifact"}
     normalizer = code(load(ORCHESTRATOR), "Validate & Normalize Intake")
     assert all(f"  {fault}: {{ stage: " in normalizer for fault in faults)
+    # An unknown mock_scenario is caller error: rejected at intake before any stage is called.
+    known = set(embedded(normalizer, "MOCK_SCENARIOS")) | {None}
+    unknown = [s for s in pack["scenarios"] if s["input"].get("mock_scenario") not in known]
+    assert unknown and all(s["expect"]["route"] == "rejected_invalid_input" for s in unknown)

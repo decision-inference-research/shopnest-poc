@@ -17,7 +17,14 @@ Based on `ws1-hq02-hq03-hq04` (the combined WS1 branch), so this diff is only th
 | P2: runner embedded a second copy of the pack | The runner now embeds `tests/workflows/scenarios.json` verbatim. `tests/workflows/sync_runner_pack.py` writes the copy (`--check` reports drift) and `test_runner_embeds_the_scenario_pack_verbatim` asserts exact equality. Both runners pass every other input key through the same way. |
 | Coverage: no runtime case for `review_decision_flagged` or `review_other` | MOCK-25 (borderline decision) and MOCK-26 (judge passes the rubric but asks for review) add them; the pack now covers all 11 routes and the test requires that. |
 
-Versions bumped so run logs show the change: pack `ws2-mock-scenarios.v3`, mock `hq05-mock-pack.v2`, orchestrator `ws2-orchestrator.v2`.
+Second review (2026-10-19):
+
+| Finding | Fix |
+|---|---|
+| P1-1: the webhook body is labelled `result.v1`, but its `data` is the stage map (also on failed/refused finals), so `contracts.Result` cannot parse it | Kept the shape and recorded the exception, the second option in the review. Approved section 4 specifies this body: the final workflow `data` is the stage map and the "Outer envelope remains `result.v1`". A separately versioned body (for example `aggregate.v1`) would be a contract change for HQ27. The README decision now states that WS1's `contracts.Result` models single-operation replies and cannot parse the webhook body. `test_webhook_body_is_the_section_4_final_envelope` checks every recorded webhook body against the section 4 final shape, confirms `contracts.Result` rejects it, and confirms each stage output inside it parses as a normal artifact. The Aggregate node's header comment says the same. |
+| P2-1: an unknown `mock_scenario` reached the mock, came back as `{detail}` with HTTP 400 and surfaced as 502 `invalid_upstream_output` | Validate & Normalize Intake now rejects a `mock_scenario` (or `X-Mock-Scenario`) that the mock does not implement: 400 `INVALID_INPUT`, route `rejected_invalid_input`, no stage called (new MOCK-27). `test_intake_accepts_exactly_the_mock_behaviours` keeps the intake list equal to the mock's switch. For direct callers, the mock's fallback now answers with a `result.v1` failure envelope (`unknown_mock_scenario`) that WS1's `Result` model parses. |
+
+Versions bumped so run logs show the change: pack `ws2-mock-scenarios.v4`, mock `hq05-mock-pack.v3`, orchestrator `ws2-orchestrator.v3`.
 
 ## Workflows (`workflows/`)
 
@@ -44,20 +51,20 @@ Runbook: `workflows/README.md`. Step-by-step testing guide for someone new to n8
 
 | Command | Result |
 |---|---|
-| n8n: **Mock Scenario Runner → Execute** (local n8n 2.43.7) | **26 / 26 passed** (pack `ws2-mock-scenarios.v3`, execution 555) |
-| `python3 tests/workflows/run_scenarios.py --out tests/workflows/runs/mock-scenarios-run.json` (same pack through the published webhook) | **26 / 26 passed**, all 11 routes |
-| `.venv/bin/python -m pytest` | **188 passed, 2 skipped** (175 WS1 + 13 workflow checks; skips are WS1's opt-in live tests) |
+| n8n: **Mock Scenario Runner → Execute** (local n8n 2.43.7) | **27 / 27 passed** (pack `ws2-mock-scenarios.v4`, execution 774) |
+| `python3 tests/workflows/run_scenarios.py --out tests/workflows/runs/mock-scenarios-run.json` (same pack through the published webhook) | **27 / 27 passed**, all 11 routes |
+| `.venv/bin/python -m pytest` | **191 passed, 2 skipped** (175 WS1 + 16 workflow checks; skips are WS1's opt-in live tests) |
 | `python3 tests/workflows/sync_runner_pack.py --check` | runner export embeds the current pack |
 | Deploy check: `n8n import:workflow` of the three exports over the existing workflows, publish, export again | only the reviewed nodes changed; deployed code identical to the exports |
 
-Scenario coverage (`tests/workflows/scenarios.json`): (a) complete passing path with both judges passing (FX-01/02/07/08/10); (b) incomplete-information clarification (FX-04/05); (c) failed summary grade; (d) failed response grade with fabricated-action draft and critical flags (FX-09/11); (e) decision refusal (FX-12), failed-envelope timeout (FX-06) and transport timeout; (f) judge transport timeout and judge 504 with no body; (g) malformed JSON bytes, schema-invalid decision (FX-13), decision request_id mismatch and judge artifact mismatch; plus connection refused, response 503 envelope, conflicting judge verdict, whitespace-only/missing description (FX-03), numeric ID, unsupported version, course intake fields only, override URL off the allowlist, two malformed outbound requests, a flagged decision and a judge review reason outside the other lanes.
+Scenario coverage (`tests/workflows/scenarios.json`): (a) complete passing path with both judges passing (FX-01/02/07/08/10); (b) incomplete-information clarification (FX-04/05); (c) failed summary grade; (d) failed response grade with fabricated-action draft and critical flags (FX-09/11); (e) decision refusal (FX-12), failed-envelope timeout (FX-06) and transport timeout; (f) judge transport timeout and judge 504 with no body; (g) malformed JSON bytes, schema-invalid decision (FX-13), decision request_id mismatch and judge artifact mismatch; plus connection refused, response 503 envelope, conflicting judge verdict, whitespace-only/missing description (FX-03), numeric ID, unsupported version, course intake fields only, override URL off the allowlist, unknown mock behaviour name, two malformed outbound requests, a flagged decision and a judge review reason outside the other lanes.
 
 Evidence: `tests/workflows/runs/mock-scenarios-run.json` (every request, final result and verdict). Mock runs are not live milestone evidence.
 
 ## Unresolved / needs approval
 
 * Intake node (webhook plus manual demo and Execute Workflow triggers) and the separate mock-endpoint workflow as the mock host.
-* Final envelope keeps `data` (stage map, stage statuses, mode) on failed/refused finals alongside `error`, so skipped stages stay inspectable. Section 4's null-data rule is applied per operation, not to the aggregate.
+* Final envelope: keeps the `result.v1` label section 4 specifies for the final workflow, with the stage map as `data`, also on failed/refused finals so skipped stages stay inspectable. WS1's `contracts.Result` (single-operation replies) cannot parse it; recorded under Decisions awaiting approval in `workflows/README.md`. The alternative, a separately versioned body such as `aggregate.v1`, needs HQ27.
 * n8n-created error codes use section 4 names; upstream codes (for example WS1's lowercase `provider_timeout`) pass through unchanged.
 * Decision labels validated against WS1's provisional sets until HQ27 lands.
 * Judge request shape assumed by the mocks (`request.v1` + decision + `generation.v1` artifact) until WS3 publishes one.

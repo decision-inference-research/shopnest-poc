@@ -31,7 +31,7 @@ Highlighted boxes call an AI service: the stand-ins in mock mode, the WS1 backen
 | --- | --- | --- |
 | ShopNest · Ticket Intelligence Orchestrator (WS2 · HQ05/HQ06) | The real pipeline: checks the ticket, calls the five AI steps, combines the results and decides where the ticket goes next | Yes, in Tests 1, 2, 3 and 5 |
 | ShopNest · Mock WS1/WS3 Endpoints (HQ05) | Stand-in AI services that return prepared answers, so you can test without keys or costs | No. It works in the background and only has to stay published |
-| ShopNest · Mock Scenario Runner (HQ05 tests) | Sends all 26 test cases through the pipeline and marks each one pass or fail | Yes, in Test 4 |
+| ShopNest · Mock Scenario Runner (HQ05 tests) | Sends all 27 test cases through the pipeline and marks each one pass or fail | Yes, in Test 4 |
 
 ### Mock mode and live mode
 
@@ -223,6 +223,8 @@ S=decision_refused; curl -s -D - -o /tmp/shopnest.json -X POST http://localhost:
 | `decision_schema_invalid` | The decision answer is missing required fields | 502 | `invalid_upstream_output` | failed |
 | `decision_id_mismatch` | The decision answer belongs to a different request | 502 | `invalid_upstream_output` | failed |
 
+A name that is not in this table is refused straight away: HTTP 400, route `rejected_invalid_input`, and no step runs.
+
 **Why some failures still return 200:** when the decision works but a later step fails, the agent still gets useful partial output, so the ticket goes to a human with the reason attached. When the decision itself fails, nothing after it can run, so the result is `failed` or `refused` with an error code.
 
 ### What to look at in each result
@@ -233,9 +235,9 @@ S=decision_refused; curl -s -D - -o /tmp/shopnest.json -X POST http://localhost:
 
 A good first try: run `decision_refused`, then `response_judge_critical`, and compare the two `stage_statuses` blocks.
 
-## Test 4: run all 26 test cases at once
+## Test 4: run all 27 test cases at once
 
-The 26 cases cover the 17 situations from Test 3, five kinds of bad input, one plain course-format ticket, one blocked test URL and two deliberately broken requests from the pipeline to a stand-in (the stand-in must refuse them, as the real service would). Each case knows its expected route, status, HTTP code and reasons, and gets marked pass or fail. Both ways below take about 25 seconds and should end with **26 of 26 passed**.
+The 27 cases cover the 17 situations from Test 3, five kinds of bad input, one plain course-format ticket, one blocked test URL, one unknown situation name and two deliberately broken requests from the pipeline to a stand-in (the stand-in must refuse them, as the real service would). Each case knows its expected route, status, HTTP code and reasons, and gets marked pass or fail. Both ways below take about 25 seconds and should end with **27 of 27 passed**.
 
 ### In n8n
 
@@ -244,11 +246,11 @@ The 26 cases cover the 17 situations from Test 3, five kinds of bad input, one p
 3. Wait until all four nodes show a green tick. The middle node runs the Orchestrator once per case, so it is the slow one.
 4. Double-click **Compare With Expected Routes** and choose **Table** on the right side.
 
-**It passed if** the first row, `SUMMARY`, shows `total` 26, `passed` 26 and `failed` 0. Every other row has `pass` set to true and an empty `failures` list. If a row fails, its `failures` column says exactly what differed, for example `route: expected "dependency_timeout", got "invalid_upstream_output"`.
+**It passed if** the first row, `SUMMARY`, shows `total` 27, `passed` 27 and `failed` 0. Every other row has `pass` set to true and an empty `failures` list. If a row fails, its `failures` column says exactly what differed, for example `route: expected "dependency_timeout", got "invalid_upstream_output"`.
 
 ### From Terminal
 
-The same 26 cases, sent through the webhook like a real client would. Run it from the project folder (the last step in Before you start):
+The same 27 cases, sent through the webhook like a real client would. Run it from the project folder (the last step in Before you start):
 
 ```bash
 cd ~/Documents/cus-690-n8n-server/shopnest-poc && python3 tests/workflows/run_scenarios.py
@@ -257,10 +259,10 @@ cd ~/Documents/cus-690-n8n-server/shopnest-poc && python3 tests/workflows/run_sc
 It prints one line per case and ends like this:
 
 ```text
-PASS  MOCK-25  200  review_decision_flagged    Decision flagged for review (borderline Jev check); every other stage passes
 PASS  MOCK-26  200  review_other               Summary judge passes the rubric but still asks for review, for a reason outside the other lanes
+PASS  MOCK-27  400  rejected_invalid_input     Unknown mock_scenario is rejected at intake as caller error (no stage is called)
 
-26/26 scenarios passed (ws2-mock-scenarios.v3)
+27/27 scenarios passed (ws2-mock-scenarios.v4)
 ```
 
 To keep a record for your report, add `--out` with a file name. The file holds every request, result and verdict:
@@ -390,7 +392,7 @@ Optional extras: `"request_id": "my-test-1"`, `"mode": "live"`, `"mock_scenario"
 | --- | --- |
 | Start n8n | `cd ~/Documents/cus-690-n8n-server/n8n-local-dev && ./scripts/start.sh` |
 | Check n8n | `curl -s http://localhost:5678/healthz` |
-| Run all 26 cases | `cd ~/Documents/cus-690-n8n-server/shopnest-poc && python3 tests/workflows/run_scenarios.py` |
+| Run all 27 cases | `cd ~/Documents/cus-690-n8n-server/shopnest-poc && python3 tests/workflows/run_scenarios.py` |
 
 ### Pipeline words
 

@@ -22,7 +22,7 @@ const fs = require('fs');
 const wf = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
 const mock = new Function('$json', wf.nodes.find(n => n.name === 'Build Mock Result').parameters.jsCode);
 const probes = JSON.parse(fs.readFileSync(0, 'utf8'));
-process.stdout.write(JSON.stringify(probes.map(p => mock({ body: p[1], headers: {}, webhookUrl: 'http://n8n/webhook/shopnest-mock' + p[0] }).json)));
+process.stdout.write(JSON.stringify(probes.map(p => mock({ body: p[1], headers: p[2] || {}, webhookUrl: 'http://n8n/webhook/shopnest-mock' + p[0] }).json)));
 """
 pytestmark = pytest.mark.skipif(NODE is None, reason="needs node to run the n8n Code node offline")
 
@@ -115,3 +115,11 @@ def test_mock_judges_require_the_artifact_they_grade():
     ]
     answers = run_mock([(path, body) for path, body, _ in cases])
     assert [a["http_status"] for a in answers] == [want for _, _, want in cases]
+
+
+def test_an_unknown_mock_scenario_gets_a_result_v1_failure():
+    # Direct mock callers get the same kind of body as from WS1, never a bare {"detail": ...}.
+    answer = run_mock([("/v1/decisions", GOOD, {"x-mock-scenario": "no_such_scenario"})])[0]
+    assert answer["http_status"] == 400
+    envelope = Result.model_validate(answer["body_json"])
+    assert (envelope.status, envelope.error.code, envelope.request_id) == ("failed", "unknown_mock_scenario", "r1")
