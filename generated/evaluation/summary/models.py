@@ -38,9 +38,15 @@ class SummaryEvaluationContract:
 
     @staticmethod
     def compute_verdict(scores: Dict[str, int], critical_flags: List[str]) -> str:
+        """
+        HQ07 contract verdict values are limited to:
+        - "pass": no blockers and all dimensions >= 3
+        - "needs_review": any critical flag or any dimension < 3
+        The outer result status is handled separately in the evaluator.
+        """
         if critical_flags:
-            return "failed"
+            return "needs_review"
         for dim, score in scores.items():
             if score < 3:
-                return "failed"
-        return "completed"
+                return "needs_review"
+        return "pass"
