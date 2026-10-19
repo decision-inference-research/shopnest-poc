@@ -5,7 +5,7 @@ import json
 import pytest
 
 from backend.generation.base import GenerationSettings
-from backend.response.service import ResponseService, completed_action_claims, off_policy_timelines
+from backend.response.service import ResponseService, completed_action_claims, off_policy_timelines, timing_promises
 from tests.conftest import decision, gen_request, json_response, load_fixture, openai_body, openai_model, raise_timeout
 
 SETTINGS = GenerationSettings(temperature=0.4, max_tokens=500)
@@ -441,3 +441,50 @@ def test_review_finding_2_refund_is_complete():
 def test_review_finding_3_refunds_take_10_days():
     result = service(reply("Refunds take 10 days.")).generate(gen_request())
     assert "timeline_not_in_supplied_policy" in result.review.reasons
+
+
+# ------------------------------------------------------------ timing words in instructions to the customer
+
+TICKET_22_REPLY = (
+    "I understand that you received a damaged blender with order SNX-6644, including a cracked glass jar and a dented base, "
+    "and that you're concerned about using it due to the loud grinding noise. It's important to prioritize your safety, "
+    "so please stop using the blender right away. \n\nThe team will review your request for a return and replacement, "
+    "and they will confirm whether you are still within the return window."
+)
+
+
+def test_ticket_22_stop_using_right_away_is_not_a_timing_promise():
+    """Live: ticket 22 (Oct 18 run). 'right away' belongs to an instruction to the customer."""
+    result = service(reply(TICKET_22_REPLY)).generate(gen_request(SAFETY_TICKET))
+    assert "timing_promise" not in result.review.reasons
+    assert "safety_advice_missing" not in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Please unplug it immediately and keep it away from water.",
+        "Please stop using the heater immediately.",
+        "For your safety, please turn it off right away.",
+        "We ask that you stop using it immediately.",
+        "The team will review your case; in the meantime please disconnect it right away.",
+    ],
+)
+def test_timing_in_customer_instruction_not_flagged(text):
+    assert not timing_promises(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "We will refund you right away.",
+        "The team will update you shortly.",
+        "You'll receive your refund soon.",
+        "Expect an update shortly.",
+        "Please stop using it; we will ship a replacement immediately.",
+    ],
+)
+def test_timing_attached_to_our_action_still_flagged(text):
+    assert timing_promises(text)
+    result = service(reply(text)).generate(gen_request())
+    assert "timing_promise" in result.review.reasons

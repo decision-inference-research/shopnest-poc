@@ -93,8 +93,31 @@ _TIMING_PROMISE_RE = re.compile(
 )
 
 
+# A timing word is only a promise when it is attached to something we do. In an instruction to the
+# customer ("please stop using the blender right away", live: ticket 22) it is advice, not a promise.
+_OUR_ACTION_RE = re.compile(
+    r"\b(?:we|we['’](?:ll|re)|i|i['’]ll|our|us|the\s+team|team|you['’]ll\s+(?:receive|get|hear)|you\s+will\s+(?:receive|get|hear)"
+    r"|hear\s+back|expect|update|refund|ship|reverse|process|send|deliver|contact|reach\s+out|resolve"
+    r"|will\s+be\s+(?:sorted|resolved|fixed|handled|done|processed|shipped|sent|refunded|reversed|delivered|updated))\b",
+    re.IGNORECASE,
+)
+_CUSTOMER_INSTRUCTION_RE = re.compile(
+    r"\b(?:stop\s+using|unplug|disconnect|turn\s+(?:it\s+)?off|switch\s+(?:it\s+)?off|discontinue|avoid\s+using|hold\s+off"
+    r"|do\s+not\s+use|don['’]t\s+use|keep\s+it\s+away|move\s+away)\b",
+    re.IGNORECASE,
+)
+
+
 def timing_promises(text: str) -> list[str]:
-    return [m.group(0) for m in _TIMING_PROMISE_RE.finditer(text)]
+    found = []
+    for m in _TIMING_PROMISE_RE.finditer(text):
+        clause = re.split(r"[.;!?\n]", text[: m.start()])[-1]
+        ours = [a.end() for a in _OUR_ACTION_RE.finditer(clause)]
+        instructions = [i.end() for i in _CUSTOMER_INSTRUCTION_RE.finditer(clause)]
+        # Flag only when our action is the closest thing the timing word attaches to.
+        if ours and (not instructions or max(ours) > max(instructions)):
+            found.append(m.group(0))
+    return found
 
 
 def asks_for_order_number(text: str) -> bool:

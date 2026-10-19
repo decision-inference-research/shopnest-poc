@@ -25,6 +25,12 @@ Answers to Richard's review of this PR (verdict "Ready with fixes"), using his n
 
 **None of the five review fixes fires on any real output.** During this check, "ensure that the charger is sent" (ticket 14) was briefly flagged as a completion claim. The guard was fixed and a negative test added before commit.
 
+**Timing guard follow-up.** A fresh live run (Oct 18) showed `timing_promise` flagging ticket 22's "please stop using the blender right away", which is an instruction to the customer, not a promise.
+- The guard now flags a timing word only when the clause attaches it to our action (we / I / our / the team / you'll receive / expect / update / refund / ship …).
+- It skips timing that belongs to an instruction (stop using / unplug / turn off / disconnect …).
+- Ticket 22's exact sentence passes, while "we will refund you right away" and "the team will update you shortly" are still flagged.
+- Re-grading every saved run: only that ticket 22 flag disappears. Ticket 14's "we will … ensure that the charger is sent to you as soon as possible" is still flagged.
+
 ## Endpoint
 
 | Endpoint | Returns |
@@ -51,7 +57,7 @@ The request is `request.v1` with an optional `decision`, as for summaries.
 - Review reasons (deterministic, never rewrite text):
   - `possible_unsupported_action_claim`: past and present-tense completions (Finding 2)
   - `timeline_not_in_supplied_policy`: off-policy ranges, "in / within N", and bare durations (Finding 3)
-  - `timing_promise` (shortly, soon, as soon as possible, ASAP, immediately, right away, in no time)
+  - `timing_promise` (shortly, soon, as soon as possible, ASAP, immediately, right away, in no time), only when the timing word attaches to something we do ("we will refund you right away", "the team will update you shortly"), not to an instruction to the customer ("please stop using the blender right away")
   - `response_mentions_order_id_not_in_ticket`
   - `response_exceeds_length_guidance`: over 150 words (Finding 4)
   - `asks_for_info_already_given`: the ticket has one SNX- number and the draft asks for an order number. It is skipped when the ticket gives two different numbers.
@@ -72,7 +78,7 @@ Model `gpt-4o-mini` (configurable), temperature 0.4, max 500 tokens. The OpenAI 
 
 ## Tests
 
-`pytest` on this branch → **237 passed, 2 skipped** (offline, no keys). The skips are the opt-in live tests.
+`pytest` on this branch → **248 passed, 2 skipped** (offline, no keys). The skips are the opt-in live tests.
 
 | File | Tests |
 |---|---|
@@ -80,7 +86,7 @@ Model `gpt-4o-mini` (configurable), temperature 0.4, max 500 tokens. The OpenAI 
 | `test_decisions.py` | 27 |
 | `test_http.py` | 12 |
 | `test_summary.py` | 50 |
-| `test_response.py` | 121 |
+| `test_response.py` | 132 |
 | `test_smoke_script.py` | 6 |
 
 `$env:RUN_LIVE="1"; pytest -m live` → **2 passed** (real Jev and OpenAI calls, on this branch's final code). No test asserts exact model prose.
@@ -130,7 +136,6 @@ I (Adam) reviewed the live response drafts for all 30 tickets (`smoke-20261016-2
 ## Known limitations
 
 - **Guards are keyword heuristics.** They flag for review and never block or rewrite. Human review is the backstop for anything they miss or over-flag.
-- **Timing guard over-flags instructions to the customer:** "please stop using the blender right away" (ticket 22, Oct 18 run) is an instruction to the customer, not a promise about when we'll act, but `timing_promise` still flags it. It's a false positive that only adds a review.
 - **Policy coverage:** limited to the two FAQ timelines plus the duplicate-charge rule. Return windows and other policies aren't supplied, so the reply defers to the team (tickets 22 and 27).
 - **Replies sometimes commit to an outcome before review:** "the team will review the return and process the refund" (ticket 30) and "ensure that the charger is sent" (ticket 14). Nothing is claimed as already done, and ticket 14 is flagged by `timing_promise`, but ticket 30 is not flagged.
 - **Clarification requests aren't always the most useful ones:** ticket 2 asks which product (the order number is already given), and ticket 20 asks for the order date instead of an order number or account email.
