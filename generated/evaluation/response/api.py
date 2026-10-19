@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Request, HTTPException
+from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from .evaluator import ResponseEvaluator
+from .models import HTTP_ERROR_STATUSES, ResponseEvaluationContract
 
 router = APIRouter()
 
@@ -13,24 +14,44 @@ async def post_evaluation_response(request: Request):
     try:
         payload = await request.json()
     except Exception:
-        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+        result = ResponseEvaluator()._fail(
+            "unknown-id",
+            "Invalid JSON payload",
+            code="INVALID_INPUT",
+        )
+        return JSONResponse(status_code=400, content=result)
 
     evaluator = ResponseEvaluator(getattr(request.app.state, "llm_client", None))
     result = evaluator.evaluate_response_api(payload)
 
     # Ensure contract envelope
     if not isinstance(result, dict) or result.get("schema_version") != "result.v1":
+        request_id = payload.get("request_id") if isinstance(payload, dict) else None
+        ticket = payload.get("ticket") if isinstance(payload, dict) else None
+        support_ticket_id = ticket.get("support_ticket_id") if isinstance(ticket, dict) else None
         fallback = {
             "schema_version": "result.v1",
-            "request_id": payload.get("request_id", "unknown-id"),
-            "support_ticket_id": payload.get("ticket", {}).get("support_ticket_id", "UNKNOWN"),
+            "request_id": request_id if isinstance(request_id, str) and request_id.strip() else "unknown-id",
+            "support_ticket_id": support_ticket_id if isinstance(support_ticket_id, str) and support_ticket_id.strip() else "UNKNOWN",
             "status": "failed",
             "data": None,
-            "error": {"code": "invalid_result", "message": "Evaluator produced invalid envelope", "retryable": False},
+            "error": {"code": "INTERNAL_ERROR", "message": "Component could not complete this request.", "retryable": False},
             "review": {"required": True, "reasons": ["SYSTEM_ERROR"]}
         }
+        ResponseEvaluationContract.validate_result(fallback)
         return JSONResponse(status_code=500, content=fallback)
 
-    # Map refused -> 403, otherwise return 200 (body contains result.v1 fields like status/verdict)
-    http_status = 403 if result.get("status") == "refused" else 200
+    try:
+        ResponseEvaluationContract.validate_result(result)
+    except ValueError:
+        fallback = ResponseEvaluator()._fail(
+            result.get("request_id", "unknown-id"),
+            "Evaluator produced invalid result",
+            result.get("support_ticket_id"),
+            code="INTERNAL_ERROR",
+        )
+        return JSONResponse(status_code=500, content=fallback)
+
+    error = result.get("error")
+    http_status = HTTP_ERROR_STATUSES.get(error.get("code"), 500) if isinstance(error, dict) else 200
     return JSONResponse(status_code=http_status, content=result)

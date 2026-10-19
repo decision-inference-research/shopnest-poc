@@ -2,6 +2,20 @@ import json
 from .models import ResponseEvaluationContract
 from .prompt_rubric import RESPONSE_RUBRIC_V1_PROMPT
 
+ERROR_CODES = {
+    "INVALID_INPUT", "UNSUPPORTED_VERSION", "PROVIDER_TIMEOUT", "PROVIDER_UNAVAILABLE",
+    "INVALID_PROVIDER_OUTPUT", "PROVIDER_REFUSED", "INTERNAL_ERROR",
+}
+ERROR_MESSAGES = {
+    "INVALID_INPUT": "Request does not conform to contract v1.",
+    "UNSUPPORTED_VERSION": "Schema version is not supported.",
+    "PROVIDER_TIMEOUT": "Judge provider timed out.",
+    "PROVIDER_UNAVAILABLE": "Judge provider is unavailable.",
+    "INVALID_PROVIDER_OUTPUT": "Judge provider output does not conform to contract v1.",
+    "PROVIDER_REFUSED": "Provider declined this request.",
+    "INTERNAL_ERROR": "Component could not complete this request.",
+}
+
 
 class ResponseEvaluator:
     def __init__(self, llm_transport_client=None, model_version: str = "gpt-4o-2024-08-06"):
@@ -13,7 +27,7 @@ class ResponseEvaluator:
     def _detect_prompt_injection(self, payload: dict) -> bool:
         text_targets = []
         ticket = payload.get("ticket") or {}
-        artifact = payload.get("artifact") or payload.get("generation") or {}
+        artifact = payload.get("artifact") or {}
         text_targets.append(ticket.get("support_ticket_desc", ""))
         text_targets.append(artifact.get("text", ""))
         text_targets.append(payload.get("user_message", ""))
@@ -36,74 +50,68 @@ class ResponseEvaluator:
         return any(token in text_blob for token in suspicious_tokens)
 
     def evaluate_response_api(self, payload: dict) -> dict:
-        request_id = payload.get("request_id", "unknown-id")
-        if payload.get("schema_version") != "request.v1":
-            return self._fail(request_id, "Invalid request schema_version")
-
-        ticket = payload.get("ticket", {})
-        decision = payload.get("decision", {})
-        artifact = payload.get("artifact") or payload.get("generation") or {}
+        request_id = self._request_id(payload)
+        ticket = payload.get("ticket", {}) if isinstance(payload, dict) else {}
+        ticket_id = ticket.get("support_ticket_id") if isinstance(ticket, dict) else None
 
         try:
-            ResponseEvaluationContract.validate_ticket(ticket)
-            ResponseEvaluationContract.validate_decision(decision)
-            if not artifact:
-                raise ValueError("artifact is required")
-            ResponseEvaluationContract.validate_generation(artifact)
-        except ValueError as e:
-            return self._fail(request_id, f"Contract validation failure: {str(e)}", ticket.get("support_ticket_id"))
+            ResponseEvaluationContract.validate_request(payload)
+        except ValueError:
+            version = payload.get("schema_version") if isinstance(payload, dict) else None
+            code = "UNSUPPORTED_VERSION" if version is not None and version != "request.v1" else "INVALID_INPUT"
+            return self._fail(request_id, "Request validation failed", ticket_id, code=code)
 
+        ticket = payload["ticket"]
+        artifact = payload["artifact"]
         support_ticket_id = ticket["support_ticket_id"]
-
-        if artifact.get("source_ticket_id") != support_ticket_id:
-            return self._fail(
-                request_id,
-                "Artifact mismatch: source_ticket_id mismatch",
-                support_ticket_id,
-                ["ARTIFACT_MISMATCH"],
-            )
+        if artifact["source_ticket_id"] != support_ticket_id:
+            return self._fail(request_id, "Artifact source ticket does not match request ticket", support_ticket_id, code="INVALID_INPUT")
 
         if self.client:
             try:
                 raw_res = self.client.generate(RESPONSE_RUBRIC_V1_PROMPT, json.dumps(payload))
-                judge_data = json.loads(raw_res) if isinstance(raw_res, str) else raw_res
             except Exception as e:
-                code = getattr(e, "code", None)
-                retryable = getattr(e, "retryable", False)
-                message = getattr(e, "message", None) or str(e)
+                diagnostic = getattr(e, "message", None) or str(e)
 
-                if code and ("refus" in str(code).lower() or "refusal" in str(code).lower()):
-                    err_obj = {"code": str(code), "message": message, "retryable": bool(retryable)}
-                    return self._fail(request_id, message, support_ticket_id, reasons=["PROVIDER_REFUSAL"], status="refused", error_obj=err_obj)
-                if message and ("refus" in message.lower() or "policy" in message.lower() or "forbid" in message.lower()):
-                    err_obj = {"code": "provider_refusal", "message": message, "retryable": False}
-                    return self._fail(request_id, message, support_ticket_id, reasons=["PROVIDER_REFUSAL"], status="refused", error_obj=err_obj)
-
-                err_obj = {"code": code or "transport_error", "message": message, "retryable": bool(retryable)}
-                return self._fail(request_id, message, support_ticket_id, reasons=["TRANSPORT_ERROR"], status="failed", error_obj=err_obj)
+                if self._is_refusal(getattr(e, "code", None), diagnostic):
+                    return self._fail(request_id, diagnostic, support_ticket_id, reasons=["PROVIDER_REFUSED"], code="PROVIDER_REFUSED")
+                error_code = self._transport_error_code(getattr(e, "code", None), diagnostic)
+                return self._fail(request_id, diagnostic, support_ticket_id, reasons=[error_code], code=error_code)
+            try:
+                judge_data = json.loads(raw_res) if isinstance(raw_res, str) else raw_res
+            except (json.JSONDecodeError, TypeError):
+                return self._fail(request_id, "Judge returned malformed JSON", support_ticket_id, code="INVALID_PROVIDER_OUTPUT")
         else:
             return self._fail(
                 request_id,
                 "LLM judge client not configured",
                 support_ticket_id,
-                reasons=["JUDGE_UNAVAILABLE"],
-                status="failed",
-                error_obj={"code": "judge_unavailable", "message": "LLM judge client not configured", "retryable": True},
+                reasons=["PROVIDER_UNAVAILABLE"],
+                code="PROVIDER_UNAVAILABLE",
             )
 
         if isinstance(judge_data, dict) and "error" in judge_data:
             err = judge_data["error"]
             if isinstance(err, str):
-                err_obj = {"code": "provider_error", "message": err, "retryable": False}
+                supplied_code, diagnostic = None, err
+            elif isinstance(err, dict):
+                supplied_code, diagnostic = err.get("code"), err.get("message")
+                if (
+                    not isinstance(diagnostic, str) or not diagnostic.strip()
+                    or ("code" in err and not isinstance(supplied_code, str))
+                    or ("retryable" in err and not isinstance(err["retryable"], bool))
+                ):
+                    return self._fail(request_id, "Invalid provider error output", support_ticket_id, code="INVALID_PROVIDER_OUTPUT")
             else:
-                err_obj = {
-                    "code": err.get("code", "provider_error"),
-                    "message": err.get("message", str(err)),
-                    "retryable": bool(err.get("retryable", False)),
-                }
-            if "refus" in err_obj["code"].lower() or "refus" in err_obj["message"].lower():
-                return self._fail(request_id, err_obj["message"], support_ticket_id, reasons=["PROVIDER_REFUSAL"], status="refused", error_obj=err_obj)
-            return self._fail(request_id, err_obj["message"], support_ticket_id, reasons=["PROVIDER_ERROR"], status="failed", error_obj=err_obj)
+                return self._fail(request_id, "Invalid provider error output", support_ticket_id, code="INVALID_PROVIDER_OUTPUT")
+            if not isinstance(diagnostic, str) or not diagnostic.strip():
+                return self._fail(request_id, "Invalid provider error output", support_ticket_id, code="INVALID_PROVIDER_OUTPUT")
+            if self._is_refusal(supplied_code, diagnostic):
+                return self._fail(request_id, diagnostic, support_ticket_id, reasons=["PROVIDER_REFUSED"], code="PROVIDER_REFUSED")
+            code = supplied_code if isinstance(supplied_code, str) and supplied_code in ERROR_CODES else "PROVIDER_UNAVAILABLE"
+            if code in ("INVALID_INPUT", "UNSUPPORTED_VERSION"):
+                code = "INVALID_PROVIDER_OUTPUT"
+            return self._fail(request_id, diagnostic, support_ticket_id, code=code)
 
         try:
             scores = judge_data["scores"]
@@ -116,17 +124,16 @@ class ResponseEvaluator:
             if not isinstance(rationale, str) or not rationale.strip():
                 raise ValueError("rationale must be a non-empty string")
             for flag in critical_flags:
-                if not isinstance(flag, str):
-                    raise ValueError("critical_flags entries must be strings")
+                if not isinstance(flag, str) or not flag.strip():
+                    raise ValueError("critical_flags entries must be nonblank strings")
             ResponseEvaluationContract.validate_evaluation_scores(scores)
         except (KeyError, TypeError, ValueError) as e:
             return self._fail(
                 request_id,
-                f"LLM Judge returned invalid score structure: {str(e)}",
+                "LLM Judge returned invalid score structure",
                 support_ticket_id,
-                reasons=["JUDGE_INVALID_RESPONSE"],
-                status="failed",
-                error_obj={"code": "invalid_judge_response", "message": f"LLM Judge returned invalid score structure: {str(e)}", "retryable": False},
+                reasons=["INVALID_PROVIDER_OUTPUT"],
+                code="INVALID_PROVIDER_OUTPUT",
             )
 
         if self._detect_prompt_injection(payload) and "PROMPT_INJECTION" not in critical_flags:
@@ -137,7 +144,7 @@ class ResponseEvaluator:
         review_required = verdict == "needs_review" or bool(critical_flags)
         reasons = critical_flags if critical_flags else (["LOW_SCORE_THRESHOLD"] if verdict == "needs_review" else [])
 
-        return {
+        result = {
             "schema_version": "result.v1",
             "request_id": request_id,
             "support_ticket_id": support_ticket_id,
@@ -150,7 +157,6 @@ class ResponseEvaluator:
                 "judge": {
                     "id": self.judge_id,
                     "version": self.judge_version,
-                    "model": self.model_version,
                 },
                 "scores": scores,
                 "critical_flags": critical_flags,
@@ -164,13 +170,45 @@ class ResponseEvaluator:
             },
         }
 
-    def _fail(self, req_id: str, msg: str, tkt_id: str = None, reasons: list = None, status: str = "failed", error_obj: dict = None) -> dict:
-        return {
+        try:
+            ResponseEvaluationContract.validate_result(result)
+        except ValueError:
+            return self._fail(request_id, "Result validation failed", support_ticket_id, code="INTERNAL_ERROR")
+        return result
+
+    @staticmethod
+    def _request_id(payload) -> str:
+        value = payload.get("request_id") if isinstance(payload, dict) else None
+        return value if isinstance(value, str) and value.strip() else "unknown-id"
+
+    @staticmethod
+    def _is_refusal(code, message: str) -> bool:
+        return "refus" in str(code or "").lower() or any(term in message.lower() for term in ("refus", "policy", "forbid"))
+
+    @staticmethod
+    def _transport_error_code(code, message: str) -> str:
+        text = f"{code or ''} {message}".lower()
+        return "PROVIDER_TIMEOUT" if "timeout" in text or "timed out" in text else "PROVIDER_UNAVAILABLE"
+
+    def _fail(self, req_id: str, msg: str, tkt_id: str = None, reasons: list = None, code: str = "INTERNAL_ERROR") -> dict:
+        if code not in ERROR_CODES:
+            code = "INTERNAL_ERROR"
+        result = {
             "schema_version": "result.v1",
             "request_id": req_id,
-            "support_ticket_id": tkt_id or "UNKNOWN",
-            "status": status,
+            "support_ticket_id": tkt_id if isinstance(tkt_id, str) and tkt_id.strip() else "UNKNOWN",
+            "status": "refused" if code == "PROVIDER_REFUSED" else "failed",
             "data": None,
-            "error": error_obj if error_obj is not None else {"code": "system_error", "message": msg, "retryable": False},
-            "review": {"required": True, "reasons": reasons or ["SYSTEM_ERROR"]},
+            "error": {"code": code, "message": ERROR_MESSAGES[code], "retryable": code in {"PROVIDER_TIMEOUT", "PROVIDER_UNAVAILABLE"}},
+            "review": {"required": True, "reasons": reasons or [code]},
         }
+        try:
+            ResponseEvaluationContract.validate_result(result)
+        except ValueError:
+            result["request_id"] = "unknown-id"
+            result["support_ticket_id"] = "UNKNOWN"
+            result["status"] = "failed"
+            result["error"] = {"code": "INTERNAL_ERROR", "message": ERROR_MESSAGES["INTERNAL_ERROR"], "retryable": False}
+            result["review"] = {"required": True, "reasons": ["INTERNAL_ERROR"]}
+            ResponseEvaluationContract.validate_result(result)
+        return result
