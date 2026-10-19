@@ -6,6 +6,19 @@ Stacked on PR #3 (HQ28). Merge in order: PR #3 (HQ28) → PR #4 (HQ29) → PR #5
 
 **HQ29: agent summary → `POST /v1/summaries`** (WS1).
 
+## Review fixes (round 2)
+
+Answers to Richard's review of head `7a4c471`, by his finding numbers. They were checked against the current head; P1-3 and P2-4 were already fixed there.
+
+| Finding | Status and fix | Tests |
+|---|---|---|
+| **P1-1:** safety concerns slip past the pattern (the kettle ticket came back `completed` and the injury vanished from the first read) | **Fixed.** `SAFETY_RE` in `backend/common/grounding.py` now also covers hurt, hospital, overheat, melt, electrocut, explode/explosion (not "explore" or "exploit"), "shocks me / us / my", scald, "cut me / my", bleed and choke. The summary and response guards share it, so HQ30's `safety_advice_missing` widens too. | One ticket test per new term (11). Negatives: "genuinely shocking", "explore", "cut the price". Your kettle example verbatim: "The kettle overheated and melted the counter, my son was hurt and needed the hospital." with summary "Customer reports a faulty kettle and wants a replacement." is now `summary_omits_safety_concern` / `needs_review`. |
+| **P1-3** and **P2-4:** `CLAUDE.md` described one combined PR | **Fixed.** Three stacked PRs is the process Richard requested. `CLAUDE.md` now says WS1 ships as three stacked PRs (#3 HQ28 → #4 HQ29 → #5 HQ30), each PR's Refs line names only its own issue, never commit to `main`, and no Closes/Fixes. Changed on PR #3 and merged up the stack. | n/a (docs) |
+| **P2-6:** the summary safety-mention check was narrower than the ticket pattern, and accepted negated mentions | **Fixed.** A summary counts as mentioning safety if it uses any `SAFETY_RE` term or safety, injury, risk, hazard or danger. New reason `summary_negates_safety_concern` when every mention is negated in its clause: no, not, without, never, isn't or "free of" up to three words before the term, or "-free" right after it. Commas end the clause. | "no safety issue" and "risk-free return" are flagged `summary_negates_safety_concern`. "sparked, caught fire and burned their hand", "not working, and it caught fire", and "no tracking update, and fears injury" pass. |
+| **P2-7:** the policy-breach proximity window crossed commas | **Fixed.** Both `_NEAR` character classes exclude commas. | "The charge exceeded the limit, but the policy question is separate." is not flagged; "…, exceeding the stated policy …" is still flagged. |
+
+**False-positive check (offline, no API calls):** re-grading every saved run with the final guards gives exactly the same results as before this round. That covers the all-30 Oct 16 run, the two 10-ticket runs, the Oct 18 run, and the Oct 18 canonical smoke. None of the new safety terms appears in any of the 30 dataset tickets, and `summary_negates_safety_concern` fires on no real summary.
+
 ## HQ27 conformance
 
 | Change | Detail |
@@ -17,9 +30,9 @@ Stacked on PR #3 (HQ28). Merge in order: PR #3 (HQ28) → PR #4 (HQ29) → PR #5
 | Review signal kept downstream | If HQ27's `decision_reasons()` fires on the request's decision (clarification, missing information, unknown label, any uncertainty or signal reason), the summary gets `decision_requires_review` and is `needs_review`, as `validate_result` requires. |
 | Every result validated | Each summary test runs its result through `validate_result("summaries", request, result)`, and the HTTP tests validate every body. |
 
-## Review fixes
+## Review fixes (round 1)
 
-From Richard's earlier review of this PR (verdict "Not ready"), using his numbering. Both are kept as they were.
+From Richard's first review of this PR (verdict "Not ready"), using his numbering. Both are kept; round 2 widens the safety pattern behind finding 2.
 
 | Finding | Fix | Tests |
 |---|---|---|
@@ -49,7 +62,8 @@ From Richard's earlier review of this PR (verdict "Not ready"), using his number
   - `threat_requires_priority_review`
   - `summary_asserts_policy_breach`
   - `summary_omits_safety_concern`
-  - `decision_requires_review` (new, HQ27)
+  - `summary_negates_safety_concern` (round 2)
+  - `decision_requires_review` (HQ27)
 - Wiring: `SummaryService` in `backend/components.py` and `backend/config.py`. `Services.summaries` is optional; when absent the operation answers `PROVIDER_UNAVAILABLE`.
 
 **Fixtures, tests, scripts**
@@ -62,14 +76,14 @@ Model `gpt-4o-mini` (configurable), temperature 0.2, max 300 tokens. The OpenAI 
 
 ## Tests
 
-The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **495 passed, 0 failed**. That's 161 WS1 tests plus HQ27's 334.
+The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **517 passed, 0 failed**. That's 183 WS1 tests plus HQ27's 334.
 
 | WS1 file | Tests |
 |---|---|
 | `test_contracts.py` | 26 |
 | `test_decisions.py` | 54 |
 | `test_http.py` | 26 |
-| `test_summary.py` | 55 |
+| `test_summary.py` | 77 |
 
 `$env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live` → **2 passed** (real Jev and OpenAI, results validated with `validate_result`).
 
@@ -107,4 +121,4 @@ I (Adam) reviewed the live summaries for all 30 tickets (`smoke-20261016-230516`
 - **Guards are keyword heuristics.** They flag for review and never block or rewrite. Human review is the backstop for anything they miss or over-flag.
 - **Most summaries inherit review:** because any decision review signal propagates, most real summaries are `needs_review` (26 of 30 decisions need review today; see the PR #3 threshold proposal).
 - **Summary wording varies run to run:** ticket 21 and ticket 22 each changed between runs. The guards catch those phrasings, not every variation.
-- **Narrow safety-mention check:** `summary_omits_safety_concern` accepts any mention of safety, injury, risk, hazard or danger, without checking that it refers to the product.
+- **Safety-mention check is lexical:** an affirmed mention of any safety term passes without checking that it refers to the product, and negation is detected only within three words in the same clause.
