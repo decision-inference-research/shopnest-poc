@@ -453,3 +453,41 @@ def test_missing_unknowns_key_is_invalid_provider_output():
 def test_explicit_empty_unknowns_is_still_valid():
     result = service(json_response(openai_body({"summary": "Customer reports order SNX-1234 is late.", "unknowns": []}))).generate(gen_request())
     assert result.status == "completed" and result.data.unknowns == []
+
+
+# ------------------------------------------------------------ review fixes round 4 (PR #4)
+
+
+@pytest.mark.parametrize(
+    "ticket_text",
+    [
+        "My wrist broke when the step stool collapsed.",
+        "His arm snapped under the falling shelf.",
+        "Her ankle twisted on the loose packaging.",
+        "My finger is bleeding from the exposed blade.",
+        "My hand swelled up after it pinched me.",
+        "My left knee cracked against the frame.",
+        "My thumb just fractured on the hinge.",
+        "Their shoulder dislocated lifting the box.",
+    ],
+    ids=["wrist-broke", "arm-snapped", "ankle-twisted", "finger-bleeding", "hand-swelled", "knee-cracked", "thumb-fractured", "shoulder-dislocated"],
+)
+def test_body_part_subject_injuries_detected(ticket_text):
+    """PR #4 round 4 P1: possessive + body part + injury verb arms the safety gate."""
+    assert mentions_safety_risk(ticket_text)
+
+
+@pytest.mark.parametrize(
+    "ticket_text",
+    ["My phone broke after a week.", "My hand mixer broke on day two.", "My back panel cracked in shipping.", "The table leg snapped.", "My headphones broke."],
+    ids=["phone-broke", "hand-mixer-broke", "back-panel-cracked", "table-leg-snapped", "headphones-broke"],
+)
+def test_object_subject_breakage_is_not_an_injury(ticket_text):
+    assert not mentions_safety_risk(ticket_text)
+
+
+def test_review_wrist_broke_omitted_from_summary_needs_review():
+    """PR #4 round 4 P1, service level: 'My wrist broke' cannot vanish from a completed summary."""
+    ticket = "My wrist broke when the step stool I ordered collapsed. Order SNX-7710, I want a refund."
+    result = service(reply("Customer reports a collapsed step stool on order SNX-7710 and wants a refund.")).generate(gen_request(ticket))
+    assert "summary_omits_safety_concern" in result.review.reasons and result.status == "needs_review"
