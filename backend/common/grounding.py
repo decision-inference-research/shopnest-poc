@@ -35,5 +35,11 @@ def mentions_threat(ticket_text: str) -> bool:
     return bool(THREAT_RE.search(ticket_text))
 
 
+# Fixed decision.v1 uncertainty reasons for signals the canonical labels cannot carry. The decision
+# provider writes them; downstream guards match them exactly. Any uncertainty reason forces review.
+ESCALATION_REASON = "Escalation recommended: legal, regulatory, payment-dispute, safety or repeated-contact signal."
+OUT_OF_SCOPE_REASON = "Ticket may not be about a ShopNest order."
+
+
 def word_count(text: str) -> int:
     return len(text.split())
