@@ -17,7 +17,7 @@ import httpx
 from ..common.contracts import CUSTOMER_INTENTS, ISSUE_TYPES, NEXT_ACTIONS, Decision, ProviderInfo, Ticket
 from ..common.envelope import ProviderError
 from ..common.http_errors import post_json
-from .questions import MISSING_INFO_QUESTIONS, build_questions
+from .questions import MISSING_INFO_QUESTIONS, SIGNAL_QUESTIONS, build_questions
 
 JEV_URL = "https://api.typesafe.ai/v1/systemone"
 
@@ -73,15 +73,15 @@ class JevDecisionProvider:
 def _answer(answers: dict, key: str, kind: str) -> dict:
     ans = answers.get(key)
     if not isinstance(ans, dict):
-        raise ProviderError("provider_malformed_output", f"jev answer '{key}' is missing")
+        raise ProviderError("INVALID_PROVIDER_OUTPUT", f"jev answer '{key}' is missing")
     if ans.get("type") != kind:
-        raise ProviderError("provider_malformed_output", f"jev answer '{key}' is not a {kind}")
+        raise ProviderError("INVALID_PROVIDER_OUTPUT", f"jev answer '{key}' is not a {kind}")
     return ans
 
 
 def _num(value, key: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not (0.0 <= float(value) <= 1.0):
-        raise ProviderError("provider_malformed_output", f"jev value for '{key}' is not a probability")
+        raise ProviderError("INVALID_PROVIDER_OUTPUT", f"jev value for '{key}' is not a probability")
     return float(value)
 
 
@@ -89,11 +89,11 @@ def _choice(answers: dict, key: str, allowed: tuple[str, ...]) -> tuple[str, flo
     ans = _answer(answers, key, "choice")
     label = ans.get("choice")
     if label not in allowed:
-        raise ProviderError("provider_unknown_label", f"jev returned unknown {key} label: {label!r}")
+        raise ProviderError("INVALID_PROVIDER_OUTPUT", f"jev returned unknown {key} label: {label!r}")
     confidence = _num(ans.get("confidence"), f"{key}.confidence")
     probs = ans.get("probabilities") or {}
     if not isinstance(probs, dict):
-        raise ProviderError("provider_malformed_output", f"jev probabilities for '{key}' are not an object")
+        raise ProviderError("INVALID_PROVIDER_OUTPUT", f"jev probabilities for '{key}' are not an object")
     ranked = sorted(((str(k), _num(v, f"{key}.probabilities")) for k, v in probs.items()), key=lambda kv: -kv[1])
     return label, confidence, ranked
 
@@ -101,7 +101,7 @@ def _choice(answers: dict, key: str, allowed: tuple[str, ...]) -> tuple[str, flo
 def map_jev_response(body: dict, *, requested_model: str) -> Decision:
     answers = body.get("answers")
     if not isinstance(answers, dict):
-        raise ProviderError("provider_malformed_output", "jev response has no answers object")
+        raise ProviderError("INVALID_PROVIDER_OUTPUT", "jev response has no answers object")
 
     issue_type, issue_conf, issue_ranked = _choice(answers, "issue_type", ISSUE_TYPES)
     intent, intent_conf, intent_ranked = _choice(answers, "customer_intent", CUSTOMER_INTENTS)
@@ -136,9 +136,14 @@ def map_jev_response(body: dict, *, requested_model: str) -> Decision:
         uncertainty.append(f"borderline check 'needs_clarification' (p_yes={clarify_p:.2f})")
     needs_clarification = clarify_p >= NOUL_YES or action == "request_clarification"
 
-    version = body.get("model") or requested_model
+    # Signals the canonical labels cannot carry become fixed uncertainty reasons (they force review).
+    for key, q in SIGNAL_QUESTIONS.items():
+        if _num(_answer(answers, key, "noul").get("noul"), key) >= NOUL_YES:
+            uncertainty.append(q["reason"])
+
+    version = body.get("model")
     return Decision(
-        provider=ProviderInfo(id=JevDecisionProvider.provider_id, version=str(version)),
+        provider=ProviderInfo(id=JevDecisionProvider.provider_id, version=version if isinstance(version, str) and version.strip() else requested_model),
         issue_type=issue_type,
         customer_intent=intent,
         next_action=action,

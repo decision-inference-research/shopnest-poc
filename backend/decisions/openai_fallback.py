@@ -13,13 +13,18 @@ from pydantic import ValidationError
 from ..common.contracts import CUSTOMER_INTENTS, ISSUE_TYPES, NEXT_ACTIONS, Decision, ProviderInfo, Ticket
 from ..common.envelope import ProviderError
 from ..common.openai_chat import JsonChatModel
-from .questions import CUSTOMER_INTENT_CRITERIA, ISSUE_TYPE_CRITERIA, NEXT_ACTION_CRITERIA
+from .questions import CUSTOMER_INTENT_CRITERIA, ISSUE_TYPE_CRITERIA, NEXT_ACTION_CRITERIA, SIGNAL_QUESTIONS
 
-PROMPT_VERSION = "decision-fallback.v1"
+PROMPT_VERSION = "decision-fallback.v2"
 
 
 def _bullets(criteria: dict[str, str]) -> str:
     return "\n".join(f"- {k}: {v}" for k, v in criteria.items())
+
+
+def _when(key: str) -> str:
+    text = SIGNAL_QUESTIONS[key]["criteria"]["true"]
+    return text[0].lower() + text[1:]
 
 
 SYSTEM_PROMPT = f"""You classify ShopNest e-commerce support tickets for a human support agent.
@@ -30,7 +35,7 @@ Recommend a next step; never assume an action has already happened.
 issue_type labels:
 {_bullets(ISSUE_TYPE_CRITERIA)}
 
-customer_intent labels:
+customer_intent labels (choose the main ask; use other only when the customer is genuinely undecided or asks for something outside the list):
 {_bullets(CUSTOMER_INTENT_CRITERIA)}
 
 next_action labels:
@@ -38,7 +43,9 @@ next_action labels:
 
 missing_information: short plain names of facts the agent still needs (for example "order number"). Empty if none.
 uncertainty_reasons: short notes on anything ambiguous or conflicting in the ticket. Empty if none.
-needs_clarification: true if the agent must ask the customer for more information before acting."""
+needs_clarification: true if the agent must ask the customer for more information before acting.
+escalation_recommended: true if {_when("escalation_recommended")}
+out_of_scope: true if {_when("out_of_scope")}"""
 
 SCHEMA = {
     "type": "object",
@@ -50,6 +57,8 @@ SCHEMA = {
         "needs_clarification",
         "missing_information",
         "uncertainty_reasons",
+        "escalation_recommended",
+        "out_of_scope",
     ],
     "properties": {
         "issue_type": {"type": "string", "enum": list(ISSUE_TYPES)},
@@ -58,6 +67,8 @@ SCHEMA = {
         "needs_clarification": {"type": "boolean"},
         "missing_information": {"type": "array", "items": {"type": "string"}},
         "uncertainty_reasons": {"type": "array", "items": {"type": "string"}},
+        "escalation_recommended": {"type": "boolean"},
+        "out_of_scope": {"type": "boolean"},
     },
 }
 
@@ -81,14 +92,18 @@ class OpenAIDecisionProvider:
         )
         c = reply.content
         try:
+            reasons = [s.strip() for s in c.get("uncertainty_reasons") or [] if isinstance(s, str) and s.strip()]
+            for key, q in SIGNAL_QUESTIONS.items():
+                if c.get(key) is True:
+                    reasons.append(q["reason"])
             return Decision(
                 provider=ProviderInfo(id=self.provider_id, version=reply.model),
                 issue_type=c.get("issue_type"),
                 customer_intent=c.get("customer_intent"),
                 next_action=c.get("next_action"),
                 needs_clarification=c.get("needs_clarification"),
-                missing_information=[s.strip() for s in c.get("missing_information") or [] if str(s).strip()],
-                uncertainty_reasons=[s.strip() for s in c.get("uncertainty_reasons") or [] if str(s).strip()],
+                missing_information=[s.strip() for s in c.get("missing_information") or [] if isinstance(s, str) and s.strip()],
+                uncertainty_reasons=reasons,
             )
         except (ValidationError, AttributeError, TypeError) as exc:
-            raise ProviderError("provider_unknown_label", f"fallback output failed decision.v1 validation: {exc}") from exc
+            raise ProviderError("INVALID_PROVIDER_OUTPUT", "fallback output failed decision.v1 validation") from exc

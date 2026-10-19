@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from backend.common.contracts import OperationRequest, Ticket  # noqa: E402
-from backend.config import Services  # noqa: E402
+from backend.config import services_from_env  # noqa: E402
 
 DEFAULT_IDS = ["1", "3", "18", "21", "23"]
 CSV_PATH = ROOT / "fixtures" / "tickets" / "support_ticket_data.csv"
@@ -43,7 +43,7 @@ def main() -> int:
 
     tickets = load_tickets()
     ids = list(tickets) if args.all else (args.ids or DEFAULT_IDS)
-    services = Services.from_env()
+    services = services_from_env()
     run_id = datetime.now().strftime("smoke-%Y%m%d-%H%M%S")
     rows = []
 
