@@ -1,6 +1,7 @@
 import json
 from .models import SummaryEvaluationContract
 from .prompt_rubric import SUMMARY_RUBRIC_V1_PROMPT
+from ...common.contract_v1 import POLICY
 
 ERROR_CODES = {
     "INVALID_INPUT", "UNSUPPORTED_VERSION", "PROVIDER_TIMEOUT", "PROVIDER_UNAVAILABLE",
@@ -15,15 +16,20 @@ ERROR_MESSAGES = {
     "PROVIDER_REFUSED": "Provider declined this request.",
     "INTERNAL_ERROR": "Component could not complete this request.",
 }
+PROVIDER_TIMEOUT_SECONDS = POLICY["operation_deadline_seconds"]["summary-evaluation"] - 5
 
 class SummaryEvaluator:
-    def __init__(self, llm_transport_client=None, model_version: str = "gpt-4o-2024-08-06"):
+    def __init__(self, llm_transport_client, model_version: str):
+        if llm_transport_client is None:
+            raise ValueError("An explicit judge client is required.")
+        if not isinstance(model_version, str) or not model_version.strip():
+            raise ValueError("An explicit judge model version is required.")
         self.client = llm_transport_client
         self.model_version = model_version
         self.judge_id = "shopnest-summary-llm-judge"
-        self.judge_version = "1.0.0"
+        self.judge_version = model_version
 
-    def evaluate_summary_api(self, payload: dict) -> dict:
+    def _evaluate_validated_request(self, payload: dict) -> dict:
         request_id = payload.get("request_id", "unknown-id")
         if payload.get("schema_version") != "request.v1":
             return self._fail(request_id, "Invalid request schema_version", code="UNSUPPORTED_VERSION")
@@ -32,21 +38,12 @@ class SummaryEvaluator:
         decision = payload.get("decision", {})
         artifact = payload.get("artifact", {})
 
-        try:
-            SummaryEvaluationContract.validate_ticket(ticket)
-            SummaryEvaluationContract.validate_decision(decision)
-            SummaryEvaluationContract.validate_artifact(artifact)
-        except ValueError as e:
-            return self._fail(request_id, f"Validation failure: {str(e)}", ticket.get("support_ticket_id"), code="INVALID_INPUT")
-
         ticket_id = ticket["support_ticket_id"]
-        if artifact.get("source_ticket_id") != ticket_id:
-            return self._fail(request_id, "Artifact mismatch", ticket_id, ["ARTIFACT_MISMATCH"], code="INVALID_INPUT")
-
         if self.client:
             try:
-                raw_res = self.client.generate(SUMMARY_RUBRIC_V1_PROMPT, json.dumps(payload))
-                judge_data = json.loads(raw_res) if isinstance(raw_res, str) else raw_res
+                raw_res = self.client.generate(
+                    SUMMARY_RUBRIC_V1_PROMPT, json.dumps(payload), timeout=PROVIDER_TIMEOUT_SECONDS
+                )
             except Exception as e:
                 message = getattr(e, "message", None) or str(e)
 
@@ -61,6 +58,14 @@ class SummaryEvaluator:
                 ticket_id,
                 reasons=["PROVIDER_UNAVAILABLE"],
                 code="PROVIDER_UNAVAILABLE"
+            )
+
+        try:
+            judge_data = json.loads(raw_res) if isinstance(raw_res, str) else raw_res
+        except (json.JSONDecodeError, TypeError):
+            return self._fail(
+                request_id, "Judge returned malformed JSON", ticket_id,
+                reasons=["INVALID_PROVIDER_OUTPUT"], code="INVALID_PROVIDER_OUTPUT"
             )
 
         if isinstance(judge_data, dict) and "error" in judge_data:
@@ -118,8 +123,8 @@ class SummaryEvaluator:
             if not isinstance(rationale, str) or not rationale.strip():
                 raise ValueError("rationale must be a non-empty string")
             for flag in critical_flags:
-                if not isinstance(flag, str):
-                    raise ValueError("critical_flags entries must be strings")
+                if not isinstance(flag, str) or not flag.strip():
+                    raise ValueError("critical_flags entries must be nonblank strings")
             SummaryEvaluationContract.validate_evaluation_scores(scores)
         except (KeyError, TypeError, ValueError) as e:
             return self._fail(
