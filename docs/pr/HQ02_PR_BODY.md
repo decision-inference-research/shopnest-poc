@@ -4,6 +4,14 @@ Refs decision-inference-research/HQ#28
 
 Builds on Richard's merge of `main` (HQ27 canonical contracts, `validate_result`, the `contracts-v1` workflow, the shared host) at `6feb1c8`. That merge is kept as is; this PR adapts WS1 to it.
 
+## Review fixes (follow-up)
+
+Answer to Richard's follow-up review of head `d415396`.
+
+| Finding | Fix | Tests |
+|---|---|---|
+| **P2:** reject malformed list fields in OpenAI fallback output (`openai_fallback.py:95,105`) | **Fixed.** Before building the decision, the fallback checks that `missing_information` and `uncertainty_reasons` are both present and both lists of strings. Anything else (a bare string, null, an object, or a list holding a non-string) raises `ProviderError("INVALID_PROVIDER_OUTPUT")`, so the result is the typed 502 failure instead of a decision with one-character entries. The fallback stays disabled in the live config; this hardens it for when it is approved. | A string, null, non-string item and object in each field (8), a missing key for each field (2), and a valid list with a blank entry still kept as one clean entry (1). Every result goes through `validate_result`. |
+
 ## Review fixes
 
 Answers to Richard's review of head `6feb1c8`, in his order.
@@ -20,7 +28,7 @@ Answers to Richard's review of head `6feb1c8`, in his order.
 
 **Earlier finding 3 (invalid UTF-8 → result.v1 envelope):** covered by Richard's host, which WS1 now uses. `parse_json_bytes` turns undecodable bytes into a 400 `INVALID_INPUT` result.v1 envelope with null IDs. Our HTTP tests post invalid UTF-8 and truncated JSON, and validate the bodies against the canonical result schema. Bodies over 262,144 bytes get 413.
 
-**CI (`contracts-v1`):** the head as reviewed failed `test_no_default_provider_imports_or_environment_loading`, because our root `tests/conftest.py` imported `backend.decisions.jev` and our HTTP tests imported `backend.config` (and with it `dotenv`) at collection time. Now nothing in the test suite imports `backend.config`, the Jev client or `dotenv` at import. The Jev client is imported lazily in `jev_provider()`, live tests import `backend.config` inside the test, and HTTP tests build the shared host with injected fake services. A new test checks in a clean interpreter that importing `backend.app` and `backend.components` loads none of them. Run locally exactly as the workflow does: `uv sync --locked`, baseline `--check` ✅, `pytest` **434 passed, 0 failed**.
+**CI (`contracts-v1`):** the head as reviewed failed `test_no_default_provider_imports_or_environment_loading`, because our root `tests/conftest.py` imported `backend.decisions.jev` and our HTTP tests imported `backend.config` (and with it `dotenv`) at collection time. Now nothing in the test suite imports `backend.config`, the Jev client or `dotenv` at import. The Jev client is imported lazily in `jev_provider()`, live tests import `backend.config` inside the test, and HTTP tests build the shared host with injected fake services. A new test checks in a clean interpreter that importing `backend.app` and `backend.components` loads none of them. Run locally exactly as the workflow does: `uv sync --locked`, baseline `--check` ✅, `pytest` **434 passed, 0 failed** (445 after the follow-up fix).
 
 ## One host, one contract
 
@@ -41,12 +49,12 @@ Answers to Richard's review of head `6feb1c8`, in his order.
 
 ## Tests
 
-`uv run --locked --extra dev pytest -q -p no:cacheprovider` on this branch → **434 passed, 0 failed** (1 live test deselected by default). That's 100 WS1 tests plus HQ27's 334.
+`uv run --locked --extra dev pytest -q -p no:cacheprovider` on this branch → **445 passed, 0 failed** (1 live test deselected by default). That's 111 WS1 tests plus HQ27's 334.
 
 | WS1 file | Tests |
 |---|---|
 | `test_contracts.py` | 25 |
-| `test_decisions.py` | 54 |
+| `test_decisions.py` | 65 |
 | `test_http.py` | 21 |
 
 `$env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live` → **1 passed** (real Jev, both results validated with `validate_result`).
