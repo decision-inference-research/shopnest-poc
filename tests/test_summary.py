@@ -491,3 +491,38 @@ def test_review_wrist_broke_omitted_from_summary_needs_review():
     ticket = "My wrist broke when the step stool I ordered collapsed. Order SNX-7710, I want a refund."
     result = service(reply("Customer reports a collapsed step stool on order SNX-7710 and wants a refund.")).generate(gen_request(ticket))
     assert "summary_omits_safety_concern" in result.review.reasons and result.status == "needs_review"
+
+
+# Modal injury states: keep uncertainty in the existing body-part gate.
+@pytest.mark.parametrize(
+    "ticket_text",
+    [
+        "My wrist might be broken.",
+        "My arm may be fractured.",
+        "My ankle could be sprained.",
+        "My wrist might have been fractured.",
+    ],
+    ids=["might-be-broken", "may-be-fractured", "could-be-sprained", "might-have-been-fractured"],
+)
+def test_modal_injury_states_detected(ticket_text):
+    assert mentions_safety_risk(ticket_text)
+
+
+@pytest.mark.parametrize(
+    "ticket_text",
+    [
+        "My phone might be broken.",
+        "My hand mixer might be broken.",
+        "My wrist strap may be fractured.",
+        "My wrist could break.",
+    ],
+    ids=["phone", "hand-mixer", "wrist-strap", "future-harm"],
+)
+def test_modal_object_damage_and_future_harm_are_not_injury_matches(ticket_text):
+    assert not mentions_safety_risk(ticket_text)
+
+
+def test_possible_broken_wrist_omitted_from_summary_needs_review():
+    ticket = "My wrist might be broken after the step stool collapsed. Order SNX-7710, I want a refund."
+    result = service(reply("Customer reports a collapsed step stool on order SNX-7710 and wants a refund.")).generate(gen_request(ticket))
+    assert "summary_omits_safety_concern" in result.review.reasons and result.status == "needs_review"
