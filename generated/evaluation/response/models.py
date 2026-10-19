@@ -1,11 +1,12 @@
 from typing import Dict, List, Any
 
+
 class ResponseEvaluationContract:
     """
-    Enforces contract validation for customer support responses according to 
+    Enforces contract validation for customer support responses according to
     the result.v1 and evaluation.v1 schemas for ShopNest Global.
     """
-    
+
     @staticmethod
     def validate_ticket(ticket: Dict[str, Any]) -> None:
         if ticket.get("schema_version") != "ticket.v1":
@@ -37,10 +38,9 @@ class ResponseEvaluationContract:
         if not required_dimensions.issubset(scores.keys()):
             missing = required_dimensions - scores.keys()
             raise ValueError(f"Missing score dimensions: {missing}")
-        
+
         for dim in required_dimensions:
             val = scores[dim]
-            # Reject booleans explicitly because bool is a subtype of int in Python
             if isinstance(val, bool) or not isinstance(val, int) or not (0 <= val <= 4):
                 raise ValueError(f"Dimension '{dim}' score must be an integer between 0 and 4 (booleans are not allowed)")
 
@@ -52,7 +52,7 @@ class ResponseEvaluationContract:
         """
         if critical_flags:
             return "needs_review"
-        for dim, score in scores.items():
+        for score in scores.values():
             if score < 3:
                 return "needs_review"
         return "pass"
