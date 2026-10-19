@@ -68,10 +68,10 @@ Runs on Oct 18, 2026 with a real key: `jev-latest` → **`jev-1.13.0`**, canonic
 
 I (Adam) reviewed the canonical decisions for all 30 tickets from the Oct 18 Jev pass against the ticket traps.
 
-| Tickets | Labels sensible | Missing info correct | Notes |
+| Tickets | Labels sensible | Missing info checked | Notes |
 |---|---|---|---|
-| tickets 1, 3, 4, 10, 11, 18, 21, 22, 23, 24 | [x] | [x] | Ticket 18 is labelled `delivery_issue` but carries the out-of-scope signal, which routes it to review |
-| other 20 tickets | [x] | [x] | "product" is often reported missing even when an order number is given (see the threshold proposal) |
+| tickets 1, 3, 4, 10, 11, 18, 21, 22, 23, 24 | [x] | [x] | Ticket 18 (DoorDash) is labelled `delivery_issue / review_refund_request`, which looks like a real case; only the out-of-scope signal (p=0.89) and review routing handle it. Escalation fires on tickets 21 and 23 at weak p 0.51 to 0.53. |
+| other 20 tickets | [x] | [x] | "product" is over-reported: missing on 14 of 30 tickets, 8 of them with an order number given (tickets 2, 13, 21, 23, 26, 28, 29, 30). Ticket 27 (return-policy question) reports the order number missing. See the threshold proposal. |
 
 - [x] I confirm I reviewed the decisions for all 30 tickets.
 
@@ -100,5 +100,8 @@ I (Adam) reviewed the canonical decisions for all 30 tickets from the Oct 18 Jev
 
 - **Jev drift:** scores move by about ±0.05 between identical runs, so cutoffs near a cluster (escalation p 0.51 to 0.54 on tickets 2, 21 and 23) are unstable. 30 tickets is a small tuning set.
 - **Incomplete order numbers:** "SNX-441" (ticket 14) isn't flagged as incomplete.
+- **Out-of-scope labels can look like real cases:** ticket 18 is labelled `delivery_issue / review_refund_request`. The `out_of_scope` signal and review routing are what handle such tickets.
+- **Weak escalation signals fire at the current 0.50 cutoff:** tickets 2, 21 and 23 (p 0.51 to 0.54). See the proposed 0.75 cutoff.
+- **Ticket 27** (a return-policy question) reports the order number as missing.
 - **Coarse canonical labels:** "deliver it or refund me" maps to intent `other` by design (ticket 24), and payment failures and replacements both route to `route_to_agent`.
 - **Guards are keyword heuristics.** Review reasons flag for review and never block or rewrite. Human review is the backstop.
