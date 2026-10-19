@@ -1,4 +1,11 @@
-"""Shared fakes. No test here touches the network or needs an API key."""
+"""Shared WS1 fakes. No test here touches the network or needs an API key.
+
+HQ27 policy (tests/contracts/test_workflow_policy.py): importing the test suite
+must not import real provider modules or load .env. So nothing here imports
+backend.config, backend.decisions.jev or dotenv at module level; the Jev client is
+imported lazily inside jev_provider(), and HTTP tests build the shared host with
+injected fake services.
+"""
 
 from __future__ import annotations
 
@@ -9,10 +16,10 @@ from typing import Callable, Optional
 import httpx
 import pytest
 
+from backend.common import contract_v1
 from backend.common.contracts import Decision, GenerationRequest, OperationRequest, ProviderInfo, Ticket
 from backend.common.openai_chat import OpenAIChatModel
-from backend.decisions.jev import JevConfig, JevDecisionProvider
-from backend.decisions.questions import MISSING_INFO_QUESTIONS
+from backend.decisions.questions import MISSING_INFO_QUESTIONS, SIGNAL_QUESTIONS
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 
@@ -29,16 +36,12 @@ def op_request(desc: str = "Order SNX-1234 has not arrived; please check status.
     return OperationRequest(schema_version="request.v1", request_id=rid, ticket=ticket(desc, tid))
 
 
-def gen_request(desc: str = "Order SNX-1234 has not arrived; please check status.", tid: str = "TKT-001", rid: str = "run-001", decision: Optional[Decision] = None) -> GenerationRequest:
-    return GenerationRequest(schema_version="request.v1", request_id=rid, ticket=ticket(desc, tid), decision=decision)
-
-
 def decision(**overrides) -> Decision:
     base = dict(
         provider=ProviderInfo(id="typesafe-jev", version="jev-1.13.0"),
-        issue_type="delivery_delay",
-        customer_intent="delivery_or_status_update",
-        next_action="investigate_shipment",
+        issue_type="delivery_issue",
+        customer_intent="status_update",
+        next_action="check_order_status",
         needs_clarification=False,
         missing_information=[],
         uncertainty_reasons=[],
@@ -47,21 +50,41 @@ def decision(**overrides) -> Decision:
     return Decision(**base)
 
 
+_clean_decision = decision  # gen_request's `decision` parameter shadows the helper
+
+
+def gen_request(
+    desc: str = "Order SNX-1234 has not arrived; please check status.",
+    tid: str = "TKT-001",
+    rid: str = "run-001",
+    decision: Optional[Decision] = None,
+) -> GenerationRequest:
+    """HQ27 requires a decision on generation requests; default to a clean one."""
+    return GenerationRequest(schema_version="request.v1", request_id=rid, ticket=ticket(desc, tid), decision=decision or _clean_decision())
+
+
+def assert_conforms(operation: str, request, result) -> None:
+    """Run a real WS1 result through HQ27's validate_result (raises ContractViolation if not)."""
+    req = request.model_dump(mode="json") if hasattr(request, "model_dump") else request
+    res = result.model_dump(mode="json") if hasattr(result, "model_dump") else result
+    contract_v1.validate_result(operation, req, res)
+
+
 # ---------------------------------------------------------------- Jev fakes
 
 
 def jev_body(
-    issue: str = "delivery_delay",
+    issue: str = "delivery_issue",
     issue_conf: float = 0.9,
     issue_probs: Optional[dict] = None,
-    intent: str = "delivery_or_status_update",
+    intent: str = "status_update",
     intent_conf: float = 0.9,
-    action: str = "investigate_shipment",
+    action: str = "check_order_status",
     action_conf: float = 0.9,
     nouls: Optional[dict] = None,
     model: str = "jev-1.13.0",
 ) -> dict:
-    noul_values = {"needs_clarification": 0.05, **{k: 0.05 for k in MISSING_INFO_QUESTIONS}}
+    noul_values = {"needs_clarification": 0.05, **{k: 0.05 for k in {**MISSING_INFO_QUESTIONS, **SIGNAL_QUESTIONS}}}
     noul_values.update(nouls or {})
 
     def choice(label, conf, probs=None):
@@ -89,7 +112,9 @@ def json_response(body, status: int = 200) -> Callable[[httpx.Request], httpx.Re
     return lambda request: httpx.Response(status, json=body)
 
 
-def jev_provider(handler, seen: Optional[list] = None) -> JevDecisionProvider:
+def jev_provider(handler, seen: Optional[list] = None):
+    from backend.decisions.jev import JevConfig, JevDecisionProvider  # lazy: see module docstring
+
     return JevDecisionProvider(JevConfig(api_key="test-key", transport=transport(handler, seen)))
 
 

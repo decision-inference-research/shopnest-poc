@@ -1,111 +1,104 @@
 Refs decision-inference-research/HQ#28
 
-**HQ02: Jev decision adapter → `POST /v1/decisions`** (WS1). First of three stacked WS1 PRs. Merge in order: HQ02 → HQ03 → HQ04.
+**HQ28: Jev decision adapter → `POST /v1/decisions`** (WS1). First of three stacked WS1 PRs. Merge in order: PR #3 (HQ28) → PR #4 (HQ29) → PR #5 (HQ30).
 
-**Contract:** v1, provisional WS1 copy in `backend/common/contracts.py` (field names from the HQ issue text), pending HQ01 (#27). This PR also brings the project scaffold and shared helpers that HQ03 and HQ04 build on. The README already describes all three WS1 endpoints; the summary and response endpoints arrive in HQ03 and HQ04.
+Builds on Richard's merge of `main` (HQ27 canonical contracts, `validate_result`, the `contracts-v1` workflow, the shared host) at `6feb1c8`. That merge is kept as is; this PR adapts WS1 to it.
 
-## Endpoint
+## Review fixes
 
-| Endpoint | Returns |
-|---|---|
-| `POST /v1/decisions` | `decision.v1` in `result.v1`: issue_type, customer_intent, next_action, needs_clarification, missing_information, uncertainty_reasons |
-| `GET /healthz` | status and configured decision provider |
+Answers to Richard's review of head `6feb1c8`, in his order.
 
-The body is `result.v1` with `status` = `completed | needs_review | failed | refused`. n8n routes on `status`, `review.reasons` and `next_action`. HTTP mapping (provisional): 200 whenever the operation ran, 400 for malformed JSON, 422 for a contract violation.
+| Finding | Fix | Tests |
+|---|---|---|
+| **Finding 1 (P1):** Jev decision labels didn't conform to the HQ27 enums | Jev is now asked **directly in the canonical vocabulary**. The three Choice questions are keyed by `delivery_issue / damaged_item / billing_issue / return_request / other / unknown`, `status_update / refund_request / replacement_request / other / unknown` and `request_clarification / check_order_status / review_refund_request / route_to_agent`, with the agreed criteria (`backend/decisions/questions.py`). Native confidence therefore describes the label we report, and there is no translation table. Two extra Noul checks (`escalation_recommended`, `out_of_scope`) carry the signals the canonical labels cannot, as fixed uncertainty reasons defined once in `backend/common/grounding.py`. The OpenAI fallback uses the same criteria and schema enums. `backend/common/contracts.py` mirrors the canonical enums. | Fan-out request sends exactly the canonical label sets. Old labels such as `delivery_delay` are rejected as `INVALID_PROVIDER_OUTPUT`. The fallback prompt and schema carry the same criteria. |
+| **Finding 2 (P1):** provider failures violated the HQ27 error envelope and HTTP policy | Canonical uppercase codes everywhere: timeout → `PROVIDER_TIMEOUT` (504); connection errors, 429 and 5xx → `PROVIDER_UNAVAILABLE` (503); malformed or unknown output → `INVALID_PROVIDER_OUTPUT` (502); refusal → `PROVIDER_REFUSED` (422, status `refused`); 401/403/400 and our own failures → `INTERNAL_ERROR` (500); no key configured → `PROVIDER_UNAVAILABLE` (503). Our separate host is retired: `backend/app.py` now builds **Richard's `contract_app` host with a WS1 component injected** (`backend/components.py`), so status codes, byte and UTF-8 limits, deadlines and result validation all come from the shared host and policy. | Each failure maps to its code and policy status (`http_status`), both at service level and through HTTP (timeout 504, unavailable 503, auth 500, malformed 502, not configured 503, refused 422). |
+| **Finding 3 (P1):** clarification decisions bypassed review routing | `review_reasons()` adds `clarification_required` whenever `needs_clarification`, a non-empty `missing_information`, or `next_action = request_clarification`, for **both providers**. It also adds `unknown_label` for `unknown` issue or intent, `escalation_recommended` and `out_of_scope` for the two fixed signals, and `decision_uncertain` for other uncertainty. This matches HQ27's `decision_reasons()`, so every such decision is `needs_review`. | Each of the three clarification triggers, separately, for Jev and for the fallback. Unknown labels and both signal checks. |
+| **Finding 4 (P1):** adapter tests didn't validate results against HQ27 | Every test that produces a result from a real adapter (Jev or OpenAI fallback, success or failure) runs it through **`validate_result("decisions", request, result)`** before any other assertion (`run()` / `run_fallback()` helpers). HTTP tests validate every response body, and `validate_result` for valid requests. The live test validates real Jev results too. | All 54 decision tests and 21 HTTP tests |
+| **Finding 5 (P2):** requests accepted unknown fields and oversized descriptions | All contract models are closed (`extra="forbid"`), inbound included. `support_ticket_desc` is capped at **16,384 characters** (`MAX_TICKET_CHARACTERS`, asserted equal to `policy.json`). The host rejects both with 400 `INVALID_INPUT` before the component runs. | Unknown field on request and ticket, 16,384 accepted vs 16,385 rejected (pydantic and canonical schema), plus the same through HTTP |
+| **Finding 6 (P2):** malformed provider payloads escaped typed failure handling | `openai_chat.py` checks every shape explicitly (`choices` not a list or empty, choice or message not an object, content not JSON or not an object, truncated output). Jev mapping checks answer, choice, probability and noul types, and a non-string `model` falls back to the requested model. As a last line, `DecisionService` converts any parse error that slips through into `INVALID_PROVIDER_OUTPUT`. | 9 malformed Jev payload shapes and 7 malformed OpenAI payload shapes, all typed |
+| **Finding 7 (P2):** raw provider response text was exposed to callers | Results carry only the canonical code and HQ27's **fixed public message** (`contract_v1.failure`). `ProviderError.detail` keeps a short internal note (provider and HTTP status, **never the upstream body**) and is never copied into a result. The not-configured note stays internal too. | A fake credential echoed in an upstream 400 body appears neither in the result nor in the HTTP response. Every failure message equals the fixed message for its code. |
+
+**Earlier finding 3 (invalid UTF-8 → result.v1 envelope):** covered by Richard's host, which WS1 now uses. `parse_json_bytes` turns undecodable bytes into a 400 `INVALID_INPUT` result.v1 envelope with null IDs. Our HTTP tests post invalid UTF-8 and truncated JSON, and validate the bodies against the canonical result schema. Bodies over 262,144 bytes get 413.
+
+**CI (`contracts-v1`):** the head as reviewed failed `test_no_default_provider_imports_or_environment_loading`, because our root `tests/conftest.py` imported `backend.decisions.jev` and our HTTP tests imported `backend.config` (and with it `dotenv`) at collection time. Now nothing in the test suite imports `backend.config`, the Jev client or `dotenv` at import. The Jev client is imported lazily in `jev_provider()`, live tests import `backend.config` inside the test, and HTTP tests build the shared host with injected fake services. A new test checks in a clean interpreter that importing `backend.app` and `backend.components` loads none of them. Run locally exactly as the workflow does: `uv sync --locked`, baseline `--check` ✅, `pytest` **434 passed, 0 failed**.
+
+## One host, one contract
+
+`backend/app.py` no longer defines routes or its own HTTP mapping. `create_app(services)` returns `backend.contract_app.create_app(component=WS1Component(services))`, and `create_live_app()` is the uvicorn factory that loads `.env` and the real providers (`uv run --locked uvicorn backend.app:create_live_app --factory`). The component validates nothing itself; the shared host validates the request before calling it and the full result with `validate_result` after. The judge routes stay WS3's: our component returns `PROVIDER_UNAVAILABLE` for them, never a fabricated grade. `/healthz` is the shared host's (`mode: injected`), so it no longer reports provider or model names.
 
 ## Changes
 
-**Shared** (`backend/common/`, `backend/app.py`, `backend/config.py`, `pyproject.toml`, `.env.example`)
-- Contracts for ticket.v1, request.v1, decision.v1, generation.v1 and result.v1, plus the result envelope, typed HTTP error mapping and an OpenAI JSON-schema client. The client is used here only by the fallback provider.
-- Thin FastAPI host with `/v1/decisions` and `/healthz`. Services are built from `.env`, and a missing key returns `failed / provider_not_configured` instead of crashing.
-
-**Decisions** (`backend/decisions/`)
-- One fan-out Jev (TypeSafe System One) request per ticket:
-  - 3 Choice questions (`issue_type`, `customer_intent`, `next_action`), keyed by the exact contract labels;
-  - 4 Noul questions (`needs_clarification`, missing order number, missing product, missing problem).
-- Jev's native confidence and probabilities become `uncertainty_reasons`. Nothing is synthesized and no confidence is added to the contract.
-- Typed failures: `provider_timeout`, `provider_unreachable`, `provider_auth`, `provider_rate_limited`, `provider_unavailable`, `provider_bad_request`, `provider_malformed_output`, `provider_unknown_label`, `provider_not_configured`, `model_refusal`.
-- `needs_review` (data kept) for uncertain, unclear, out-of-scope and escalation decisions.
-- `missing_order_id` criteria: an unlabelled `SNX-<digits>` counts as a given order number (live fix for #23).
-- The OpenAI fallback (`openai_fallback.py`) only runs with `DECISION_PROVIDER=openai`. It is **not enabled** and needs approval.
-
-**Fixtures, tests, scripts**
-- `fixtures/ws1/` FX-01, FX-02, FX-04, FX-05 and FX-06, plus `manifest.json`.
-- The 30-ticket dataset.
-- `scripts/live_smoke.py --decisions-only`.
+- `backend/common/contracts.py`: canonical enums, closed models, the 16,384-character ticket limit, canonical `ErrorCode`, and a refused ⇔ `PROVIDER_REFUSED` rule. `GenerationRequest.decision` is required (HQ27).
+- `backend/common/envelope.py`, `http_errors.py`, `openai_chat.py`: canonical codes, fixed messages through `contract_v1.failure`, and explicit payload shape checks.
+- `backend/common/grounding.py`: `ESCALATION_REASON` and `OUT_OF_SCOPE_REASON` constants.
+- `backend/decisions/`: canonical Choice criteria, the two signal Nouls, review routing, typed parse failures. The fallback uses the same criteria (`decision-fallback.v2`).
+- `backend/components.py` (new): `Services` and `WS1Component`.
+- `backend/app.py`: thin factory over the shared host.
+- `backend/config.py`: `services_from_env()`, the only place `.env` is loaded.
+- `scripts/live_smoke.py`: uses `services_from_env()`.
+- `fixtures/ws1/` FX-02, FX-05 and FX-06 regenerated in canonical form, and the manifest updated (HTTP 400/413/504, uppercase codes).
+- `README.md` (WS1 section and Richard's one-line intro note, which said the WS1 routes were not yet adapted) and `CLAUDE.md` updated for the single host, the `uv` workflow and the stacked PRs.
 
 ## Tests
 
-`pytest` on this branch → **51 passed, 1 skipped** (offline: `httpx.MockTransport`, no keys, no network). The skip is the opt-in live test.
+`uv run --locked --extra dev pytest -q -p no:cacheprovider` on this branch → **434 passed, 0 failed** (1 live test deselected by default). That's 100 WS1 tests plus HQ27's 334.
 
-| File | Tests |
+| WS1 file | Tests |
 |---|---|
-| `test_contracts.py` | 18 |
-| `test_decisions.py` | 27 |
-| `test_http.py` | 6 |
+| `test_contracts.py` | 25 |
+| `test_decisions.py` | 54 |
+| `test_http.py` | 21 |
 
-`$env:RUN_LIVE="1"; pytest -m live` → **1 passed** (real Jev call).
-
-Coverage includes native mapping, FX-01→FX-02, FX-04→FX-05, timeout→FX-06, unknown labels and multi-issue tickets, HTTP and malformed failures, and fallback mapping and refusal.
+`$env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live` → **1 passed** (real Jev, both results validated with `validate_result`).
 
 ## Live evidence
 
-Run on Oct 16, 2026 with a real key.
+Runs on Oct 18, 2026 with a real key: `jev-latest` → **`jev-1.13.0`**, canonical questions, one Jev-only pass over all 30 tickets. Raw evidence is in local `evidence/` (gitignored).
 
-- **Model:** `jev-latest` → **`jev-1.13.0`**. Every call returned a typed result with no errors.
-- **Runs:** tickets 1, 3, 18, 21, 23, 4, 11, 22, 24 and 10, all 30 tickets as part of the end-to-end run, plus one raw Jev pass over all 30 for confidence statistics.
-- **All 30:** 7 `completed`, 23 `needs_review`, 0 failed.
-- **Evidence files:** raw evidence is in local `evidence/` (gitignored, not committed).
-
-| # | Trap | Decision |
+| Ticket | Trap | Canonical decision |
 |---|---|---|
-| 3, 5, 8, 17 | Too vague | `unclear` or `request_clarification`, missing order number, product and problem listed |
-| 18 | DoorDash, not ShopNest | `out_of_scope` / `redirect_out_of_scope` |
-| 4 | Duplicate charge | `duplicate_charge` / `investigate_payment` |
-| 1, 10, 24 | BBB, consumer-protection, FTC/attorney threats | `escalate_to_specialist` |
-| 23 | `SNX-3301. DOA unit.` | Before the criteria fix: "order number" listed as missing. After: only the unnamed product |
-| 24 | SNX-8112 given | Before: "order number" listed as missing (p=0.53). After: not listed |
+| ticket 3 | Too vague | `unknown` / `unknown` / `request_clarification` → `clarification_required`, `unknown_label` |
+| ticket 18 | DoorDash, not ShopNest | `out_of_scope` signal (p=0.89) → `out_of_scope` review reason |
+| ticket 23 | `SNX-3301. DOA unit.` | `damaged_item` / `replacement_request` / `route_to_agent`, no "order number" missing |
+| ticket 4 | Duplicate charge | `billing_issue` / `refund_request` / `review_refund_request` |
+| tickets 1, 10, 11, 15, 24 | BBB, consumer-protection, bank-dispute, supervisor, FTC/attorney | escalation signal p ≥ 0.86 → `escalation_recommended` |
+| ticket 27 | Return-window question | `return_request` / `other` / `route_to_agent` |
 
 ## Human check
 
-I (Adam) reviewed the live decisions for all 30 tickets (`smoke-20261016-230516`, plus the 10-ticket runs `223428` and `224042`) against the ticket traps.
+I (Adam) reviewed the canonical decisions for all 30 tickets from the Oct 18 Jev pass against the ticket traps.
 
 | Tickets | Labels sensible | Missing info correct | Notes |
 |---|---|---|---|
-| 1, 3, 4, 10, 11, 18, 21, 22, 23, 24 | [x] | [x] | #11 is not escalated by Jev (`investigate_payment`). HQ03/HQ04 add a deterministic threat guard for it. |
-| Other 20 | [x] | [x] | #6 and #20 come back `completed` with `request_clarification`. #14 "SNX-441" is not flagged as incomplete. |
+| tickets 1, 3, 4, 10, 11, 18, 21, 22, 23, 24 | [x] | [x] | Ticket 18 is labelled `delivery_issue` but carries the out-of-scope signal, which routes it to review |
+| other 20 tickets | [x] | [x] | "product" is often reported missing even when an order number is given (see the threshold proposal) |
 
 - [x] I confirm I reviewed the decisions for all 30 tickets.
 
 ## Unresolved / needs approval
 
-- **Runtime/stack:** Python 3.10+, FastAPI, pydantic v2, httpx, pytest. Verified on Python 3.11.
-- **Label sets** for `issue_type`, `customer_intent` and `next_action` (`contracts.py`).
-- **Decision provider:** `jev-latest` → `jev-1.13.0`. Fallback provider and its spend budget are not enabled.
-- **Jev thresholds: proposal (nothing changed in code).** Current settings: 0.60 choice floor, 0.30 runner-up, 0.50 noul yes, 0.35 to 0.65 borderline. Measured on all 30 dataset tickets:
+- **Runtime/stack:** Python 3.12 via uv (HQ27 pin), package floor 3.10. FastAPI, pydantic v2, httpx, jsonschema.
+- **Decision provider:** `jev-latest` → `jev-1.13.0`. Fallback provider not enabled.
+- **Jev thresholds: re-measured proposal (nothing changed in code).** Current settings: 0.60 choice floor, 0.30 runner-up, 0.50 noul yes, 0.35 to 0.65 borderline. One Jev-only pass over all 30 tickets with the canonical questions (Oct 18):
 
   | question | min | median | max | < 0.60 today |
   |---|---|---|---|---|
-  | issue_type | 0.53 | 1.00 | 1.00 | 1 / 30 |
-  | customer_intent | 0.36 | 1.00 | 1.00 | 7 / 30 |
-  | next_action | 0.43 | 0.74 | 1.00 | 12 / 30 |
+  | issue_type | 0.76 | 1.00 | 1.00 | 0 / 30 |
+  | customer_intent | 0.51 | 0.96 | 1.00 | 3 / 30 |
+  | next_action | 0.29 | 0.89 | 1.00 | 7 / 30 |
 
-  With today's settings, **23 / 30 decisions come back `needs_review`, 13 of them only because of `decision_uncertain`**, so the flag barely routes anything. The low next_action scores are mostly two defensible actions splitting the vote (escalate vs. start a replacement), not wrong answers. The borderline `needs_clarification` noul fires on 6 tickets.
+  Asking Jev in the canonical vocabulary removed most low-confidence noise (`issue_type` never drops below 0.76). **26 / 30 decisions come back `needs_review`, but only 1 because of uncertainty alone.** The driver is now HQ27's rule that any `missing_information` or clarification signal requires review: `clarification_required` fires on 19 / 30.
 
-  Proposed:
-  - Keep `issue_type` at **0.60**.
-  - Lower `customer_intent` to **0.50**. Scores below that are real ambiguity: #8 (0.48 vs 0.47) and #25 (0.44 vs 0.47) are near ties.
-  - Lower `next_action` to **0.45**.
-  - Narrow the noul borderline band to **0.40 to 0.60**.
-
-  Simulated on the same raw answers, that gives **17 / 30 `needs_review`, 7 of them uncertainty-only**. Going further (`customer_intent` 0.40) gives 14 / 4 but stops flagging those near ties.
-- **Retries and timeouts:** no retries yet. Jev timeout is 20 s.
-- **HTTP status mapping** as above.
-- **Swap to the HQ01 canonical contracts** when published.
+  Proposed, each simulated on the same raw answers:
+  1. **Choice floors:** keep `issue_type` 0.60, lower `customer_intent` to 0.50 and `next_action` to 0.45, narrow the noul borderline band to 0.40 to 0.60. This cuts `decision_uncertain` from 15 tickets to 5 but changes the review count by 0, because those tickets need review for other reasons anyway.
+  2. **Product rule (code, not a threshold):** report "product or item involved" as missing only when the order number is also missing, since an order number identifies the product. Result: 23 / 30, and `clarification_required` drops from 19 to 14 (tickets 13, 26 and 28 become `completed`).
+  3. **Escalation cutoff 0.75 instead of 0.50:** escalation then fires on exactly tickets 1, 10, 11, 15 and 24 (legal, regulatory, bank-dispute and supervisor requests). At 0.50 it also catches tickets 2, 4, 21, 22 and 23 (p 0.51 to 0.72). The trade-off: ticket 22's safety risk (p 0.69) would then rely on the HQ30 safety guard downstream.
+  4. **All three together:** 20 / 30 `needs_review`.
+- **Retries and timeouts:** none, per HQ27 (`automatic_retries: 0`). Jev 20 s, matching the decisions deadline.
 
 ## Known limitations
 
-- **Jev drift:** confidence scores move by about ±0.05 between identical runs, and labels flipped on #13, #25 and #27, so any floor near a cluster is unstable. 30 tickets is a small tuning set, and the floors should be rechecked against the WS3 judged fixtures.
-- **Incomplete order numbers:** "SNX-441" (#14) isn't flagged as incomplete by Jev.
-- **Clarification routing:** #6, which has two possible order numbers, and the vague #20 come back `completed` with `next_action=request_clarification` rather than `needs_review`. n8n should route on `next_action` as well as `status`.
-- **Missed escalation:** #11's bank-dispute threat isn't escalated by Jev. The deterministic `threat_requires_priority_review` guard in HQ03/HQ04 covers it downstream.
+- **Jev drift:** scores move by about ±0.05 between identical runs, so cutoffs near a cluster (escalation p 0.51 to 0.54 on tickets 2, 21 and 23) are unstable. 30 tickets is a small tuning set.
+- **Incomplete order numbers:** "SNX-441" (ticket 14) isn't flagged as incomplete.
+- **Coarse canonical labels:** "deliver it or refund me" maps to intent `other` by design (ticket 24), and payment failures and replacements both route to `route_to_agent`.
+- **Guards are keyword heuristics.** Review reasons flag for review and never block or rewrite. Human review is the backstop.

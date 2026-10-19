@@ -1,16 +1,20 @@
 {
-  "note": "WS1 provisional fixtures. IDs follow the FX numbering used in the HQ issues; HQ01 (#27) canonical fixtures supersede these. Result fixtures were produced by the real WS1 code from fake provider answers and are asserted exactly by the tests.",
+  "note": "WS1 adapter fixtures. They conform to the HQ27 canonical v1 contracts (contracts/v1, checked by tests/test_contracts.py); the shared canonical fixtures live in fixtures/contracts/v1. Result fixtures were produced by the real WS1 code from fake provider answers and are asserted exactly by the tests.",
   "fixtures": [
     {"id": "FX-01", "file": "FX-01_request.json", "kind": "request.v1", "label": "valid", "used_by": ["POST /v1/decisions"], "expected_http": 200},
-    {"id": "FX-02", "file": "FX-02_decision_result.json", "kind": "result.v1/decision.v1", "label": "valid", "from": "FX-01", "expected_status": "completed", "route": "continue"},
+    {"id": "FX-02", "file": "FX-02_decision_result.json", "kind": "result.v1/decision.v1", "label": "valid", "from": "FX-01", "expected_status": "completed", "expected_http": 200},
     {"id": "FX-04", "file": "FX-04_request_incomplete.json", "kind": "request.v1", "label": "valid", "note": "dataset ticket 3: 'not working. please help.'", "expected_http": 200},
-    {"id": "FX-05", "file": "FX-05_decision_result_incomplete.json", "kind": "result.v1/decision.v1", "label": "semantic-review", "from": "FX-04", "expected_status": "needs_review", "route": "human_review"},
-    {"id": "FX-06", "file": "FX-06_decision_timeout.json", "kind": "result.v1", "label": "failure", "from": "provider timeout", "expected_status": "failed", "route": "error"}
+    {"id": "FX-05", "file": "FX-05_decision_result_incomplete.json", "kind": "result.v1/decision.v1", "label": "semantic-review", "from": "FX-04", "expected_status": "needs_review", "expected_http": 200, "review_reasons": ["clarification_required", "unknown_label"]},
+    {"id": "FX-06", "file": "FX-06_decision_timeout.json", "kind": "result.v1", "label": "failure", "from": "provider timeout", "expected_status": "failed", "expected_http": 504}
   ],
   "invalid_request_cases": [
-    {"case": "blank support_ticket_desc", "expected_http": 422, "error_code": "invalid_request"},
-    {"case": "numeric support_ticket_id", "expected_http": 422, "error_code": "invalid_request"},
-    {"case": "missing support_ticket_desc", "expected_http": 422, "error_code": "invalid_request"},
-    {"case": "truncated JSON bytes", "expected_http": 400, "error_code": "malformed_json"}
+    {"case": "blank support_ticket_desc", "expected_http": 400, "error_code": "INVALID_INPUT"},
+    {"case": "numeric support_ticket_id", "expected_http": 400, "error_code": "INVALID_INPUT"},
+    {"case": "unknown field", "expected_http": 400, "error_code": "INVALID_INPUT"},
+    {"case": "support_ticket_desc over 16,384 characters", "expected_http": 400, "error_code": "INVALID_INPUT"},
+    {"case": "unsupported schema_version", "expected_http": 400, "error_code": "UNSUPPORTED_VERSION"},
+    {"case": "truncated JSON bytes", "expected_http": 400, "error_code": "INVALID_INPUT"},
+    {"case": "invalid UTF-8 bytes", "expected_http": 400, "error_code": "INVALID_INPUT"},
+    {"case": "body over 262,144 bytes", "expected_http": 413, "error_code": "INVALID_INPUT"}
   ]
 }

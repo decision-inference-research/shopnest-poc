@@ -9,9 +9,9 @@
       "id": "typesafe-jev",
       "version": "jev-1.13.0"
     },
-    "issue_type": "delivery_delay",
-    "customer_intent": "delivery_or_status_update",
-    "next_action": "investigate_shipment",
+    "issue_type": "delivery_issue",
+    "customer_intent": "status_update",
+    "next_action": "check_order_status",
     "needs_clarification": false,
     "missing_information": [],
     "uncertainty_reasons": []
