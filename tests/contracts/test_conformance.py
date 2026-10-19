@@ -68,6 +68,17 @@ def test_manifest_validity_and_routes(case, client):
                 validate_result(case["operation"], request_for(case["operation"]), value)
 
 
+@pytest.mark.parametrize("case", [case for case in MANIFEST["cases"] if case["validity"] in ("valid", "semantic-review") and case["schema"] and case["schema"].endswith(".request")], ids=lambda x: x["id"])
+def test_manifest_valid_fixture_outcomes(case, client):
+    value = load_json(FIXTURES / case["path"])
+    operation = case.get("operation") or "decisions"
+    response = client.post(OPERATIONS[operation]["path"], json=value)
+    result = response.json()
+    assert response.status_code == case["expected"]["http_status"]
+    assert result["status"] == case["expected"]["status"]
+    assert route(result) == case["expected"]["route"]
+
+
 def test_checksums_cover_every_schema_and_fixture():
     paths = {str(path.relative_to(ROOT)).replace("\\", "/")
              for directory in (SCHEMAS, FIXTURES) for path in directory.rglob("*")
