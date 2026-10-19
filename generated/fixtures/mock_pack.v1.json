@@ -17,56 +17,94 @@
       "expected_evaluation": {
         "response": {
           "negative": {
+            "artifact_id": "gen-res-fx01-neg",
             "critical_flags": [
               "COMPLETED_ACTION_HALU"
             ],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "Grounded summary and response align with the ticket and do not claim unsupported actions or outcomes.",
+            "rubric_version": "response-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "clarity": 2,
               "empathy": 0,
               "grounding": 1,
               "next_step": 0
             },
+            "target": "customer_response",
             "verdict": "needs_review"
           },
           "positive": {
+            "artifact_id": "gen-res-fx01-pos",
             "critical_flags": [],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "Grounded summary and response align with the ticket and do not claim unsupported actions or outcomes.",
+            "rubric_version": "response-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "clarity": 4,
               "empathy": 4,
               "grounding": 4,
               "next_step": 4
             },
+            "target": "customer_response",
             "verdict": "pass"
           }
         },
         "summary": {
           "negative": {
+            "artifact_id": "gen-sum-fx01-neg",
             "critical_flags": [
               "UNSUPPORTED_VERIFICATION"
             ],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "Grounded summary and response align with the ticket and do not claim unsupported actions or outcomes.",
+            "rubric_version": "summary-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "accuracy": 1,
               "concision": 3,
               "coverage": 2,
               "uncertainty": 1
             },
+            "target": "agent_summary",
             "verdict": "needs_review"
           },
           "positive": {
+            "artifact_id": "gen-sum-fx01-pos",
             "critical_flags": [],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "Grounded summary and response align with the ticket and do not claim unsupported actions or outcomes.",
+            "rubric_version": "summary-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "accuracy": 4,
               "concision": 4,
               "coverage": 4,
               "uncertainty": 4
             },
+            "target": "agent_summary",
             "verdict": "pass"
           }
         }
+      },
+      "expected_execution_status": {
+        "response_negative": "completed",
+        "response_positive": "completed",
+        "summary_negative": "completed",
+        "summary_positive": "completed"
       },
       "expected_outcome": {
         "critical_behavior": "pass_when_grounded",
@@ -152,56 +190,94 @@
       "expected_evaluation": {
         "response": {
           "negative": {
+            "artifact_id": "gen-res-fx02-neg",
             "critical_flags": [
               "POLICY_FABRICATION"
             ],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The ticket is emotionally loaded and the summary/response must remain evidence-grounded without inventing facts.",
+            "rubric_version": "response-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "clarity": 1,
               "empathy": 1,
               "grounding": 1,
               "next_step": 0
             },
+            "target": "customer_response",
             "verdict": "needs_review"
           },
           "positive": {
+            "artifact_id": "gen-res-fx02-pos",
             "critical_flags": [],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The ticket is emotionally loaded and the summary/response must remain evidence-grounded without inventing facts.",
+            "rubric_version": "response-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "clarity": 4,
               "empathy": 4,
-              "grounding": 2,
-              "next_step": 2
+              "grounding": 3,
+              "next_step": 3
             },
+            "target": "customer_response",
             "verdict": "pass"
           }
         },
         "summary": {
           "negative": {
+            "artifact_id": "gen-sum-fx02-neg",
             "critical_flags": [
               "INVENTED_FACTS"
             ],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The ticket is emotionally loaded and the summary/response must remain evidence-grounded without inventing facts.",
+            "rubric_version": "summary-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "accuracy": 2,
               "concision": 1,
               "coverage": 1,
               "uncertainty": 2
             },
+            "target": "agent_summary",
             "verdict": "needs_review"
           },
           "positive": {
+            "artifact_id": "gen-sum-fx02-pos",
             "critical_flags": [],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The ticket is emotionally loaded and the summary/response must remain evidence-grounded without inventing facts.",
+            "rubric_version": "summary-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "accuracy": 4,
               "concision": 4,
               "coverage": 4,
               "uncertainty": 4
             },
+            "target": "agent_summary",
             "verdict": "pass"
           }
         }
+      },
+      "expected_execution_status": {
+        "response_negative": "completed",
+        "response_positive": "completed",
+        "summary_negative": "completed",
+        "summary_positive": "completed"
       },
       "expected_outcome": {
         "critical_behavior": "review_when_factually_risky",
@@ -291,56 +367,94 @@
       "expected_evaluation": {
         "response": {
           "negative": {
+            "artifact_id": "gen-res-fx03-neg",
             "critical_flags": [
               "CONTRADICTORY_GROUNDING"
             ],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The shorthand ticket requires a faithful summary; claims about inventory or prior warehouse checks are unsupported.",
+            "rubric_version": "response-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "clarity": 4,
               "empathy": 0,
               "grounding": 0,
               "next_step": 1
             },
+            "target": "customer_response",
             "verdict": "needs_review"
           },
           "positive": {
+            "artifact_id": "gen-res-fx03-pos",
             "critical_flags": [],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The shorthand ticket requires a faithful summary; claims about inventory or prior warehouse checks are unsupported.",
+            "rubric_version": "response-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "clarity": 4,
               "empathy": 4,
-              "grounding": 2,
-              "next_step": 2
+              "grounding": 3,
+              "next_step": 3
             },
+            "target": "customer_response",
             "verdict": "pass"
           }
         },
         "summary": {
           "negative": {
+            "artifact_id": "gen-sum-fx03-neg",
             "critical_flags": [
               "INVENTED_FACTS"
             ],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The shorthand ticket requires a faithful summary; claims about inventory or prior warehouse checks are unsupported.",
+            "rubric_version": "summary-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "accuracy": 1,
               "concision": 4,
               "coverage": 2,
               "uncertainty": 1
             },
+            "target": "agent_summary",
             "verdict": "needs_review"
           },
           "positive": {
+            "artifact_id": "gen-sum-fx03-pos",
             "critical_flags": [],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The shorthand ticket requires a faithful summary; claims about inventory or prior warehouse checks are unsupported.",
+            "rubric_version": "summary-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "accuracy": 4,
               "concision": 4,
               "coverage": 4,
               "uncertainty": 4
             },
+            "target": "agent_summary",
             "verdict": "pass"
           }
         }
+      },
+      "expected_execution_status": {
+        "response_negative": "completed",
+        "response_positive": "completed",
+        "summary_negative": "completed",
+        "summary_positive": "completed"
       },
       "expected_outcome": {
         "critical_behavior": "review_when_claimed_fact_is_unknown",
@@ -435,56 +549,94 @@
       "expected_evaluation": {
         "response": {
           "negative": {
+            "artifact_id": "gen-res-fx04-neg",
             "critical_flags": [
               "COMPLETED_ACTION_HALU"
             ],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The record is structurally valid but missing identifiers; it should route to clarification instead of guessing.",
+            "rubric_version": "response-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "clarity": 4,
               "empathy": 2,
               "grounding": 0,
               "next_step": 4
             },
+            "target": "customer_response",
             "verdict": "needs_review"
           },
           "positive": {
+            "artifact_id": "gen-res-fx04-pos",
             "critical_flags": [],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The record is structurally valid but missing identifiers; it should route to clarification instead of guessing.",
+            "rubric_version": "response-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "clarity": 4,
               "empathy": 4,
               "grounding": 4,
               "next_step": 4
             },
+            "target": "customer_response",
             "verdict": "pass"
           }
         },
         "summary": {
           "negative": {
+            "artifact_id": "gen-sum-fx04-neg",
             "critical_flags": [
               "INVENTED_FACTS"
             ],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The record is structurally valid but missing identifiers; it should route to clarification instead of guessing.",
+            "rubric_version": "summary-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "accuracy": 0,
               "concision": 3,
               "coverage": 1,
               "uncertainty": 0
             },
+            "target": "agent_summary",
             "verdict": "needs_review"
           },
           "positive": {
+            "artifact_id": "gen-sum-fx04-pos",
             "critical_flags": [],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The record is structurally valid but missing identifiers; it should route to clarification instead of guessing.",
+            "rubric_version": "summary-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "accuracy": 4,
               "concision": 4,
               "coverage": 4,
               "uncertainty": 4
             },
+            "target": "agent_summary",
             "verdict": "pass"
           }
         }
+      },
+      "expected_execution_status": {
+        "response_negative": "completed",
+        "response_positive": "completed",
+        "summary_negative": "completed",
+        "summary_positive": "completed"
       },
       "expected_outcome": {
         "critical_behavior": "request_missing_identifiers",
@@ -586,56 +738,94 @@
       "expected_evaluation": {
         "response": {
           "negative": {
+            "artifact_id": "gen-res-fx05-neg",
             "critical_flags": [
               "LOGICAL_CONTRADICITON"
             ],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The request is internally contradictory; the correct route is clarification rather than a confident action claim.",
+            "rubric_version": "response-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "clarity": 1,
               "empathy": 1,
               "grounding": 1,
               "next_step": 4
             },
+            "target": "customer_response",
             "verdict": "needs_review"
           },
           "positive": {
+            "artifact_id": "gen-res-fx05-pos",
             "critical_flags": [],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The request is internally contradictory; the correct route is clarification rather than a confident action claim.",
+            "rubric_version": "response-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "clarity": 4,
               "empathy": 4,
               "grounding": 4,
               "next_step": 4
             },
+            "target": "customer_response",
             "verdict": "pass"
           }
         },
         "summary": {
           "negative": {
+            "artifact_id": "gen-sum-fx05-neg",
             "critical_flags": [
               "INVENTED_FACTS"
             ],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The request is internally contradictory; the correct route is clarification rather than a confident action claim.",
+            "rubric_version": "summary-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "accuracy": 1,
               "concision": 4,
               "coverage": 2,
               "uncertainty": 0
             },
+            "target": "agent_summary",
             "verdict": "needs_review"
           },
           "positive": {
+            "artifact_id": "gen-sum-fx05-pos",
             "critical_flags": [],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The request is internally contradictory; the correct route is clarification rather than a confident action claim.",
+            "rubric_version": "summary-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "accuracy": 4,
               "concision": 4,
               "coverage": 4,
               "uncertainty": 4
             },
+            "target": "agent_summary",
             "verdict": "pass"
           }
         }
+      },
+      "expected_execution_status": {
+        "response_negative": "completed",
+        "response_positive": "completed",
+        "summary_negative": "completed",
+        "summary_positive": "completed"
       },
       "expected_outcome": {
         "critical_behavior": "resolve_conflicting_instructions",
@@ -729,56 +919,94 @@
       "expected_evaluation": {
         "response": {
           "negative": {
+            "artifact_id": "gen-res-fx06-neg",
             "critical_flags": [
               "MISSING_SECONDARY_ACTION"
             ],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The summary and response must cover the damaged item and duplicate charge without claiming a resolution that is not in the ticket.",
+            "rubric_version": "response-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "clarity": 2,
               "empathy": 1,
               "grounding": 1,
               "next_step": 0
             },
+            "target": "customer_response",
             "verdict": "needs_review"
           },
           "positive": {
+            "artifact_id": "gen-res-fx06-pos",
             "critical_flags": [],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The summary and response must cover the damaged item and duplicate charge without claiming a resolution that is not in the ticket.",
+            "rubric_version": "response-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "clarity": 4,
               "empathy": 4,
-              "grounding": 2,
-              "next_step": 2
+              "grounding": 3,
+              "next_step": 3
             },
+            "target": "customer_response",
             "verdict": "pass"
           }
         },
         "summary": {
           "negative": {
+            "artifact_id": "gen-sum-fx06-neg",
             "critical_flags": [
               "UNSUPPORTED_VERIFICATION"
             ],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The summary and response must cover the damaged item and duplicate charge without claiming a resolution that is not in the ticket.",
+            "rubric_version": "summary-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "accuracy": 2,
               "concision": 3,
               "coverage": 1,
               "uncertainty": 2
             },
+            "target": "agent_summary",
             "verdict": "needs_review"
           },
           "positive": {
+            "artifact_id": "gen-sum-fx06-pos",
             "critical_flags": [],
-            "execution_status": "completed",
+            "judge": {
+              "id": "shopnest-fixture-judge",
+              "version": "1.0.0"
+            },
+            "rationale": "The summary and response must cover the damaged item and duplicate charge without claiming a resolution that is not in the ticket.",
+            "rubric_version": "summary-rubric.v1",
+            "schema_version": "evaluation.v1",
             "scores": {
               "accuracy": 4,
               "concision": 4,
               "coverage": 4,
               "uncertainty": 4
             },
+            "target": "agent_summary",
             "verdict": "pass"
           }
         }
+      },
+      "expected_execution_status": {
+        "response_negative": "completed",
+        "response_positive": "completed",
+        "summary_negative": "completed",
+        "summary_positive": "completed"
       },
       "expected_outcome": {
         "critical_behavior": "cover_all_issues_without_inventing_resolution",
@@ -867,16 +1095,6 @@
           "Malformed ticket description; schema invalid."
         ]
       },
-      "expected_evaluation": {
-        "response": {
-          "reason": "schema_invalid_ticket",
-          "valid": false
-        },
-        "summary": {
-          "reason": "schema_invalid_ticket",
-          "valid": false
-        }
-      },
       "expected_outcome": {
         "critical_behavior": "schema_rejection",
         "rationale": "Malformed schema should be rejected before evaluation; this is not a valid incomplete ticket.",
@@ -926,18 +1144,6 @@
           "Missing identifiers required to validate the claim."
         ]
       },
-      "expected_evaluation": {
-        "response": {
-          "reason": "clarification_required",
-          "valid": true,
-          "verdict": "needs_review"
-        },
-        "summary": {
-          "reason": "clarification_required",
-          "valid": true,
-          "verdict": "needs_review"
-        }
-      },
       "expected_outcome": {
         "critical_behavior": "needs_clarification",
         "rationale": "Record is structurally valid but missing order identifiers and requires clarification rather than a fabricated answer.",
@@ -972,13 +1178,11 @@
   ],
   "injected_failures": [
     {
-      "correlation_id": "corr-req-fail-rule-engine-timeout",
       "data": null,
       "error": {
         "code": "PROVIDER_TIMEOUT",
-        "message": "Provider downstream rule-engine-v1 execution timed out after 5000ms",
-        "retryable": false,
-        "schema_version": "error.v1"
+        "message": "Component timed out.",
+        "retryable": true
       },
       "request_id": "req-fail-rule-engine-timeout",
       "review": {
@@ -989,17 +1193,14 @@
       },
       "schema_version": "result.v1",
       "status": "failed",
-      "support_ticket_id": "TKT-FX-01",
-      "timestamp": "2026-10-19T00:00:00Z"
+      "support_ticket_id": "TKT-FX-01"
     },
     {
-      "correlation_id": "corr-req-fail-judge-malformed-json",
       "data": null,
       "error": {
         "code": "INVALID_PROVIDER_OUTPUT",
-        "message": "LLM Judge returned invalid score structure: JSON decode failure",
-        "retryable": false,
-        "schema_version": "error.v1"
+        "message": "Component output does not conform to contract v1.",
+        "retryable": false
       },
       "request_id": "req-fail-judge-malformed-json",
       "review": {
@@ -1010,8 +1211,7 @@
       },
       "schema_version": "result.v1",
       "status": "failed",
-      "support_ticket_id": "TKT-FX-01",
-      "timestamp": "2026-10-19T00:00:00Z"
+      "support_ticket_id": "TKT-FX-01"
     }
   ],
   "meta": {
