@@ -1,4 +1,10 @@
-"""Common generation flow: build prompt -> call model -> validate -> generation.v1 in result.v1."""
+"""Common generation flow: build prompt -> call model -> validate -> generation.v1 in result.v1.
+
+HQ27: the request always carries the decision; any review signal on that decision
+(HQ27 decision_reasons) is propagated as `decision_requires_review`, so a usable but
+uncertain decision never yields a `completed` generation. Failures use canonical
+codes and fixed messages.
+"""
 
 from __future__ import annotations
 
@@ -6,6 +12,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
+from pydantic import ValidationError
+
+from ..common import contract_v1
 from ..common.contracts import Decision, Generation, GenerationKind, GenerationRequest, ProviderInfo, Result
 from ..common.envelope import ProviderError, failure, from_provider_error, success
 from ..common.openai_chat import JsonChatModel, ModelReply
@@ -31,9 +40,7 @@ class GenerationSettings:
     max_tokens: int
 
 
-def describe_decision(decision: Optional[Decision]) -> str:
-    if decision is None:
-        return "No classifier decision was supplied. Work from the ticket text alone."
+def describe_decision(decision: Decision) -> str:
     lines = [
         "Classifier decision (a hint that may be wrong; the ticket text always wins):",
         f"- issue_type: {decision.issue_type}",
@@ -80,10 +87,15 @@ class GenerationService:
     def checks(self, req: GenerationRequest, text: str, unknowns: list[str]) -> list[str]:
         return []
 
+    @staticmethod
+    def decision_review(req: GenerationRequest) -> list[str]:
+        """HQ27: a decision that needs review keeps that signal downstream."""
+        return ["decision_requires_review"] if contract_v1.decision_reasons(req.decision.model_dump(mode="json")) else []
+
     def generate(self, req: GenerationRequest) -> Result:
         rid, tid = req.request_id, req.ticket.support_ticket_id
         if self.model is None:
-            return failure(rid, tid, "provider_not_configured", self._not_configured_reason or "no generation model configured")
+            return failure(rid, tid, "PROVIDER_UNAVAILABLE")
         try:
             reply: ModelReply = self.model.complete_json(
                 system=self.system_prompt,
@@ -99,19 +111,22 @@ class GenerationService:
         text = reply.content.get(self.text_field)
         raw_unknowns = reply.content.get("unknowns", [])
         if not isinstance(text, str) or not text.strip():
-            return failure(rid, tid, "provider_malformed_output", f"model returned no usable '{self.text_field}' text")
+            return failure(rid, tid, "INVALID_PROVIDER_OUTPUT")
         if not isinstance(raw_unknowns, list) or not all(isinstance(u, str) for u in raw_unknowns):
-            return failure(rid, tid, "provider_malformed_output", "model 'unknowns' is not a list of strings")
+            return failure(rid, tid, "INVALID_PROVIDER_OUTPUT")
         text = text.strip()
         unknowns = clean_unknowns(raw_unknowns)
 
-        generation = Generation(
-            artifact_id=self.artifact_id(req),
-            kind=self.kind,
-            text=text,
-            generator=ProviderInfo(id=self.model.provider_id, version=reply.model),
-            prompt_version=self.prompt_version,
-            source_ticket_id=tid,
-            unknowns=unknowns,
-        )
-        return success(rid, tid, generation, self.checks(req, text, unknowns))
+        try:
+            generation = Generation(
+                artifact_id=self.artifact_id(req),
+                kind=self.kind,
+                text=text,
+                generator=ProviderInfo(id=self.model.provider_id, version=reply.model),
+                prompt_version=self.prompt_version,
+                source_ticket_id=tid,
+                unknowns=unknowns,
+            )
+        except ValidationError:
+            return failure(rid, tid, "INVALID_PROVIDER_OUTPUT")
+        return success(rid, tid, generation, self.checks(req, text, unknowns) + self.decision_review(req))

@@ -1,19 +1,36 @@
-"""HQ03: summary prompt input, output validation, grounding checks and failure paths."""
+"""HQ29: summary prompt input, output validation, grounding checks and failure paths.
+
+Every summary result is run through HQ27's validate_result("summaries", request, result).
+"""
 
 import json
 
 import httpx
 import pytest
+from pydantic import ValidationError
 
 from backend.generation.base import GenerationSettings
+from backend.common.grounding import ESCALATION_REASON
 from backend.summary.service import SummaryService
-from tests.conftest import decision, gen_request, json_response, load_fixture, openai_body, openai_model, raise_timeout
+from tests.conftest import assert_conforms, decision, gen_request, json_response, load_fixture, openai_body, openai_model, raise_timeout
 
 SETTINGS = GenerationSettings(temperature=0.2, max_tokens=300)
 
 
-def service(handler, seen=None) -> SummaryService:
-    return SummaryService(openai_model(handler, seen), SETTINGS)
+class _Checked:
+    """A SummaryService whose every result must pass validate_result."""
+
+    def __init__(self, svc: SummaryService):
+        self.svc = svc
+
+    def generate(self, req):
+        result = self.svc.generate(req)
+        assert_conforms("summaries", req, result)
+        return result
+
+
+def service(handler, seen=None) -> _Checked:
+    return _Checked(SummaryService(openai_model(handler, seen), SETTINGS))
 
 
 def reply(summary="Customer reports order SNX-1234 has not arrived and asks for a status update.", unknowns=None):
@@ -28,13 +45,15 @@ def test_prompt_carries_ticket_decision_and_settings(seen):
     system, user = body["messages"][0]["content"], body["messages"][1]["content"]
     assert "Never invent" in system
     assert "SNX-1234" in user and "TKT-001" in user
-    assert "issue_type: delivery_delay" in user and "ticket text always wins" in user
+    assert "issue_type: delivery_issue" in user and "ticket text always wins" in user
 
 
-def test_raw_ticket_baseline_without_decision(seen):
-    result = service(reply(), seen).generate(gen_request(decision=None))
-    assert result.status == "completed"
-    assert "No classifier decision was supplied" in json.loads(seen[0].content)["messages"][1]["content"]
+def test_generation_request_requires_decision():
+    """HQ27 supersedes the old raw-ticket baseline: a summary request must carry a decision."""
+    body = gen_request().model_dump(mode="json")
+    del body["decision"]
+    with pytest.raises(ValidationError):
+        type(gen_request()).model_validate(body)
 
 
 def test_normal_ticket_fx07():
@@ -53,11 +72,11 @@ def test_generation_metadata_and_correlation():
 
 
 def test_incomplete_ticket_keeps_unknowns():
-    d = decision(issue_type="unclear", customer_intent="unclear", next_action="request_clarification", needs_clarification=True, missing_information=["order number"])
+    d = decision(issue_type="unknown", customer_intent="unknown", next_action="request_clarification", needs_clarification=True, missing_information=["order number"])
     result = service(reply("Customer says something is not working but gives no details.", ["order number", "product", "problem description"])).generate(
         gen_request("not working. please help.", decision=d)
     )
-    assert result.status == "completed"
+    assert result.status == "needs_review" and result.review.reasons == ["decision_requires_review"]
     assert result.data.unknowns == ["order number", "product", "problem description"]
 
 
@@ -89,34 +108,57 @@ def test_overlong_summary_flagged():
 )
 def test_malformed_model_output_fails(content):
     result = service(json_response(openai_body(content))).generate(gen_request())
-    assert result.status == "failed" and result.error.code == "provider_malformed_output" and result.data is None
+    assert result.status == "failed" and result.error.code == "INVALID_PROVIDER_OUTPUT" and result.data is None
 
 
 def test_non_json_content_fails():
     result = service(json_response(openai_body("Sure! Here is the summary: ..."))).generate(gen_request())
-    assert result.error.code == "provider_malformed_output"
+    assert result.error.code == "INVALID_PROVIDER_OUTPUT"
 
 
 def test_truncated_output_fails():
     result = service(json_response(openai_body('{"summary": "Cust', finish="length"))).generate(gen_request())
-    assert result.error.code == "provider_truncated_output"
+    assert result.error.code == "INVALID_PROVIDER_OUTPUT"
 
 
 def test_model_failure_paths():
-    assert service(raise_timeout).generate(gen_request()).error.code == "provider_timeout"
-    assert service(json_response({}, 500)).generate(gen_request()).error.code == "provider_unavailable"
-    assert service(json_response({}, 401)).generate(gen_request()).error.code == "provider_auth"
-    assert service(lambda r: httpx.Response(200, json={"choices": []})).generate(gen_request()).error.code == "provider_malformed_output"
+    assert service(raise_timeout).generate(gen_request()).error.code == "PROVIDER_TIMEOUT"
+    assert service(json_response({}, 500)).generate(gen_request()).error.code == "PROVIDER_UNAVAILABLE"
+    assert service(json_response({}, 401)).generate(gen_request()).error.code == "INTERNAL_ERROR"
+    assert service(lambda r: httpx.Response(200, json={"choices": []})).generate(gen_request()).error.code == "INVALID_PROVIDER_OUTPUT"
 
 
 def test_refusal_is_refused():
     result = service(json_response(openai_body(None, refusal="cannot comply"))).generate(gen_request())
-    assert result.status == "refused" and result.data is None
+    assert result.status == "refused" and result.error.code == "PROVIDER_REFUSED" and result.data is None
+    assert "cannot comply" not in result.error.message
 
 
 def test_not_configured():
-    result = SummaryService(None, SETTINGS, not_configured_reason="OPENAI_API_KEY is not set").generate(gen_request())
-    assert result.error.code == "provider_not_configured"
+    req = gen_request()
+    result = SummaryService(None, SETTINGS, not_configured_reason="OPENAI_API_KEY is not set").generate(req)
+    assert_conforms("summaries", req, result)
+    assert result.error.code == "PROVIDER_UNAVAILABLE" and "OPENAI" not in result.error.message
+
+
+@pytest.mark.parametrize(
+    "d",
+    [
+        decision(next_action="request_clarification"),
+        decision(missing_information=["order number"]),
+        decision(issue_type="unknown"),
+        decision(next_action="route_to_agent", uncertainty_reasons=[ESCALATION_REASON]),
+    ],
+    ids=["request_clarification", "missing_information", "unknown_label", "escalation_signal"],
+)
+def test_decision_review_signal_is_kept_downstream(d):
+    """HQ27: a usable but uncertain decision must keep its review signal on the summary."""
+    result = service(reply()).generate(gen_request(decision=d))
+    assert result.status == "needs_review" and "decision_requires_review" in result.review.reasons
+
+
+def test_clean_decision_does_not_force_review():
+    assert "decision_requires_review" not in service(reply()).generate(gen_request(decision=decision())).review.reasons
 
 
 @pytest.mark.parametrize("placeholder", ["none", "None", "N/A", "n/a", "null", "NULL", "nothing", "None."])
