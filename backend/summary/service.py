@@ -11,8 +11,19 @@ from ..generation.base import GenerationService, load_prompt
 MAX_WORDS = 60  # same limit the prompt states; anything longer is flagged for review, not rejected
 
 # A safety ticket's summary must surface the concern (prompt rule 3), not just the product fault. Any
-# ticket safety term counts (PR #4 finding P2-6), as do safety / injury / risk / hazard / danger.
-_SAFETY_MENTION_RE = re.compile(rf"\b(?:{SAFETY_TERMS}|safe(?:ty|ly)?|risk\w*|hazard\w*|danger\w*)\b", re.IGNORECASE)
+# ticket safety term counts (PR #4 finding P2-6). Generic words (safety, risk, hazard, danger) count only
+# when they refer to a hazard or injury (PR #4 round 3): "safety concern", "fire hazard", "a risk to use",
+# "dangerous", "not safe", "worried about their safety". A bare "risk" ("a risk of a return delay") does not.
+_GENERIC_SAFETY = (
+    r"safety\s+(?:concerns?|issues?|risks?|hazards?|problems?|complaints?|defects?|reasons?|recalls?)"
+    r"|(?:fire|electrical|electric|shock|burn|choking|health|injury|physical|safety|tripping|cut)\s+(?:hazards?|risks?|dangers?)"
+    r"|(?:risks?|dangers?|hazards?)\s+(?:to|for)\s+(?:use|using|users?|health|life|lives|children|kids|people|pets|anyone|someone"
+    r"|him|her|them|me|us|(?:my|his|her|their|our|your)\s+(?:health|safety|child|children|kids|family|son|daughter|baby|toddler|pets?))"
+    r"|(?:concern(?:ed|s)?|worr\w*|fear\w*|afraid)\s+(?:about|for)\s+(?:(?:my|his|her|their|our|your|the|its)\s+)?safety"
+    r"|(?:not|isn['’]t|wasn['’]t|aren['’]t|never)\s+safe|dangerous|hazardous"
+    r"|(?:a|the)\s+(?:potential\s+|serious\s+|real\s+)?(?:hazard|danger)(?=\s*(?:[.,;!?\n]|$))"
+)
+_SAFETY_MENTION_RE = re.compile(rf"\b(?:{SAFETY_TERMS}|{_GENERIC_SAFETY})\b", re.IGNORECASE)
 # A mention that is negated ("no safety issue", "without injury", "risk-free return") does not surface it:
 # a negator up to 3 words before the term in the same clause, or "-free" / "free" right after it.
 _NEGATOR_BEFORE_RE = re.compile(r"\b(?:no|not|without|never|isn['’]t|aren['’]t|wasn['’]t|free\s+of)\b(?:\W+\w+){0,3}?\W*$", re.IGNORECASE)

@@ -45,7 +45,9 @@ def test_live_generation_runs_and_conforms():
         pytest.skip("OPENAI_API_KEY is not set")
     decision_req = op_request("not working. please help.", tid="TKT-003")
     decision = services.decisions.decide(decision_req)
-    req = gen_request("not working. please help.", tid="TKT-003", decision=decision.data) if decision.data else gen_request("not working. please help.", tid="TKT-003")
+    # The summary must run on the live decision, never a synthetic clean one (PR #4 round 3).
+    assert decision.data is not None, f"live decision failed, so the decision-to-summary path was not exercised: {decision.error}"
+    req = gen_request("not working. please help.", tid="TKT-003", decision=decision.data)
     s = services.summaries.generate(req)
     print("\nsummary:", s.model_dump_json(indent=2))
     assert_conforms("summaries", req, s)

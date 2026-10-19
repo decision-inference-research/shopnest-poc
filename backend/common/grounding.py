@@ -39,11 +39,33 @@ def mentions_threat(ticket_text: str) -> bool:
 # phrasing counts as a shock: "genuinely shocking" service is not a hazard (live: ticket 10).
 # Widened after review (PR #4 finding P1-1): hurt, hospital, overheating, melting, electrocution,
 # explosions (not "explore"/"exploit"), "shocks me", scalds, "cut me", bleeding, choking.
+# Common injury descriptions (PR #4 round 3, P1): "a broken wrist", "broke my arm", "my ankle is sprained",
+# concussions, lacerations, stitches, emergency care. "Broken" only counts next to a body part, so a broken
+# link, lid, promise or tracking page never arms the gate; parts that also name object pieces (leg, arm,
+# hand, back, teeth, ...) only count after a person's possessive ("broke my leg", not "a broken table leg").
+_BODY = (
+    r"wrists?|ankles?|fingers?|thumbs?|toes?|ribs?|nose|tooth|teeth|knees?|hips?|jaw|collarbones?|shoulders?|elbows?"
+    r"|skull|arms?|legs?|foot|feet|hands?|back|neck|head|face|eyes?|bones?"
+)
+_PERSON_ONLY_BODY = r"wrists?|ankles?|fingers?|toes?|ribs?|nose|knees?|hips?|collarbones?|skull"  # rarely an object part
+_HURT_VERB = r"broke|broken|fractur\w*|sprain\w*|dislocat\w*|twist(?:ed)?|bruis\w*|gash\w*|slic(?:e|ed)|smash\w*|crush\w*|pinch\w*|jammed"
+_POSSESSIVE = r"(?:my|his|her|their|our|your)\s+(?:(?:left|right|little|big)\s+)?"
+_INJURY_TERMS = (
+    rf"(?:{_HURT_VERB})\s+{_POSSESSIVE}(?:{_BODY})"  # broke my wrist, sprained her ankle
+    rf"|(?:broken|fractured|sprained|dislocated|bruised)\s+(?:(?:left|right)\s+)?(?:{_PERSON_ONLY_BODY})"
+    r"(?!\s+(?:straps?|bands?|rests?|guards?|supports?|braces?|caps?|cones?|pads?|pieces?|joints?|covers?))"  # a broken wrist
+    rf"|{_POSSESSIVE}(?:{_BODY})\s+(?:is|was|were|are|got|has\s+been|had\s+been)\s+(?:\w+\s+)?"
+    r"(?:broken|fractured|sprained|dislocated|bruised|swollen|cut)"  # my ankle is sprained
+    r"|concuss\w*|lacerat\w*|sprain(?:s|ed)?|(?:needed|need|needs|got|getting|required|requires)\s+stitches"
+    r"|emergency\s+room|urgent\s+care|ambulance|paramedics?|black\s+eye"
+    r"|(?:went|go|going|taken|rushed)\s+to\s+(?:the\s+)?(?:doctor|ER)"
+)
 SAFETY_TERMS = (
     r"injur\w*|scared|unsafe|smok\w*|spark\w*|burn\w*|fire"
     r"|hurt\w*|hospital\w*|overheat\w*|melt\w*|electrocut\w*|explo(?:d|s)\w*|scald\w*|bleed\w*|bled|chok\w*"
     r"|electric(?:al)?\s+shocks?|(?:gave|gives|give|got|get|getting)\s+(?:me\s+)?(?:an?\s+)?(?:electric\s+)?shocks?"
     r"|shock(?:s|ed)\s+(?:me|us|my)|got\s+shocked|cut\s+(?:me|my)"
+    rf"|{_INJURY_TERMS}"
 )
 SAFETY_RE = re.compile(rf"\b(?:{SAFETY_TERMS})\b", re.IGNORECASE)
 

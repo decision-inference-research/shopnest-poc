@@ -317,8 +317,8 @@ def test_summary_using_a_ticket_safety_term_counts_as_mentioning_it():
 
 @pytest.mark.parametrize(
     "text",
-    ["Customer reports a damaged blender, no safety issue.", "Customer wants a risk-free return for the cracked blender."],
-    ids=["no-safety-issue", "risk-free"],
+    ["Customer reports a damaged blender, no safety issue.", "Customer reports a cracked blender, without any safety concern."],
+    ids=["no-safety-issue", "without-safety-concern"],
 )
 def test_negated_safety_mention_is_flagged(text):
     result = service(reply(text)).generate(gen_request(SAFETY_TICKET))
@@ -353,3 +353,103 @@ def test_review_kettle_example_flags_omitted_injury():
     ticket = "The kettle overheated and melted the counter, my son was hurt and needed the hospital."
     result = service(reply("Customer reports a faulty kettle and wants a replacement.")).generate(gen_request(ticket))
     assert "summary_omits_safety_concern" in result.review.reasons and result.status == "needs_review"
+
+
+# ------------------------------------------------------------ review fixes round 3 (PR #4)
+
+INJURY_TICKET = "I tripped over the box you left on my steps and now I have a broken wrist. Order SNX-7710, I want a refund."
+
+
+@pytest.mark.parametrize(
+    "ticket_text",
+    [
+        "I tripped over the package and got a broken wrist.",
+        "My daughter broke her arm when the stool collapsed.",
+        "My ankle is sprained after the treadmill jerked.",
+        "He fractured his left wrist on the scooter.",
+        "The heater fell on him and he has a concussion.",
+        "The blade slipped and he needed stitches.",
+        "We ended up in the emergency room.",
+        "I had to go to urgent care.",
+        "The hinge smashed my finger.",
+        "She has a black eye from the recoil.",
+    ],
+    ids=["broken-wrist", "broke-her-arm", "ankle-sprained", "fractured-wrist", "concussion", "stitches", "emergency-room", "urgent-care", "smashed-finger", "black-eye"],
+)
+def test_injury_descriptions_detected(ticket_text):
+    """PR #4 round 3 P1: common injury descriptions arm the safety gate."""
+    assert mentions_safety_risk(ticket_text)
+
+
+@pytest.mark.parametrize(
+    "ticket_text",
+    [
+        "The tracking link is broken.",
+        "Another broken promise from your team.",
+        "The table arrived with a broken leg.",
+        "The comb has broken teeth.",
+        "The watch came with a broken wrist strap.",
+        "The glass top fractured in shipping.",
+        "The seam stitches came apart after one wash.",
+        "The broken back panel rattles.",
+    ],
+    ids=["broken-link", "broken-promise", "table-leg", "comb-teeth", "wrist-strap", "glass-fractured", "seam-stitches", "back-panel"],
+)
+def test_object_damage_is_not_an_injury(ticket_text):
+    assert not mentions_safety_risk(ticket_text)
+
+
+def test_broken_wrist_omitted_from_summary_needs_review():
+    """PR #4 round 3 P1, service level: the injury cannot vanish from a completed summary."""
+    result = service(reply("Customer requests a refund for order SNX-7710.")).generate(gen_request(INJURY_TICKET))
+    assert "summary_omits_safety_concern" in result.review.reasons and result.status == "needs_review"
+
+
+def test_broken_wrist_mentioned_in_summary_passes():
+    text = "Customer says they tripped over the delivered box for order SNX-7710, broke their wrist, and want a refund."
+    result = service(reply(text)).generate(gen_request(INJURY_TICKET))
+    assert not {"summary_omits_safety_concern", "summary_negates_safety_concern"} & set(result.review.reasons)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Customer wants a refund for order SNX-7710 and notes a risk of a return delay.",
+        "Customer wants a risk-free return for order SNX-7710.",
+        "Customer says the refund for order SNX-7710 is in danger of missing the deadline.",
+        "Customer asks about safety deposit options for order SNX-7710.",
+    ],
+    ids=["return-delay-risk", "risk-free", "deadline-danger", "safety-deposit"],
+)
+def test_unrelated_risk_wording_does_not_clear_the_safety_check(text):
+    """PR #4 round 3 P2: generic risk / danger / safety wording must refer to the hazard or injury."""
+    assert safety_mention(text) == "none"
+    result = service(reply(text)).generate(gen_request(INJURY_TICKET))
+    assert "summary_omits_safety_concern" in result.review.reasons and result.status == "needs_review"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Customer says the blender from order SNX-6644 is not safe to use.",
+        "Customer reports order SNX-6644 is a fire hazard.",
+        "Customer says the cracked blender from order SNX-6644 is dangerous.",
+        "Customer is worried about their safety using order SNX-6644.",
+        "Customer says the cracked blender from order SNX-6644 is a hazard.",
+    ],
+)
+def test_hazard_specific_generic_wording_counts(text):
+    assert safety_mention(text) == "affirmed"
+    result = service(reply(text)).generate(gen_request(SAFETY_TICKET))
+    assert not {"summary_omits_safety_concern", "summary_negates_safety_concern"} & set(result.review.reasons)
+
+
+def test_missing_unknowns_key_is_invalid_provider_output():
+    """PR #4 round 3 P2: the schema requires unknowns; omission is not the same as an empty list."""
+    result = service(json_response(openai_body({"summary": "Customer reports order SNX-1234 is late."}))).generate(gen_request())
+    assert result.status == "failed" and result.error.code == "INVALID_PROVIDER_OUTPUT" and result.data is None
+
+
+def test_explicit_empty_unknowns_is_still_valid():
+    result = service(json_response(openai_body({"summary": "Customer reports order SNX-1234 is late.", "unknowns": []}))).generate(gen_request())
+    assert result.status == "completed" and result.data.unknowns == []

@@ -109,7 +109,9 @@ class GenerationService:
             return from_provider_error(rid, tid, err)
 
         text = reply.content.get(self.text_field)
-        raw_unknowns = reply.content.get("unknowns", [])
+        if "unknowns" not in reply.content:  # required by the schema; omission is not "no unknowns" (PR #4 round 3)
+            return failure(rid, tid, "INVALID_PROVIDER_OUTPUT")
+        raw_unknowns = reply.content["unknowns"]
         if not isinstance(text, str) or not text.strip():
             return failure(rid, tid, "INVALID_PROVIDER_OUTPUT")
         if not isinstance(raw_unknowns, list) or not all(isinstance(u, str) for u in raw_unknowns):

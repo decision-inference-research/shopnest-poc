@@ -63,3 +63,18 @@ def test_importing_the_script_loads_no_env_or_provider():
 def test_decisions_only_rows_are_checked():
     rows = [{"ticket_id": "3", "decision": {"status": "failed", "error": {"code": "provider_auth"}}}]
     assert live_smoke.exit_code(rows)[0] == 1
+
+
+def test_conformance_reports_a_contract_violation():
+    """PR #4 round 3 P2: live results are run through validate_result before evidence is saved."""
+    from backend.common.grounding import ESCALATION_REASON
+    from backend.generation.base import GenerationSettings
+    from backend.summary.service import SummaryService
+    from tests.conftest import decision, gen_request
+
+    req = gen_request(decision=decision(uncertainty_reasons=[ESCALATION_REASON]))
+    good = SummaryService(None, GenerationSettings(temperature=0.2, max_tokens=300)).generate(req)  # no model: a valid PROVIDER_UNAVAILABLE failure envelope
+    assert live_smoke.conformance("summaries", req, good) == []
+    broken = good.model_copy(update={"request_id": "someone-else"})
+    violations = live_smoke.conformance("summaries", req, broken)
+    assert len(violations) == 1 and violations[0].startswith("summaries: ")
