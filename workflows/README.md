@@ -10,8 +10,8 @@ step-by-step tests with ready-to-paste inputs.
 | File | Workflow in n8n | Purpose |
 |---|---|---|
 | `shopnest-ws2-orchestrator.json` | ShopNest · Ticket Intelligence Orchestrator (WS2 · HQ05/HQ06) | The pipeline. `POST /webhook/shopnest/tickets`, a manual demo trigger, and an Execute Workflow trigger for the test runner. |
-| `shopnest-ws1-ws3-mock-endpoints.json` | ShopNest · Mock WS1/WS3 Endpoints (HQ05) | Serves all five operations at `/webhook/shopnest-mock/v1/...` from `result.v1` fixtures, plus injectable faults. No credentials, no outbound calls. |
-| `shopnest-hq05-scenario-runner.json` | ShopNest · Mock Scenario Runner (HQ05 tests) | Runs the 21 cases in `tests/workflows/scenarios.json` through the orchestrator in mock mode and checks every route. |
+| `shopnest-ws1-ws3-mock-endpoints.json` | ShopNest · Mock WS1/WS3 Endpoints (HQ05) | Serves all five operations at `/webhook/shopnest-mock/v1/...` from `result.v1` fixtures, plus injectable faults. Validates every request the way WS1 does first (HTTP 422 `invalid_request`). No credentials, no outbound calls. |
+| `shopnest-hq05-scenario-runner.json` | ShopNest · Mock Scenario Runner (HQ05 tests) | Runs every case in `tests/workflows/scenarios.json` through the orchestrator in mock mode and checks every route. It carries a verbatim copy of the file (see below). |
 
 Verified on n8n **2.43.7** (Docker, SQLite, external task runners). The exports use only core nodes
 (Webhook, Code, If, Switch, Merge, HTTP Request, Set, Respond to Webhook, Data table, Execute Workflow, Wait).
@@ -97,8 +97,14 @@ curl -s -X POST http://localhost:5678/webhook/shopnest/tickets -H 'Content-Type:
 
 The body may be the course intake fields (`support_ticket_id`, `support_ticket_desc`) or a full
 `request.v1`. Optional control fields: `request_id` (otherwise `req-<execution id>`),
-`mode` (`mock` or `live`), and in mock mode `mock_scenario` (or the `X-Mock-Scenario` header) and
-`mock_base_url_overrides` for fault injection.
+`mode` (`mock` or `live`), and three mock-mode test hooks that live mode ignores:
+
+* `mock_scenario` (or the `X-Mock-Scenario` header) picks a mock behaviour.
+* `mock_base_url_overrides` sends a stage to another URL, but only to an exact URL listed in
+  **Pipeline Config** `mock_base_url_override_allowlist`. Anything else is rejected with HTTP 400
+  before any stage is called, so a caller cannot make n8n reach a host of its choosing.
+* `mock_request_fault` breaks one outbound request on purpose (`summary_request_missing_ticket_desc`,
+  `response_judge_request_null_artifact`) to prove the mocks reject malformed requests.
 
 Scenario pack (mock mode, no credentials), either from n8n (**Mock Scenario Runner → Execute**,
 first output item is the summary) or from a terminal:
@@ -111,8 +117,14 @@ python3 tests/workflows/run_scenarios.py --out tests/workflows/runs/mock-scenari
 .venv/bin/python -m pytest tests/workflows
 ```
 
-The pytest file checks the exports offline: sanitized, mock by default, one HTTP call with an error
-output per stage, a lane for every route, and all five mock operations present.
+The pytest files check the exports offline: sanitized, mock by default, the override allowlist, one
+HTTP call with an error output per stage, a lane for every route, all five mock operations present,
+decision labels equal to WS1's, and the runner's embedded pack equal to `scenarios.json`. With Node.js
+installed, `test_mock_contract_parity.py` also runs the mock's code and checks it accepts and rejects
+the same requests as WS1's pydantic models.
+
+The n8n runner cannot read repo files, so after editing `tests/workflows/scenarios.json` run
+`python3 tests/workflows/sync_runner_pack.py` and re-import the runner export.
 
 ## Mock and live
 
@@ -128,6 +140,8 @@ output per stage, a lane for every route, and all five mock operations present.
 ```
 
 * `mode` is the default; a ticket can override it with `"mode"`.
+* `mock_base_url_override_allowlist` (default `["http://127.0.0.1:9"]`, a closed local port used by
+  MOCK-16) lists the only URLs a request may point a stage at. Set it to `[]` to turn the hook off.
 * In live mode each stage goes to its `live_base_urls` entry unless `live_stage_sources` says
   `mock`. A mocked stage in a live run adds `<stage>:served_by_mock_in_live_mode` to the review
   reasons, so the run can never come back `completed`. The judges stay on the mock until HQ07/HQ08
@@ -155,5 +169,7 @@ output per stage, a lane for every route, and all five mock operations present.
 * Live mode is configured but not verified in this task; HQ06 wires and checks it against WS1.
 * HQ07/HQ08 judges do not exist yet; both judge stages run on the mock in live mode and are flagged.
 * HQ01 canonical schemas are not published; the Check nodes follow section 4 plus WS1's provisional labels.
+* WS3 has not published a judge request contract; the judge mocks expect what n8n sends (`request.v1`
+  plus the decision and the `generation.v1` artifact being judged).
 * Mock generation text is fixture text about order SNX-1234 whatever the ticket says. Only the
   correlation IDs are echoed.

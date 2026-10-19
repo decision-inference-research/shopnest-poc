@@ -1,6 +1,6 @@
 {
-  "pack": "ws2-mock-scenarios.v2",
-  "note": "HQ05 scenario pack. Each case is sent to the WS2 orchestrator (webhook or Execute Workflow) and the final result.v1 is checked against its expect block. Mock behaviours come from the mock endpoint workflow (X-Mock-Scenario). reasons_include lists reasons that must appear; other reasons may also be present.",
+  "pack": "ws2-mock-scenarios.v3",
+  "note": "HQ05 scenario pack. Each case is sent to the WS2 orchestrator (webhook or Execute Workflow) and the final result.v1 is checked against its expect block. Mock behaviours come from the mock endpoint workflow (X-Mock-Scenario); the mocks answer a request that breaks its contract with HTTP 422 invalid_request, as WS1 does. mock_base_url_overrides (allowlisted URLs only) and mock_request_fault are mock-mode test hooks. reasons_include lists reasons that must appear; other reasons may also be present. The n8n Scenario Runner carries a verbatim copy written by sync_runner_pack.py.",
   "base_ticket": {
     "schema_version": "request.v1",
     "request_id": "run-001",
@@ -552,6 +552,132 @@
         "reasons_include": [],
         "error_code": null,
         "support_ticket_id": "3"
+      }
+    },
+    {
+      "id": "MOCK-22",
+      "title": "Override URL outside the Pipeline Config allowlist is rejected before any stage is called (SSRF guard)",
+      "input": {
+        "use_base": true,
+        "mock_scenario": "success",
+        "mock_base_url_overrides": {
+          "decision": "http://attacker.example"
+        }
+      },
+      "expect": {
+        "status": "failed",
+        "http_status": 400,
+        "route": "rejected_invalid_input",
+        "stage_statuses": {
+          "decision": "skipped",
+          "agent_summary": "skipped",
+          "customer_response": "skipped",
+          "summary_evaluation": "skipped",
+          "response_evaluation": "skipped"
+        },
+        "reasons_include": [
+          "intake:INVALID_INPUT"
+        ],
+        "error_code": "INVALID_INPUT"
+      }
+    },
+    {
+      "id": "MOCK-23",
+      "title": "Malformed outbound request: the summary request loses support_ticket_desc and the mock answers 422 invalid_request",
+      "input": {
+        "use_base": true,
+        "mock_scenario": "success",
+        "mock_request_fault": "summary_request_missing_ticket_desc"
+      },
+      "expect": {
+        "status": "needs_review",
+        "http_status": 200,
+        "route": "review_stage_failure",
+        "stage_statuses": {
+          "decision": "completed",
+          "agent_summary": "failed",
+          "customer_response": "completed",
+          "summary_evaluation": "skipped",
+          "response_evaluation": "completed"
+        },
+        "reasons_include": [
+          "agent_summary:failed:invalid_request",
+          "summary_evaluation:skipped_no_usable_artifact"
+        ],
+        "error_code": null
+      }
+    },
+    {
+      "id": "MOCK-24",
+      "title": "Malformed outbound request: the response judge is sent a null artifact and the mock answers 422 invalid_request",
+      "input": {
+        "use_base": true,
+        "mock_scenario": "success",
+        "mock_request_fault": "response_judge_request_null_artifact"
+      },
+      "expect": {
+        "status": "needs_review",
+        "http_status": 200,
+        "route": "review_stage_failure",
+        "stage_statuses": {
+          "decision": "completed",
+          "agent_summary": "completed",
+          "customer_response": "completed",
+          "summary_evaluation": "completed",
+          "response_evaluation": "failed"
+        },
+        "reasons_include": [
+          "response_evaluation:failed:invalid_request"
+        ],
+        "error_code": null
+      }
+    },
+    {
+      "id": "MOCK-25",
+      "title": "Decision flagged for review (borderline Jev check); every other stage passes",
+      "input": {
+        "use_base": true,
+        "mock_scenario": "decision_flagged"
+      },
+      "expect": {
+        "status": "needs_review",
+        "http_status": 200,
+        "route": "review_decision_flagged",
+        "stage_statuses": {
+          "decision": "needs_review",
+          "agent_summary": "completed",
+          "customer_response": "completed",
+          "summary_evaluation": "completed",
+          "response_evaluation": "completed"
+        },
+        "reasons_include": [
+          "decision:decision_uncertain"
+        ],
+        "error_code": null
+      }
+    },
+    {
+      "id": "MOCK-26",
+      "title": "Summary judge passes the rubric but still asks for review, for a reason outside the other lanes",
+      "input": {
+        "use_base": true,
+        "mock_scenario": "summary_judge_other_reason"
+      },
+      "expect": {
+        "status": "needs_review",
+        "http_status": 200,
+        "route": "review_other",
+        "stage_statuses": {
+          "decision": "completed",
+          "agent_summary": "completed",
+          "customer_response": "completed",
+          "summary_evaluation": "needs_review",
+          "response_evaluation": "completed"
+        },
+        "reasons_include": [
+          "summary_evaluation:judge_low_confidence"
+        ],
+        "error_code": null
       }
     }
   ]

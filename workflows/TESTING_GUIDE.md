@@ -1,6 +1,6 @@
 # ShopNest n8n Workflow: Beginner Testing Guide
 
-Last updated 2026-10-17. Written for someone who has never used n8n.
+Last updated 2026-10-18. Written for someone who has never used n8n.
 
 ## What you are testing
 
@@ -31,7 +31,7 @@ Highlighted boxes call an AI service: the stand-ins in mock mode, the WS1 backen
 | --- | --- | --- |
 | ShopNest · Ticket Intelligence Orchestrator (WS2 · HQ05/HQ06) | The real pipeline: checks the ticket, calls the five AI steps, combines the results and decides where the ticket goes next | Yes, in Tests 1, 2, 3 and 5 |
 | ShopNest · Mock WS1/WS3 Endpoints (HQ05) | Stand-in AI services that return prepared answers, so you can test without keys or costs | No. It works in the background and only has to stay published |
-| ShopNest · Mock Scenario Runner (HQ05 tests) | Sends all 21 test cases through the pipeline and marks each one pass or fail | Yes, in Test 4 |
+| ShopNest · Mock Scenario Runner (HQ05 tests) | Sends all 26 test cases through the pipeline and marks each one pass or fail | Yes, in Test 4 |
 
 ### Mock mode and live mode
 
@@ -75,7 +75,7 @@ curl -s http://localhost:5678/healthz
 - [ ] **Open the project folder** (needed for Test 4 only). This puts Terminal in the right place and makes sure you are on the branch with all the test files:
 
 ```bash
-cd ~/Documents/cus-690-n8n-server/shopnest-poc && git switch hq05-n8n-mock-workflow
+cd ~/Documents/cus-690-n8n-server/shopnest-poc && git switch hq-05-n8n-mock-workflow
 ```
 
 If any step fails, see Troubleshooting near the end.
@@ -195,7 +195,7 @@ In mock mode the first three give the same prepared answers, because the stand-i
 
 ## Test 3: make things go wrong on purpose
 
-The stand-in services can pretend to fail in 15 different ways. You choose one with the `mock_scenario` field, and the pipeline should send the ticket down the matching lane every time.
+The stand-in services can act out 17 situations, from everything working to timeouts and broken replies. You choose one with the `mock_scenario` field, and the pipeline should send the ticket down the matching lane every time.
 
 Use this command. Change only the word after `S=` at the start, then press Return:
 
@@ -207,9 +207,11 @@ S=decision_refused; curl -s -D - -o /tmp/shopnest.json -X POST http://localhost:
 | --- | --- | --- | --- | --- |
 | `success` | Everything works | 200 | `draft_ready_for_agent` | completed |
 | `incomplete_ticket` | The decision says the ticket is too vague to act on | 200 | `review_incomplete_ticket` | needs_review |
+| `decision_flagged` | The decision is unsure about one of its choices | 200 | `review_decision_flagged` | needs_review |
 | `summary_judge_low` | The summary judge gives low scores and a critical flag | 200 | `review_quality_flagged` | needs_review |
 | `response_judge_critical` | The reply claims a refund was already made, and the judge catches it | 200 | `review_quality_flagged` | needs_review |
 | `judge_verdict_conflict` | A judge says "pass" but gave a score of 2 | 200 | `review_quality_flagged` | needs_review |
+| `summary_judge_other_reason` | The summary judge passes the summary but still asks a person to look | 200 | `review_other` | needs_review |
 | `summary_malformed_json` | The summary service sends broken text instead of JSON | 200 | `review_stage_failure` | needs_review |
 | `response_upstream_503` | The reply service is down | 200 | `review_stage_failure` | needs_review |
 | `summary_judge_no_body` | The summary judge answers with an empty error | 200 | `review_stage_failure` | needs_review |
@@ -231,9 +233,9 @@ S=decision_refused; curl -s -D - -o /tmp/shopnest.json -X POST http://localhost:
 
 A good first try: run `decision_refused`, then `response_judge_critical`, and compare the two `stage_statuses` blocks.
 
-## Test 4: run all 21 test cases at once
+## Test 4: run all 26 test cases at once
 
-The 21 cases cover the 15 situations from Test 3 plus five kinds of bad input and one plain course-format ticket. Each case knows its expected route, status, HTTP code and reasons, and gets marked pass or fail. Both ways below take about 20 seconds and should end with **21 of 21 passed**.
+The 26 cases cover the 17 situations from Test 3, five kinds of bad input, one plain course-format ticket, one blocked test URL and two deliberately broken requests from the pipeline to a stand-in (the stand-in must refuse them, as the real service would). Each case knows its expected route, status, HTTP code and reasons, and gets marked pass or fail. Both ways below take about 25 seconds and should end with **26 of 26 passed**.
 
 ### In n8n
 
@@ -242,11 +244,11 @@ The 21 cases cover the 15 situations from Test 3 plus five kinds of bad input an
 3. Wait until all four nodes show a green tick. The middle node runs the Orchestrator once per case, so it is the slow one.
 4. Double-click **Compare With Expected Routes** and choose **Table** on the right side.
 
-**It passed if** the first row, `SUMMARY`, shows `total` 21, `passed` 21 and `failed` 0. Every other row has `pass` set to true and an empty `failures` list. If a row fails, its `failures` column says exactly what differed, for example `route: expected "dependency_timeout", got "invalid_upstream_output"`.
+**It passed if** the first row, `SUMMARY`, shows `total` 26, `passed` 26 and `failed` 0. Every other row has `pass` set to true and an empty `failures` list. If a row fails, its `failures` column says exactly what differed, for example `route: expected "dependency_timeout", got "invalid_upstream_output"`.
 
 ### From Terminal
 
-The same 21 cases, sent through the webhook like a real client would. Run it from the project folder (the last step in Before you start):
+The same 26 cases, sent through the webhook like a real client would. Run it from the project folder (the last step in Before you start):
 
 ```bash
 cd ~/Documents/cus-690-n8n-server/shopnest-poc && python3 tests/workflows/run_scenarios.py
@@ -255,10 +257,10 @@ cd ~/Documents/cus-690-n8n-server/shopnest-poc && python3 tests/workflows/run_sc
 It prints one line per case and ends like this:
 
 ```text
-PASS  MOCK-20  400  rejected_invalid_input     Unsupported ticket schema version
-PASS  MOCK-21  200  draft_ready_for_agent      Course intake fields only (support_ticket_id + support_ticket_desc) normalise to request.v1
+PASS  MOCK-25  200  review_decision_flagged    Decision flagged for review (borderline Jev check); every other stage passes
+PASS  MOCK-26  200  review_other               Summary judge passes the rubric but still asks for review, for a reason outside the other lanes
 
-21/21 scenarios passed (ws2-mock-scenarios.v2)
+26/26 scenarios passed (ws2-mock-scenarios.v3)
 ```
 
 To keep a record for your report, add `--out` with a file name. The file holds every request, result and verdict:
@@ -360,6 +362,7 @@ Most problems come from something not running or not published. Check those two 
 | A run takes about 7 seconds | You picked a timeout situation. n8n waits 3 seconds, retries once, then gives up | Nothing. This is the expected behaviour |
 | **Waiting for you to call the test URL** on the Ticket Intake node | You started the webhook trigger in the editor | Click Stop and use the **Run Demo Ticket** play button, or send a ticket to the test address (Test 1) |
 | Scenario Runner fails with a missing-workflow error | The runner points at an old copy of the Orchestrator, usually after an import | Double-click **Run Orchestrator per Scenario** and pick the Orchestrator from the Workflow list |
+| The Scenario Runner and the Terminal run show a different number of cases | The runner carries its own copy of the case list, and that copy is out of date | Run `python3 tests/workflows/sync_runner_pack.py` in the project folder, then import `workflows/shopnest-hq05-scenario-runner.json` again |
 
 ## Quick reference
 
@@ -387,7 +390,7 @@ Optional extras: `"request_id": "my-test-1"`, `"mode": "live"`, `"mock_scenario"
 | --- | --- |
 | Start n8n | `cd ~/Documents/cus-690-n8n-server/n8n-local-dev && ./scripts/start.sh` |
 | Check n8n | `curl -s http://localhost:5678/healthz` |
-| Run all 21 cases | `cd ~/Documents/cus-690-n8n-server/shopnest-poc && python3 tests/workflows/run_scenarios.py` |
+| Run all 26 cases | `cd ~/Documents/cus-690-n8n-server/shopnest-poc && python3 tests/workflows/run_scenarios.py` |
 
 ### Pipeline words
 

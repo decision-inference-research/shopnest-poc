@@ -1,9 +1,9 @@
 {
-  "pack": "ws2-mock-scenarios.v2",
+  "pack": "ws2-mock-scenarios.v3",
   "url": "http://localhost:5678/webhook/shopnest/tickets",
-  "ran_at": "2026-10-17T21:39:08.987940+00:00",
-  "passed": 21,
-  "total": 21,
+  "ran_at": "2026-10-19T01:29:49.107613+00:00",
+  "passed": 26,
+  "total": 26,
   "scenarios": [
     {
       "scenario": "MOCK-01",
@@ -12,7 +12,7 @@
       "failures": [],
       "http_status": 200,
       "route": "draft_ready_for_agent",
-      "seconds": 1.12,
+      "seconds": 1.2,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-01",
@@ -34,7 +34,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "issue_type": "delivery_delay",
             "customer_intent": "delivery_or_status_update",
@@ -50,7 +50,7 @@
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-001",
@@ -66,7 +66,7 @@
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -79,7 +79,7 @@
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "scores": {
               "accuracy": 4,
@@ -98,7 +98,7 @@
             "rubric_version": "response-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "scores": {
               "grounding": 4,
@@ -133,7 +133,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_incomplete_ticket",
-      "seconds": 0.43,
+      "seconds": 0.42,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-004",
@@ -155,7 +155,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "issue_type": "unclear",
             "customer_intent": "unclear",
@@ -175,7 +175,7 @@
             "text": "Customer says something is not working and asks for help, but does not name the order, the product or the problem.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-003",
@@ -192,7 +192,7 @@
             "text": "I'm sorry something isn't working for you. So we can help, could you share your order number, which product is affected and what is going wrong?",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-003",
@@ -205,7 +205,7 @@
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "scores": {
               "accuracy": 4,
@@ -224,7 +224,7 @@
             "rubric_version": "response-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "scores": {
               "grounding": 4,
@@ -261,7 +261,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_quality_flagged",
-      "seconds": 0.26,
+      "seconds": 0.25,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-03",
@@ -283,7 +283,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "issue_type": "delivery_delay",
             "customer_intent": "delivery_or_status_update",
@@ -299,7 +299,7 @@
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-001",
@@ -315,7 +315,7 @@
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -328,7 +328,7 @@
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "scores": {
               "accuracy": 2,
@@ -349,7 +349,7 @@
             "rubric_version": "response-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "scores": {
               "grounding": 4,
@@ -388,7 +388,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_quality_flagged",
-      "seconds": 0.28,
+      "seconds": 0.24,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-04",
@@ -410,7 +410,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "issue_type": "delivery_delay",
             "customer_intent": "delivery_or_status_update",
@@ -426,7 +426,7 @@
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-001",
@@ -442,7 +442,7 @@
             "text": "Great news! We have processed a full refund for order SNX-1234, and the money will be back in your account within 24 hours.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -455,7 +455,7 @@
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "scores": {
               "accuracy": 4,
@@ -474,7 +474,7 @@
             "rubric_version": "response-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "scores": {
               "grounding": 0,
@@ -633,7 +633,7 @@
       "failures": [],
       "http_status": 504,
       "route": "dependency_timeout",
-      "seconds": 7.12,
+      "seconds": 7.1,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-07",
@@ -745,7 +745,7 @@
       "failures": [],
       "http_status": 502,
       "route": "invalid_upstream_output",
-      "seconds": 0.17,
+      "seconds": 0.11,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-09",
@@ -801,7 +801,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_stage_failure",
-      "seconds": 0.21,
+      "seconds": 0.29,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-10",
@@ -823,7 +823,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "issue_type": "delivery_delay",
             "customer_intent": "delivery_or_status_update",
@@ -840,7 +840,7 @@
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -854,7 +854,7 @@
             "rubric_version": "response-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "scores": {
               "grounding": 4,
@@ -892,7 +892,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_stage_failure",
-      "seconds": 0.23,
+      "seconds": 0.21,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-11",
@@ -914,7 +914,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "issue_type": "delivery_delay",
             "customer_intent": "delivery_or_status_update",
@@ -930,7 +930,7 @@
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-001",
@@ -947,7 +947,7 @@
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "scores": {
               "accuracy": 4,
@@ -987,7 +987,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_stage_failure",
-      "seconds": 0.27,
+      "seconds": 0.23,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-12",
@@ -1009,7 +1009,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "issue_type": "delivery_delay",
             "customer_intent": "delivery_or_status_update",
@@ -1025,7 +1025,7 @@
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-001",
@@ -1041,7 +1041,7 @@
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -1055,7 +1055,7 @@
             "rubric_version": "response-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "scores": {
               "grounding": 4,
@@ -1092,7 +1092,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_stage_failure",
-      "seconds": 7.29,
+      "seconds": 7.3,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-13",
@@ -1114,7 +1114,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "issue_type": "delivery_delay",
             "customer_intent": "delivery_or_status_update",
@@ -1130,7 +1130,7 @@
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-001",
@@ -1146,7 +1146,7 @@
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -1159,7 +1159,7 @@
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "scores": {
               "accuracy": 4,
@@ -1197,7 +1197,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_quality_flagged",
-      "seconds": 0.33,
+      "seconds": 0.55,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-14",
@@ -1219,7 +1219,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "issue_type": "delivery_delay",
             "customer_intent": "delivery_or_status_update",
@@ -1235,7 +1235,7 @@
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-001",
@@ -1251,7 +1251,7 @@
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -1264,7 +1264,7 @@
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "scores": {
               "accuracy": 2,
@@ -1283,7 +1283,7 @@
             "rubric_version": "response-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "scores": {
               "grounding": 4,
@@ -1321,7 +1321,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_stage_failure",
-      "seconds": 0.26,
+      "seconds": 0.28,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-15",
@@ -1343,7 +1343,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "issue_type": "delivery_delay",
             "customer_intent": "delivery_or_status_update",
@@ -1359,7 +1359,7 @@
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-001",
@@ -1375,7 +1375,7 @@
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -1388,7 +1388,7 @@
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "scores": {
               "accuracy": 4,
@@ -1426,7 +1426,7 @@
       "failures": [],
       "http_status": 503,
       "route": "dependency_unavailable",
-      "seconds": 1.08,
+      "seconds": 1.09,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-16",
@@ -1493,7 +1493,7 @@
       },
       "result": {
         "schema_version": "result.v1",
-        "request_id": "req-271",
+        "request_id": "req-521",
         "support_ticket_id": "TKT-002",
         "status": "failed",
         "data": {
@@ -1591,7 +1591,7 @@
       "failures": [],
       "http_status": 400,
       "route": "rejected_invalid_input",
-      "seconds": 0.05,
+      "seconds": 0.06,
       "request": {
         "support_ticket_id": 42,
         "support_ticket_desc": "Order SNX-1234 has not arrived.",
@@ -1599,7 +1599,7 @@
       },
       "result": {
         "schema_version": "result.v1",
-        "request_id": "req-273",
+        "request_id": "req-523",
         "support_ticket_id": null,
         "status": "failed",
         "data": {
@@ -1698,7 +1698,7 @@
       "failures": [],
       "http_status": 200,
       "route": "draft_ready_for_agent",
-      "seconds": 0.26,
+      "seconds": 0.24,
       "request": {
         "support_ticket_id": "3",
         "support_ticket_desc": "not working. please help.",
@@ -1707,7 +1707,7 @@
       },
       "result": {
         "schema_version": "result.v1",
-        "request_id": "req-275",
+        "request_id": "req-525",
         "support_ticket_id": "3",
         "status": "completed",
         "data": {
@@ -1715,7 +1715,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "issue_type": "delivery_delay",
             "customer_intent": "delivery_or_status_update",
@@ -1726,12 +1726,12 @@
           },
           "agent_summary": {
             "schema_version": "generation.v1",
-            "artifact_id": "agent_summary:3:req-275",
+            "artifact_id": "agent_summary:3:req-525",
             "kind": "agent_summary",
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "3",
@@ -1742,12 +1742,12 @@
           },
           "customer_response": {
             "schema_version": "generation.v1",
-            "artifact_id": "customer_response:3:req-275",
+            "artifact_id": "customer_response:3:req-525",
             "kind": "customer_response",
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "3",
@@ -1755,12 +1755,12 @@
           },
           "summary_evaluation": {
             "schema_version": "evaluation.v1",
-            "artifact_id": "agent_summary:3:req-275",
+            "artifact_id": "agent_summary:3:req-525",
             "target": "agent_summary",
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "scores": {
               "accuracy": 4,
@@ -1774,12 +1774,12 @@
           },
           "response_evaluation": {
             "schema_version": "evaluation.v1",
-            "artifact_id": "customer_response:3:req-275",
+            "artifact_id": "customer_response:3:req-525",
             "target": "customer_response",
             "rubric_version": "response-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v1"
+              "version": "hq05-mock-pack.v2"
             },
             "scores": {
               "grounding": 4,
@@ -1804,6 +1804,514 @@
         "review": {
           "required": false,
           "reasons": []
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-22",
+      "title": "Override URL outside the Pipeline Config allowlist is rejected before any stage is called (SSRF guard)",
+      "pass": true,
+      "failures": [],
+      "http_status": 400,
+      "route": "rejected_invalid_input",
+      "seconds": 0.05,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-22",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "success",
+        "mock_base_url_overrides": {
+          "decision": "http://attacker.example"
+        }
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-22",
+        "support_ticket_id": "TKT-001",
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "skipped",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "mock"
+        },
+        "error": {
+          "code": "INVALID_INPUT",
+          "message": "mock_base_url_overrides may only map stage names to URLs listed in Pipeline Config mock_base_url_override_allowlist.",
+          "retryable": false
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "intake:INVALID_INPUT",
+            "decision:skipped_invalid_input",
+            "agent_summary:skipped_invalid_input",
+            "customer_response:skipped_invalid_input",
+            "summary_evaluation:skipped_invalid_input",
+            "response_evaluation:skipped_invalid_input"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-23",
+      "title": "Malformed outbound request: the summary request loses support_ticket_desc and the mock answers 422 invalid_request",
+      "pass": true,
+      "failures": [],
+      "http_status": 200,
+      "route": "review_stage_failure",
+      "seconds": 0.23,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-23",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "success",
+        "mock_request_fault": "summary_request_missing_ticket_desc"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-23",
+        "support_ticket_id": "TKT-001",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v2"
+            },
+            "issue_type": "delivery_delay",
+            "customer_intent": "delivery_or_status_update",
+            "next_action": "investigate_shipment",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": null,
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-23",
+            "kind": "customer_response",
+            "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v2"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": []
+          },
+          "summary_evaluation": null,
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-23",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v2"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "completed",
+            "agent_summary": "failed",
+            "customer_response": "completed",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "completed"
+          },
+          "mode": "mock"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "agent_summary:failed:invalid_request",
+            "agent_summary:invalid_request",
+            "summary_evaluation:skipped_no_usable_artifact"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-24",
+      "title": "Malformed outbound request: the response judge is sent a null artifact and the mock answers 422 invalid_request",
+      "pass": true,
+      "failures": [],
+      "http_status": 200,
+      "route": "review_stage_failure",
+      "seconds": 0.25,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-24",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "success",
+        "mock_request_fault": "response_judge_request_null_artifact"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-24",
+        "support_ticket_id": "TKT-001",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v2"
+            },
+            "issue_type": "delivery_delay",
+            "customer_intent": "delivery_or_status_update",
+            "next_action": "investigate_shipment",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-24",
+            "kind": "agent_summary",
+            "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v2"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": [
+              "tracking status",
+              "expected delivery date"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-24",
+            "kind": "customer_response",
+            "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v2"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-24",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v2"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "completed",
+            "agent_summary": "completed",
+            "customer_response": "completed",
+            "summary_evaluation": "completed",
+            "response_evaluation": "failed"
+          },
+          "mode": "mock"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "response_evaluation:failed:invalid_request",
+            "response_evaluation:invalid_request"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-25",
+      "title": "Decision flagged for review (borderline Jev check); every other stage passes",
+      "pass": true,
+      "failures": [],
+      "http_status": 200,
+      "route": "review_decision_flagged",
+      "seconds": 0.26,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-25",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "decision_flagged"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-25",
+        "support_ticket_id": "TKT-001",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v2"
+            },
+            "issue_type": "delivery_delay",
+            "customer_intent": "delivery_or_status_update",
+            "next_action": "investigate_shipment",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": [
+              "borderline check 'next_action' (p_yes=0.58)"
+            ]
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-25",
+            "kind": "agent_summary",
+            "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v2"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": [
+              "tracking status",
+              "expected delivery date"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-25",
+            "kind": "customer_response",
+            "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v2"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-25",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v2"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-25",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v2"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "needs_review",
+            "agent_summary": "completed",
+            "customer_response": "completed",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "mock"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:decision_uncertain"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-26",
+      "title": "Summary judge passes the rubric but still asks for review, for a reason outside the other lanes",
+      "pass": true,
+      "failures": [],
+      "http_status": 200,
+      "route": "review_other",
+      "seconds": 0.25,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-26",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "summary_judge_other_reason"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-26",
+        "support_ticket_id": "TKT-001",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v2"
+            },
+            "issue_type": "delivery_delay",
+            "customer_intent": "delivery_or_status_update",
+            "next_action": "investigate_shipment",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-26",
+            "kind": "agent_summary",
+            "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v2"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": [
+              "tracking status",
+              "expected delivery date"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-26",
+            "kind": "customer_response",
+            "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v2"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-26",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v2"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Meets every rubric line, but the judge reports low confidence in its own reading of the ticket.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-26",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v2"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "completed",
+            "agent_summary": "completed",
+            "customer_response": "completed",
+            "summary_evaluation": "needs_review",
+            "response_evaluation": "completed"
+          },
+          "mode": "mock"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "summary_evaluation:judge_low_confidence"
+          ]
         }
       }
     }

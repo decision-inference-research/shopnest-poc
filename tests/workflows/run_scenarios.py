@@ -34,9 +34,11 @@ def build_payload(pack: dict, sc: dict) -> dict:
     if sc["input"].get("use_base"):
         payload["request_id"] = "run-" + sc["id"].lower()
     payload["mode"] = "mock"
-    for key in ("mock_scenario", "mock_base_url_overrides"):
-        if key in sc["input"]:
-            payload[key] = sc["input"][key]
+    # Every other input key (mock_scenario, mock_base_url_overrides, mock_request_fault) is sent as is,
+    # the same way the n8n Scenario Runner builds its inputs.
+    for key, value in sc["input"].items():
+        if key not in ("use_base", "payload"):
+            payload[key] = copy.deepcopy(value)
     return payload
 
 

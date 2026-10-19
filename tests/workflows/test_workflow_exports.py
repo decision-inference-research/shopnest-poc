@@ -2,8 +2,11 @@
 
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
+
+from backend.common.contracts import CUSTOMER_INTENTS, ISSUE_TYPES, NEXT_ACTIONS
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = ROOT / "workflows"
@@ -47,6 +50,17 @@ def config(wf: dict) -> dict:
     return json.loads(assignment["value"])
 
 
+def code(wf: dict, node: str) -> str:
+    return nodes_by_name(wf)[node]["parameters"]["jsCode"]
+
+
+def embedded(js: str, const: str):
+    """Value of a one-line `const NAME = <json>;` in a Code node."""
+    prefix = f"const {const} = "
+    line = next(line for line in js.splitlines() if line.startswith(prefix))
+    return json.loads(line[len(prefix):].rstrip(";"))
+
+
 @pytest.mark.parametrize("path", [ORCHESTRATOR, MOCK, RUNNER])
 def test_export_is_sanitized(path):
     wf = load(path)
@@ -73,6 +87,33 @@ def test_orchestrator_defaults_to_mock_and_names_every_live_endpoint():
     }
 
 
+def test_mock_url_overrides_only_reach_allowlisted_local_urls():
+    # Request-supplied stage URLs are a mock-mode test hook; anything off this list is rejected (SSRF guard).
+    allow = config(load(ORCHESTRATOR))["mock_base_url_override_allowlist"]
+    assert allow and all(urlsplit(u).hostname == "127.0.0.1" for u in allow)
+    pack = load(SCENARIOS)
+    rejected = 0
+    for s in pack["scenarios"]:
+        for url in (s["input"].get("mock_base_url_overrides") or {}).values():
+            accepted = s["expect"]["route"] != "rejected_invalid_input"
+            assert (url.rstrip("/") in allow) == accepted, s["id"]
+            rejected += not accepted
+    assert rejected, "the pack needs a case with an override that must be rejected"
+
+
+def test_decision_labels_match_the_ws1_contract():
+    want = {"issue_type": sorted(ISSUE_TYPES), "customer_intent": sorted(CUSTOMER_INTENTS), "next_action": sorted(NEXT_ACTIONS)}
+    for labels in (config(load(ORCHESTRATOR))["decision_labels"], embedded(code(load(MOCK), "Build Mock Result"), "LABELS")):
+        assert {k: sorted(v) for k, v in labels.items()} == want
+
+
+def test_runner_embeds_the_scenario_pack_verbatim():
+    # The n8n runner cannot read repo files; tests/workflows/sync_runner_pack.py writes its copy.
+    assert embedded(code(load(RUNNER), "Load Scenario Pack"), "PACK") == load(SCENARIOS), (
+        "runner export is stale: run python3 tests/workflows/sync_runner_pack.py"
+    )
+
+
 def test_each_stage_has_its_own_http_call_with_error_output_and_check():
     wf = load(ORCHESTRATOR)
     nodes = nodes_by_name(wf)
@@ -83,6 +124,7 @@ def test_each_stage_has_its_own_http_call_with_error_output_and_check():
         assert http["retryOnFail"] is True and http["maxTries"] == 2
         response = http["parameters"]["options"]["response"]["response"]
         assert response == {"fullResponse": True, "neverError": True, "responseFormat": "text"}
+        assert f"($json.request_faults || {{}}).{stage})" in http["parameters"]["jsonBody"]
         outs = wf["connections"][http["name"]]["main"]
         assert len(outs) == 2, f"{http['name']} needs a success and an error output"
         targets = {c["node"] for branch in outs for c in branch}
@@ -108,9 +150,14 @@ def test_mock_endpoints_cover_all_five_operations():
 def test_scenario_pack_covers_every_route_and_the_mandatory_cases():
     pack = load(SCENARIOS)
     routes = {s["expect"]["route"] for s in pack["scenarios"]}
-    # review_decision_flagged and review_other only occur with live providers / stubbed live stages.
-    assert set(ROUTES) - routes == {"review_decision_flagged", "review_other"}
+    assert routes == set(ROUTES)
     scenarios = {s["input"].get("mock_scenario") for s in pack["scenarios"]}
     for required in ("success", "incomplete_ticket", "summary_judge_low", "response_judge_critical", "decision_refused",
-                     "decision_transport_timeout", "response_judge_timeout", "summary_malformed_json", "decision_id_mismatch"):
+                     "decision_transport_timeout", "response_judge_timeout", "summary_malformed_json", "decision_id_mismatch",
+                     "decision_flagged", "summary_judge_other_reason"):
         assert required in scenarios
+    # Malformed outbound requests: every fault the pack uses is defined in the orchestrator.
+    faults = {s["input"]["mock_request_fault"] for s in pack["scenarios"] if "mock_request_fault" in s["input"]}
+    assert faults == {"summary_request_missing_ticket_desc", "response_judge_request_null_artifact"}
+    normalizer = code(load(ORCHESTRATOR), "Validate & Normalize Intake")
+    assert all(f"  {fault}: {{ stage: " in normalizer for fault in faults)
