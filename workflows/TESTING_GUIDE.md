@@ -365,7 +365,7 @@ With the backend running (real keys or the fake-model server), this sends course
 cd ~/Documents/cus-690-n8n-server/shopnest-poc && .venv/bin/python scripts/live_smoke.py --via-n8n --ids 1 3
 ```
 
-Each ticket gets one line with its HTTP code, route, status and decision labels, followed by its review reasons. Lines starting with `!` are problems: the answer was not live, lost your IDs, came from a stand-in for a WS1 step, or never arrived. The last line says how many tickets failed, and the full log is saved in the `evidence` folder.
+Each ticket gets one line with its HTTP code, route, status and decision labels, followed by its review reasons. Lines starting with `!` are problems: the answer was not live, lost your IDs, was missing the output of a WS1 step, came from a stand-in for a WS1 step, or never arrived. A ticket number that is not in the dataset is also a problem, and nothing is sent for it. The last line says how many tickets failed, and the full log is saved in the `evidence` folder.
 
 ## How to read the result
 

@@ -14,6 +14,13 @@ Stacked on HQ31 (`hq-05-n8n-mock-workflow`), so this diff is only the HQ32 work.
 | #2: live path versus the `CLAUDE.md` offline rule | Moved into an approved path rather than asking for an exception: the n8n run is now `scripts/live_smoke.py --via-n8n`, the script `CLAUDE.md` names for real calls. `tests/workflows/run_live_tickets.py` is deleted, so nothing under `tests/` can spend credits; the new tests are offline. |
 | #3: exit 0 without proving live mode or correlation | Every reply must show `data.mode` `live` (and `X-ShopNest-Mode`, when present), the sent `request_id` and `support_ticket_id`, real WS1 providers (no `mock` provider and no `<stage>:served_by_mock_in_live_mode` for decision, summary or response), each judge grading its own artifact, and the HTTP code for its status. Any mismatch fails the run. Offline tests replay the 10 recorded real-model runs (all pass) and mutated copies (each caught). |
 
+Second review (2026-10-19):
+
+| Finding | Fix |
+|---|---|
+| P1-1: a `completed` or `needs_review` reply with null WS1 stages still passed | For those statuses each of `decision`, `agent_summary` and `customer_response` must be present with a provider or generator id; otherwise the ticket fails (`agent_summary is missing (stage failed)`, `decision has no provider id`). The mock-id and served-by-mock checks stay; `failed` and `refused` keep their status rules. Offline tests: summary and response nulled on a `needs_review` HTTP 200 run, a null provider, a failed stage, every WS1 stage null on a `completed` run. |
+| P2-2: unknown `--ids` values were skipped and the run could exit 0 | An id that is not in the dataset is recorded as a failed run (nothing is sent for it), and a run that sends no ticket exits 1. Offline tests cover an unknown id alone, next to a passing ticket, and an empty id list; a real `--via-n8n --ids 999` run now exits 1. |
+
 End-to-end check without credits: `scripts/live_smoke.py --via-n8n --ids 1 3` through the local n8n against the fake-model WS1 server returned 2 tickets, 0 failed, exit 0 (mode `live`, IDs kept, `STUB-not-live` versions). Every WS1 request passed WS1's own request validation, on top of the HQ31 review changes.
 
 ## What is live and what is not
@@ -31,7 +38,7 @@ A stage served by the mock in a live run always adds a review reason, so no live
 ## Changes
 
 * `scripts/live_smoke.py --via-n8n [URL]`: sends course dataset tickets to the orchestrator in live mode, checks every reply (above) and writes the run log to `evidence/` or `--out`. Spends credits (about $0.001 per ticket); `--ids`, `--all` and the default dev set work as in the in-process mode.
-* `tests/workflows/test_live_smoke_via_n8n.py`: offline tests for the checks, transport failures, non-JSON and mock-mode replies, and that `--via-n8n` never builds the in-process providers.
+* `tests/workflows/test_live_smoke_via_n8n.py`: offline tests for the checks (including missing WS1 stage output), transport failures, non-JSON and mock-mode replies, unknown ticket ids, and that `--via-n8n` never builds the in-process providers.
 * `tests/workflows/ws1_stub_provider_server.py`: runs the real WS1 app (`create_app`) with only Jev and OpenAI replaced by `httpx.MockTransport`, the same pattern as `tests/conftest.py`. Model versions read `jev-STUB-not-live` / `gpt-4o-mini-STUB-not-live`.
 * Run logs in `tests/workflows/runs/`:
   * `hq06-live-phases1-2.json`: first two real-model tickets (normal and incomplete)
@@ -81,7 +88,7 @@ Independent endpoint smoke before wiring: `GET /healthz` from the host and from 
 
 | Command | Result |
 |---|---|
-| `.venv/bin/python -m pytest` | **204 passed, 2 skipped** with the HQ31 review changes merged in (16 new offline tests for the n8n live run; skips are WS1's opt-in live tests) |
+| `.venv/bin/python -m pytest` | **211 passed, 2 skipped** with the HQ31 review changes merged in (23 offline tests for the n8n live run; skips are WS1's opt-in live tests) |
 | `scripts/live_smoke.py --via-n8n http://127.0.0.1:9/webhook/shopnest/tickets --ids 1 3` (closed port) | 2 tickets recorded as `no reply: URLError: [Errno 61] Connection refused`, log written, exit 1 |
 | `scripts/live_smoke.py --via-n8n --ids 1 3` (local n8n, fake-model WS1 server) | 2 tickets, **0 failed**, exit 0 |
 | Mock regression: `python3 tests/workflows/run_scenarios.py` | **26 / 26 passed** on the HQ31 base, including judge timeout, conflicting verdict/score, 504 no-body, transport errors and malformed outbound requests |

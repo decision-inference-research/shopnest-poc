@@ -41,7 +41,7 @@ from backend.common import contract_v1  # noqa: E402
 DEFAULT_IDS = ["1", "3", "18", "21", "23"]
 CSV_PATH = ROOT / "fixtures" / "tickets" / "support_ticket_data.csv"
 N8N_URL = "http://localhost:5678/webhook/shopnest/tickets"
-WS1_STAGES = ("decision", "agent_summary", "customer_response")
+WS1_STAGES = {"decision": "provider", "agent_summary": "generator", "customer_response": "generator"}
 HTTP_FOR_STATUS = {"completed": 200, "needs_review": 200, "refused": 422}
 
 
@@ -210,10 +210,19 @@ def check_live_result(payload: dict, status_code: int, headers: dict[str, str], 
     if headers.get("x-shopnest-mode", "live") != "live":
         problems.append(f"X-ShopNest-Mode {headers['x-shopnest-mode']!r}, not 'live'")
     reasons = _obj(result.get("review")).get("reasons") or []
-    for stage in WS1_STAGES:
-        out = _obj(data.get(stage))
-        who = _obj(out.get("provider") or out.get("generator"))
-        if who.get("id") == "mock" or f"{stage}:served_by_mock_in_live_mode" in reasons:
+    stage_statuses = _obj(data.get("stage_statuses"))
+    for stage, key in WS1_STAGES.items():
+        out = data.get(stage)
+        who_id = _obj(_obj(out).get(key)).get("id")
+        # A completed or needs_review run is only live proof when every WS1 stage produced output;
+        # failed and refused replies are judged by their status rules above.
+        if status in ("completed", "needs_review"):
+            if not isinstance(out, dict):
+                state = stage_statuses.get(stage)
+                problems.append(f"{stage} is missing" + (f" (stage {state})" if state else ""))
+            elif not (isinstance(who_id, str) and who_id.strip()):
+                problems.append(f"{stage} has no {key} id")
+        if who_id == "mock" or f"{stage}:served_by_mock_in_live_mode" in reasons:
             problems.append(f"{stage} was served by the mock")
     for art, judge in (("agent_summary", "summary_evaluation"), ("customer_response", "response_evaluation")):
         a, j = _obj(data.get(art)), _obj(data.get(judge))
@@ -231,14 +240,18 @@ def _obj(value) -> dict:
 def run_via_n8n(url: str, ids: list[str], tickets: dict[str, str], out: str | None, timeout: float) -> int:
     """Send each ticket with "mode": "live", check the reply, and always write the run log.
 
-    A ticket fails when the transport fails (refused, timeout, reset), the reply is not JSON,
-    the run failed, or the reply does not prove a live run with the sent request and ticket IDs.
+    A ticket fails when its id is not in the dataset, the transport fails (refused, timeout,
+    reset), the reply is not JSON, the run failed, or the reply does not prove a live run with
+    the sent request and ticket IDs. The run also fails when no ticket was sent at all.
     """
     run_id = datetime.now().strftime("n8n-smoke-%Y%m%d-%H%M%S")
     runs = []
     for tid in ids:
         if tid not in tickets:
-            print(f"skip unknown ticket id {tid}")
+            problem = f"unknown ticket id {tid!r}: not in {CSV_PATH.name}, nothing sent"
+            runs.append({"support_ticket_id": tid, "http_status": None, "route": None, "mode": None, "seconds": 0.0,
+                         "request": None, "result": None, "transport_error": None, "problems": [problem]})
+            print(f"#{tid:<3} ---\n       ! {problem}")
             continue
         payload = {"support_ticket_id": tid, "support_ticket_desc": tickets[tid], "request_id": f"{run_id}-{tid}", "mode": "live"}
         started = time.monotonic()
@@ -275,6 +288,7 @@ def run_via_n8n(url: str, ids: list[str], tickets: dict[str, str], out: str | No
             print(f"       ! {problem}")
 
     bad = [r["support_ticket_id"] for r in runs if r["problems"]]
+    sent = sum(1 for r in runs if r["request"] is not None)
     log = {
         "note": "Live runs through the WS2 n8n orchestrator: WS1 stages call the real providers through the WS1 host; "
                 "a stage still served by the mock is flagged <stage>:served_by_mock_in_live_mode.",
@@ -282,6 +296,7 @@ def run_via_n8n(url: str, ids: list[str], tickets: dict[str, str], out: str | No
         "run_id": run_id,
         "ran_at": datetime.now(timezone.utc).isoformat(),
         "tickets": len(runs),
+        "sent": sent,
         "failed": bad,
         "runs": runs,
     }
@@ -289,8 +304,10 @@ def run_via_n8n(url: str, ids: list[str], tickets: dict[str, str], out: str | No
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(log, indent=2) + "\n", encoding="utf-8")
     print(f"\nRun log written to {path}")
-    print(f"{len(runs)} tickets, {len(bad)} failed{': ' + ', '.join(bad) if bad else ''}")
-    return 1 if bad else 0
+    print(f"{len(runs)} tickets, {sent} sent, {len(bad)} failed{': ' + ', '.join(bad) if bad else ''}")
+    if not sent:
+        print("No ticket was sent, so nothing was proven live.")
+    return 1 if bad or not sent else 0
 
 
 if __name__ == "__main__":

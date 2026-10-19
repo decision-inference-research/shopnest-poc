@@ -67,6 +67,52 @@ def test_mock_served_ws1_stage_reason_is_reported():
     assert "decision was served by the mock" in check(run)
 
 
+def test_missing_ws1_stage_output_fails_a_needs_review_run():
+    run = copy.deepcopy(recorded_runs()[0])
+    assert (run["result"]["status"], run["http_status"]) == ("needs_review", 200)
+    data = run["result"]["data"]
+    data["agent_summary"] = data["customer_response"] = None
+    problems = check(run)
+    assert any(p.startswith("agent_summary is missing") for p in problems), problems
+    assert any(p.startswith("customer_response is missing") for p in problems), problems
+
+
+def test_ws1_stage_without_a_provider_id_or_with_a_failed_stage_is_reported():
+    run = copy.deepcopy(recorded_runs()[0])
+    data = run["result"]["data"]
+    data["decision"]["provider"] = None
+    data["agent_summary"]["generator"]["id"] = " "
+    data["customer_response"] = None
+    data["stage_statuses"]["customer_response"] = "failed"
+    problems = check(run)
+    assert "decision has no provider id" in problems
+    assert "agent_summary has no generator id" in problems
+    assert "customer_response is missing (stage failed)" in problems
+
+
+def test_completed_run_with_every_ws1_stage_null_is_reported():
+    run = copy.deepcopy(recorded_runs()[0])
+    run["result"].update(status="completed", review={"required": False, "reasons": []})
+    for stage in ("decision", "agent_summary", "customer_response"):
+        run["result"]["data"][stage] = None
+    missing = [p.split(" is missing")[0] for p in check(run) if " is missing" in p]
+    assert missing == ["decision", "agent_summary", "customer_response"]
+
+
+def test_refused_and_failed_replies_keep_their_status_rules():
+    run = copy.deepcopy(recorded_runs()[0])
+    result = run["result"]
+    for stage in ("decision", "agent_summary", "customer_response", "summary_evaluation", "response_evaluation"):
+        result["data"][stage] = None
+    result.update(status="refused", error={"code": "PROVIDER_REFUSED", "message": "Provider declined.", "retryable": False},
+                  review={"required": True, "reasons": ["decision:refused:PROVIDER_REFUSED"]})
+    run["http_status"] = 422
+    assert check(run) == []
+    result.update(status="failed", error={"code": "provider_unavailable", "message": "down", "retryable": True})
+    run["http_status"] = 503
+    assert check(run) == ["status failed (provider_unavailable)"]
+
+
 def test_transport_failures_are_recorded_and_the_log_is_still_written(monkeypatch, tmp_path):
     errors = iter([urllib.error.URLError(ConnectionRefusedError(61, "Connection refused")), TimeoutError("timed out")])
 
@@ -126,3 +172,39 @@ def test_via_n8n_never_builds_the_in_process_providers(monkeypatch, tmp_path):
     monkeypatch.setattr(sys, "argv", ["live_smoke.py", "--via-n8n", URL, "--ids", "1", "--out", str(out)])
     assert live_smoke.main() == 1
     assert json.loads(out.read_text(encoding="utf-8"))["tickets"] == 1
+
+
+def never_send(*args, **kwargs):
+    raise AssertionError("an unknown ticket id must not be sent")
+
+
+def test_unknown_ticket_id_fails_the_run_without_sending_anything(monkeypatch, tmp_path):
+    monkeypatch.setattr(live_smoke.urllib.request, "urlopen", never_send)
+    out = tmp_path / "run.json"
+    assert live_smoke.run_via_n8n(URL, ["999"], {"1": "a ticket"}, str(out), timeout=1) == 1
+    log = json.loads(out.read_text(encoding="utf-8"))
+    assert (log["tickets"], log["sent"], log["failed"]) == (1, 0, ["999"])
+    assert log["runs"][0]["problems"][0].startswith("unknown ticket id '999'")
+
+
+def test_an_unknown_id_fails_the_run_even_when_the_other_tickets_pass(monkeypatch, tmp_path):
+    recorded = recorded_runs()[0]  # ticket 1, real models
+
+    def reply(req, timeout):
+        result = copy.deepcopy(recorded["result"])
+        result["request_id"] = json.loads(req.data)["request_id"]
+        return FakeResponse(200, json.dumps(result).encode(), {"X-ShopNest-Mode": "live", "X-ShopNest-Route": recorded["route"]})
+
+    monkeypatch.setattr(live_smoke.urllib.request, "urlopen", reply)
+    out = tmp_path / "run.json"
+    assert live_smoke.run_via_n8n(URL, ["1", "999"], {"1": "a ticket"}, str(out), timeout=1) == 1
+    log = json.loads(out.read_text(encoding="utf-8"))
+    assert (log["sent"], log["failed"]) == (1, ["999"])
+    assert log["runs"][0]["problems"] == []
+
+
+def test_a_run_that_sends_no_ticket_fails(monkeypatch, tmp_path):
+    monkeypatch.setattr(live_smoke.urllib.request, "urlopen", never_send)
+    out = tmp_path / "run.json"
+    assert live_smoke.run_via_n8n(URL, [], {}, str(out), timeout=1) == 1
+    assert json.loads(out.read_text(encoding="utf-8"))["sent"] == 0

@@ -203,9 +203,11 @@ smoke script, the only path `CLAUDE.md` allows to spend credits (about $0.001 pe
 ```
 
 Each ticket is sent with `"mode":"live"` and its own `request_id`. The run fails (exit 1) when a reply
-is not live, does not carry the sent `request_id` and `support_ticket_id`, comes from the mock for a
-WS1 stage, grades the wrong artifact, or ends `failed`. Connection errors and timeouts are recorded
-per ticket and the run log is always written (`evidence/<run id>.json`, or `--out`).
+is not live, does not carry the sent `request_id` and `support_ticket_id`, lacks the output of a WS1
+stage (decision, summary or response, each with its provider or generator id), comes from the mock for
+a WS1 stage, grades the wrong artifact, or ends `failed`. It also fails when an `--ids` value is not in
+the dataset or no ticket was sent. Connection errors and timeouts are recorded per ticket and the run
+log is always written (`evidence/<run id>.json`, or `--out`).
 `tests/workflows/test_live_smoke_via_n8n.py` checks this logic offline, including against the 10
 recorded real-model runs.
 
