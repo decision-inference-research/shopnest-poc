@@ -1,39 +1,52 @@
-"""Opt-in live checks. Skipped unless RUN_LIVE=1 and the relevant key is set.
+"""Opt-in live checks. Excluded by default (pytest addopts -m "not live"); also skipped without keys.
 
-    RUN_LIVE=1 pytest -m live -s        (PowerShell: $env:RUN_LIVE="1"; pytest -m live -s)
+    $env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live -s
 
-These prove the live path works. Language quality is judged by a human using
-scripts/live_smoke.py output, never by exact-text assertions.
+These prove the live path works and conforms to HQ27. Language quality is judged by a
+human using scripts/live_smoke.py output, never by exact-text assertions. Provider
+modules and .env are only loaded inside the tests (HQ27 import policy).
 """
 
 import os
 
 import pytest
-from dotenv import load_dotenv
 
-from backend.config import Services
-from tests.conftest import gen_request, op_request
+from tests.conftest import assert_conforms, gen_request, op_request
 
-load_dotenv()
-LIVE = os.getenv("RUN_LIVE") == "1"
 pytestmark = pytest.mark.live
+LIVE = os.getenv("RUN_LIVE") == "1"
 
 
-@pytest.mark.skipif(not (LIVE and os.getenv("TYPESAFE_API_KEY")), reason="set RUN_LIVE=1 and TYPESAFE_API_KEY")
+def _services():
+    from backend.config import services_from_env  # lazy: loads .env and provider clients
+
+    return services_from_env()
+
+
+@pytest.mark.skipif(not LIVE, reason="set RUN_LIVE=1 (and TYPESAFE_API_KEY in .env)")
 def test_live_jev_normal_and_incomplete():
-    services = Services.from_env()
-    normal = services.decisions.decide(op_request("ORDER SNX-6612 DELIVERED WRONG ITEM. I ORDERED NIKE RUNNING SHOES SIZE 11 AND THEY SENT A SANDAL."))
-    incomplete = services.decisions.decide(op_request("not working. please help.", tid="TKT-003"))
+    services = _services()
+    if services.decisions.provider is None:
+        pytest.skip("TYPESAFE_API_KEY is not set")
+    normal_req = op_request("ORDER SNX-6612 DELIVERED WRONG ITEM. I ORDERED NIKE RUNNING SHOES SIZE 11 AND THEY SENT A SANDAL.")
+    incomplete_req = op_request("not working. please help.", tid="TKT-003")
+    normal, incomplete = services.decisions.decide(normal_req), services.decisions.decide(incomplete_req)
     print("\nnormal:", normal.model_dump_json(indent=2), "\nincomplete:", incomplete.model_dump_json(indent=2))
+    assert_conforms("decisions", normal_req, normal)
+    assert_conforms("decisions", incomplete_req, incomplete)
     assert normal.status in ("completed", "needs_review") and normal.data.provider.id == "typesafe-jev"
-    assert incomplete.status in ("completed", "needs_review") and incomplete.data.needs_clarification
+    assert incomplete.status == "needs_review" and "clarification_required" in incomplete.review.reasons
 
 
-@pytest.mark.skipif(not (LIVE and os.getenv("OPENAI_API_KEY")), reason="set RUN_LIVE=1 and OPENAI_API_KEY")
-def test_live_generation_runs():
-    services = Services.from_env()
-    req = gen_request("not working. please help.", tid="TKT-003")
-    s, r = services.summaries.generate(req), services.responses.generate(req)
-    print("\nsummary:", s.model_dump_json(indent=2), "\nresponse:", r.model_dump_json(indent=2))
+@pytest.mark.skipif(not LIVE, reason="set RUN_LIVE=1 (and OPENAI_API_KEY in .env)")
+def test_live_summary_runs_and_conforms():
+    services = _services()
+    if services.summaries is None or services.summaries.model is None:
+        pytest.skip("OPENAI_API_KEY is not set")
+    decision_req = op_request("not working. please help.", tid="TKT-003")
+    decision = services.decisions.decide(decision_req)
+    req = gen_request("not working. please help.", tid="TKT-003", decision=decision.data) if decision.data else gen_request("not working. please help.", tid="TKT-003")
+    s = services.summaries.generate(req)
+    print("\nsummary:", s.model_dump_json(indent=2))
+    assert_conforms("summaries", req, s)
     assert s.status in ("completed", "needs_review") and s.data.unknowns
-    assert r.status in ("completed", "needs_review")

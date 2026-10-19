@@ -1,21 +1,25 @@
-"""Helpers that build result.v1 envelopes so every operation reports outcomes the same way."""
+"""Helpers that build canonical result.v1 envelopes so every WS1 operation reports outcomes the same way.
+
+Failures use HQ27's canonical error codes and the shared fixed public messages from
+`backend.common.contract_v1.failure`. Provider detail (upstream bodies, exception
+text) stays on ProviderError.detail for local debugging and never reaches a result.
+"""
 
 from __future__ import annotations
 
 from typing import Iterable, Optional, Union
 
-from .contracts import Decision, ErrorInfo, Generation, Result, Review
+from . import contract_v1
+from .contracts import ERROR_CODES, Decision, Generation, Result, Review
 
 
 class ProviderError(Exception):
-    """A typed failure from a model provider (timeout, auth, malformed output, refusal...)."""
+    """A typed provider failure with a canonical public code and a private detail."""
 
-    def __init__(self, code: str, message: str, *, retryable: bool = False, refused: bool = False):
-        super().__init__(message)
-        self.code = code
-        self.message = message
-        self.retryable = retryable
-        self.refused = refused
+    def __init__(self, code: str, detail: str = ""):
+        super().__init__(f"{code}: {detail}" if detail else code)
+        self.code = code  # canonical HQ27 error code
+        self.detail = detail  # internal only; never copied into a result
 
 
 def success(
@@ -36,25 +40,13 @@ def success(
     )
 
 
-def failure(
-    request_id: Optional[str],
-    ticket_id: Optional[str],
-    code: str,
-    message: str,
-    *,
-    retryable: bool = False,
-    refused: bool = False,
-) -> Result:
-    """failed (or refused) result: null data, typed error, review required."""
-    return Result(
-        request_id=request_id,
-        support_ticket_id=ticket_id,
-        status="refused" if refused else "failed",
-        data=None,
-        error=ErrorInfo(code=code, message=message, retryable=retryable),
-        review=Review(required=True, reasons=[code]),
-    )
+def failure(request_id: Optional[str], ticket_id: Optional[str], code: str) -> Result:
+    """failed (or refused, for PROVIDER_REFUSED) result: null data, canonical error, fixed message, review required."""
+    if code not in ERROR_CODES:
+        raise ValueError(f"not a canonical HQ27 error code: {code!r}")
+    stub = {"request_id": request_id, "ticket": {"support_ticket_id": ticket_id}}
+    return Result.model_validate(contract_v1.failure(stub, code))
 
 
 def from_provider_error(request_id: str, ticket_id: str, err: ProviderError) -> Result:
-    return failure(request_id, ticket_id, err.code, err.message, retryable=err.retryable, refused=err.refused)
+    return failure(request_id, ticket_id, err.code)

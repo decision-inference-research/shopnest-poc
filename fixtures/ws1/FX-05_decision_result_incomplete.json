@@ -9,8 +9,8 @@
       "id": "typesafe-jev",
       "version": "jev-1.13.0"
     },
-    "issue_type": "unclear",
-    "customer_intent": "unclear",
+    "issue_type": "unknown",
+    "customer_intent": "unknown",
     "next_action": "request_clarification",
     "needs_clarification": true,
     "missing_information": [
@@ -24,7 +24,8 @@
   "review": {
     "required": true,
     "reasons": [
-      "issue_type_unclear"
+      "clarification_required",
+      "unknown_label"
     ]
   }
 }

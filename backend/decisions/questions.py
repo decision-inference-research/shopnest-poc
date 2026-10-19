@@ -2,56 +2,42 @@
 
 Following the TypeSafe guidance: code keeps the rules, Jev only makes the
 semantic judgments, and all independent questions go in one request (fan-out).
-Each Choice criteria map is keyed by the exact decision.v1 label, so mapping
-an answer back to the contract needs no translation table.
+Each Choice criteria map is keyed by the exact HQ27 canonical decision.v1 label,
+so Jev answers in the contract vocabulary and its native confidence describes the
+label we report (no translation table). The OpenAI fallback uses the same criteria.
+
+Two extra Noul checks carry signals the canonical labels cannot express
+(escalation, out of scope); a "yes" adds a fixed uncertainty reason from
+backend.common.grounding, which forces review.
 """
 
 from __future__ import annotations
 
 from ..common.contracts import CUSTOMER_INTENTS, ISSUE_TYPES, NEXT_ACTIONS
+from ..common.grounding import ESCALATION_REASON, OUT_OF_SCOPE_REASON
 
 ISSUE_TYPE_CRITERIA: dict[str, str] = {
-    "delivery_delay": "The order has not arrived yet: it is late, stuck in processing or transit, or tracking stopped updating.",
-    "not_received_marked_delivered": "Tracking or the app says the order was delivered, but the customer did not receive it.",
-    "wrong_item": "The customer received a different product, model, size or variant than the one ordered.",
-    "damaged_or_defective": "The item arrived damaged, broken, dead on arrival, or does not work.",
-    "missing_part": "The item arrived but a component or accessory (for example a charger) is missing from the box.",
-    "payment_failure": "Payment could not be completed at checkout, or money is held or deducted without a confirmed order.",
-    "duplicate_charge": "The customer was charged more than once for the same order.",
-    "refund_status": "The customer is waiting for a refund on a cancelled or returned order.",
-    "return_or_exchange": "The customer wants to return or exchange an item and the item itself is not reported as faulty.",
-    "order_change": "The customer wants to change order details such as the delivery address before shipping.",
-    "pricing_discrepancy": "The amount charged differs from the listed price or the invoice.",
-    "general_inquiry": "A question about a policy or an order status with no problem reported.",
-    "out_of_scope": "The ticket is not about a ShopNest order, for example a complaint about another company's service.",
-    "unclear": "The ticket does not say what the problem is, so no issue type can be identified.",
+    "delivery_issue": "The order is late, stuck, missing, marked delivered but not received, or the wrong item was delivered.",
+    "damaged_item": "The item arrived damaged, defective or dead on arrival, or a part is missing.",
+    "billing_issue": "A failed payment, a hold, a duplicate charge, a price mismatch, or a refund for a cancelled order.",
+    "return_request": "The customer wants to return or exchange an item, asks about returns, or asks about the refund on a returned item.",
+    "other": "An order change, a general question, or a ticket that is not about a ShopNest order.",
+    "unknown": "The ticket does not say enough to tell what the issue is.",
 }
 
 CUSTOMER_INTENT_CRITERIA: dict[str, str] = {
-    "refund": "Wants their money back.",
-    "replacement": "Wants the correct or a working item sent.",
-    "refund_or_replacement": "Explicitly accepts either a refund or a replacement, or is undecided between them.",
-    "delivery_or_status_update": "Wants the order delivered or wants to know where it is.",
-    "cancel_order": "Wants to cancel the order.",
-    "payment_resolution": "Wants a failed or stuck payment resolved so the order can go through.",
-    "charge_reversal": "Wants an incorrect, duplicate or held charge reversed or released.",
-    "policy_information": "Wants information about a policy such as a return window.",
-    "order_update": "Wants order details changed.",
-    "escalation": "Mainly wants the case escalated to a supervisor or specialist team.",
-    "unclear": "The customer's request cannot be determined from the ticket.",
+    "status_update": "Wants to know where the order is, or wants it delivered.",
+    "refund_request": "Wants money back, including reversing a charge or releasing a hold.",
+    "replacement_request": "Wants the correct or a working item sent.",
+    "other": "Genuinely undecided between outcomes (for example 'deliver it or refund me'), or asks for something outside this list.",
+    "unknown": "The customer's request cannot be determined from the ticket.",
 }
 
 NEXT_ACTION_CRITERIA: dict[str, str] = {
-    "provide_status_update": "Look up the order and tell the customer its current status.",
-    "investigate_shipment": "Open a carrier or warehouse investigation into a late, stuck or missing shipment.",
-    "initiate_return_or_replacement": "Start a return, exchange or replacement for a wrong, damaged or incomplete item.",
-    "investigate_payment": "Check payment records for a failed payment, hold or duplicate charge.",
-    "review_refund_eligibility": "Check the refund status or eligibility under the refund policy.",
-    "answer_policy_question": "Answer a policy question directly.",
-    "update_order_details": "Update order details such as the address before shipping.",
-    "escalate_to_specialist": "Hand to a specialist or supervisor because of legal or regulatory threats, safety risk, repeated failed contacts, or an explicit escalation request.",
-    "request_clarification": "Ask the customer for the information needed before anything else can be done.",
-    "redirect_out_of_scope": "Tell the customer this is not a ShopNest matter and point them to the right party.",
+    "review_refund_request": "Review refund or reversal eligibility, including duplicate charges.",
+    "check_order_status": "Check the order or delivery status for a delivery or status question.",
+    "request_clarification": "Key information is missing, so the agent must ask the customer first.",
+    "route_to_agent": "Everything else: payment failures, returns and replacements, escalations, out-of-scope tickets and policy questions.",
 }
 
 # Yes/no checks. Each key maps to the plain-English item reported in
@@ -95,6 +81,27 @@ NEEDS_CLARIFICATION_QUESTION: dict = {
     },
 }
 
+# Signals the canonical labels drop. A "yes" adds the fixed reason to uncertainty_reasons.
+SIGNAL_QUESTIONS: dict[str, dict] = {
+    "escalation_recommended": {
+        "reason": ESCALATION_REASON,
+        "instructions": "Should this ticket be escalated to a specialist or supervisor for priority handling?",
+        "criteria": {
+            "true": "The customer threatens legal or regulatory action, a bank dispute or chargeback, or a complaint "
+            "to an authority; reports a safety risk; or asks for escalation after repeated failed contacts.",
+            "false": "None of those signals are present.",
+        },
+    },
+    "out_of_scope": {
+        "reason": OUT_OF_SCOPE_REASON,
+        "instructions": "Is this ticket about something other than a ShopNest order, for example another company's service?",
+        "criteria": {
+            "true": "The ticket is about another company's order or service, not ShopNest.",
+            "false": "The ticket is about a ShopNest order, account or policy.",
+        },
+    },
+}
+
 
 def build_questions() -> dict[str, dict]:
     """The full question set sent to Jev in one request."""
@@ -107,7 +114,8 @@ def build_questions() -> dict[str, dict]:
         },
         "customer_intent": {
             "type": "choice",
-            "instructions": "What outcome is the customer asking ShopNest for?",
+            "instructions": "What is the customer's main ask? Choose the main ask. Use other only when the customer is "
+            "genuinely undecided or asks for something outside the list.",
             "criteria": CUSTOMER_INTENT_CRITERIA,
         },
         "next_action": {
@@ -117,7 +125,7 @@ def build_questions() -> dict[str, dict]:
         },
         "needs_clarification": NEEDS_CLARIFICATION_QUESTION,
     }
-    for key, q in MISSING_INFO_QUESTIONS.items():
+    for key, q in {**MISSING_INFO_QUESTIONS, **SIGNAL_QUESTIONS}.items():
         questions[key] = {"type": "noul", "instructions": q["instructions"], "criteria": q["criteria"]}
     return questions
 

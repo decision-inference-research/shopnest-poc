@@ -1,1 +1,1 @@
-"""ShopNest POC backend (WS1 operations)."""
+"""ShopNest shared component host. Provider implementations remain workstream-owned."""

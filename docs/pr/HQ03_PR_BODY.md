@@ -2,50 +2,55 @@ Refs decision-inference-research/HQ#29
 
 Stacked on PR #3 (HQ28). Merge in order: PR #3 (HQ28) → PR #4 (HQ29) → PR #5 (HQ30).
 
-> **Re-sync pending:** Richard is reworking PR #3 on new scaffolding. Once PR #3 is final, this branch will be re-synced with it (merge, no force-push), and the contract module will move to the HQ27 canonical version.
+> **Re-synced with PR #3:** this branch now includes PR #3 by merge (HQ27 baseline plus the HQ28 review fixes), with no rebase and no force-push. Its own diff against `hq02-jev-decision-adapter` is the summary work plus its HQ27 conformance.
 
 **HQ29: agent summary → `POST /v1/summaries`** (WS1).
 
+## HQ27 conformance
+
+| Change | Detail |
+|---|---|
+| Served by the shared host | `/v1/summaries` goes through `backend.contract_app` with the WS1 component injected, as set up in PR #3. Request validation, byte and UTF-8 limits, the 30 s deadline, `validate_result` and HTTP status all come from the host. |
+| Canonical envelope and errors | Failures use canonical codes and fixed public messages: no key → `PROVIDER_UNAVAILABLE` (503), timeout → `PROVIDER_TIMEOUT` (504), malformed, empty, truncated or ill-typed model output → `INVALID_PROVIDER_OUTPUT` (502), refusal → `PROVIDER_REFUSED` (422, `refused`), auth → `INTERNAL_ERROR` (500). |
+| **Decision required; raw-ticket baseline superseded** | HQ27 requires `decision` on `summaries.request`, so the shared contract supersedes the HQ29 ticket line about a raw-ticket baseline without a decision. A request without one is rejected with 400 `INVALID_INPUT`. `live_smoke.py` skips generation when a decision failed. |
+| Canonical decision hints | The prompt's classifier hint now shows the canonical labels (`issue_type: delivery_issue`, …), including the fixed escalation and out-of-scope reasons when present. The summary prompt itself names no labels and is unchanged (`summary.v2`). |
+| Review signal kept downstream | If HQ27's `decision_reasons()` fires on the request's decision (clarification, missing information, unknown label, any uncertainty or signal reason), the summary gets `decision_requires_review` and is `needs_review`, as `validate_result` requires. |
+| Every result validated | Each summary test runs its result through `validate_result("summaries", request, result)`, and the HTTP tests validate every body. |
+
 ## Review fixes
 
-Answers to Richard's review of this PR (verdict "Not ready"), using his numbering.
+From Richard's earlier review of this PR (verdict "Not ready"), using his numbering. Both are kept as they were.
 
 | Finding | Fix | Tests |
 |---|---|---|
-| **Finding 1 (P2):** summaries of 61 to 80 words were marked `completed` | `MAX_WORDS = 60` in `backend/summary/service.py`, the same limit the prompt states. Anything longer gets `summary_exceeds_length_guidance` and `needs_review`. | Boundary: 60 words passes, 61 words is flagged |
-| **Finding 2 (P2):** safety concerns could be omitted without review | New guard `summary_omits_safety_concern`. If the ticket has safety language and the summary never mentions safety, injury, risk, hazard or danger, the summary goes to `needs_review`. The safety pattern moved into `backend/common/grounding.py` (`SAFETY_RE`, `mentions_safety_risk`), so the summary and response guards share one definition. | Positive: a safety ticket whose summary drops the concern is flagged. Negatives: summaries that mention injury, a safety concern, risk or "unsafe" pass, and non-safety tickets (including "genuinely shocking service") need no mention. |
-
-Offline re-grade of the saved all-30 run with the final guards: neither guard fires on any of the 30 saved summaries (none is over 60 words, and ticket 22's mentions injury). In a fresh live run (Oct 18), `summary_omits_safety_concern` correctly flagged a ticket 22 summary that dropped the customer's fear of injury ("concerned about using it due to a loud grinding noise").
+| **Finding 1 (P2):** summaries of 61 to 80 words were marked `completed` | `MAX_WORDS = 60`, the same limit the prompt states. Anything longer gets `summary_exceeds_length_guidance` and `needs_review`. | Boundary: 60 words passes, 61 words is flagged |
+| **Finding 2 (P2):** safety concerns could be omitted without review | `summary_omits_safety_concern`: if the ticket has safety language and the summary never mentions safety, injury, risk, hazard or danger, it goes to review. The pattern is shared from `backend/common/grounding.py`. | A positive case, four mention variants that pass, and non-safety tickets (including "genuinely shocking service") |
 
 ## Endpoint
 
 | Endpoint | Returns |
 |---|---|
-| `POST /v1/summaries` | `generation.v1` (`kind=agent_summary`) in `result.v1` |
-
-The request is `request.v1` with an optional `decision` (the `decision.v1` from `/v1/decisions`). The decision is a hint only, so the summary also works from the raw ticket. `/healthz` also reports the generation model.
+| `POST /v1/summaries` | `generation.v1` (`kind=agent_summary`) in `result.v1`. The request is `request.v1` plus the required `decision.v1`. |
 
 ## Changes
 
 **Shared generation flow** (`backend/generation/base.py`)
 - Builds the prompt, calls the model through the strict `json_schema` client, validates the output, and wraps it as `generation.v1` in `result.v1`.
-- Placeholder unknowns (`none`, `n/a`, `null`, `nothing`) are dropped.
+- Canonical failures, decision-review propagation, and placeholder unknowns (`none`, `n/a`, `null`, `nothing`) dropped.
 
 **Summary** (`backend/summary/`)
 - Active prompt `prompt_v2.md` (`summary.v2`). `prompt_v1.md` is kept for comparison.
-- The prompt leads with the main issue and keeps claims as claims, including policy claims: it never says ShopNest broke a policy.
-- It always labels `SNX-` numbers as "order SNX-...", expands jargon (DOA, RMA, L2, SLA, NDD, PG), and always mentions legal, regulatory, BBB, FTC, attorney, consumer-protection, bank-dispute, chargeback and safety concerns.
+- The prompt leads with the main issue and keeps claims as claims, including policy claims. It labels `SNX-` numbers as "order SNX-...", expands jargon, and always mentions legal, regulatory, payment-dispute and safety concerns.
 - Output is 1 to 3 sentences, at most 60 words, with missing facts in `unknowns`.
-- Stable `artifact_id` (`agent_summary:<ticket>:<request>`), and the actual generator version comes from the provider response.
 - Review reasons (deterministic, never rewrite text):
-  - `summary_exceeds_length_guidance` (over 60 words)
+  - `summary_exceeds_length_guidance`
   - `summary_mentions_order_id_not_in_ticket`
   - `decision_flags_missing_information_but_summary_lists_none`
-  - `threat_requires_priority_review`: the ticket mentions a bank dispute, chargeback, attorney, lawyer, suing, legal action, the FTC, the BBB, consumer protection or the attorney general
-  - `summary_asserts_policy_breach`: "exceed", "past the window", "violat…" or "breach…" within 5 words of "policy" or "SLA", in the same clause
-  - `summary_omits_safety_concern` (new, Finding 2)
-- `backend/common/grounding.py` gains the shared `SAFETY_RE` / `mentions_safety_risk`.
-- Wiring: `/v1/summaries` in `app.py`, and `SummaryService` in `config.py`.
+  - `threat_requires_priority_review`
+  - `summary_asserts_policy_breach`
+  - `summary_omits_safety_concern`
+  - `decision_requires_review` (new, HQ27)
+- Wiring: `SummaryService` in `backend/components.py` and `backend/config.py`. `Services.summaries` is optional; when absent the operation answers `PROVIDER_UNAVAILABLE`.
 
 **Fixtures, tests, scripts**
 - FX-07 plus its manifest entry.
@@ -53,39 +58,32 @@ The request is `request.v1` with an optional `decision` (the `decision.v1` from 
 
 ## Settings
 
-Model `gpt-4o-mini` (configurable), temperature 0.2, max 300 tokens. The OpenAI timeout is 30 s.
+Model `gpt-4o-mini` (configurable), temperature 0.2, max 300 tokens. The OpenAI timeout is 30 s, matching the HQ27 deadline.
 
 ## Tests
 
-`pytest` on this branch → **106 passed, 2 skipped** (offline, no keys). The skips are the opt-in live tests.
+The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **495 passed, 0 failed**. That's 161 WS1 tests plus HQ27's 334.
 
-| File | Tests |
+| WS1 file | Tests |
 |---|---|
-| `test_contracts.py` | 19 |
-| `test_decisions.py` | 27 |
-| `test_http.py` | 10 |
-| `test_summary.py` | 50 |
+| `test_contracts.py` | 26 |
+| `test_decisions.py` | 54 |
+| `test_http.py` | 26 |
+| `test_summary.py` | 55 |
 
-`$env:RUN_LIVE="1"; pytest -m live` → **2 passed** (real Jev and OpenAI calls, on this branch's final code).
+`$env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live` → **2 passed** (real Jev and OpenAI, results validated with `validate_result`).
 
 ## Live evidence
 
-Runs on Oct 16 and Oct 18, 2026 with real keys.
-
-- **Models:** `gpt-4o-mini` → **`gpt-4o-mini-2024-07-18`**, with decisions from `jev-1.13.0`.
-- **All 30 tickets on the final prompt (Oct 16):** 26 `completed`, 4 `needs_review` (the threat tickets 1, 10, 11 and 24), 0 failed.
-- **Evidence files:** raw evidence is in local `evidence/` (gitignored).
+Runs on Oct 16 and Oct 18, 2026 with real keys: `gpt-4o-mini` → **`gpt-4o-mini-2024-07-18`**, decisions from `jev-1.13.0`. The summary prompt is unchanged by the HQ27 work. Only the decision hint shows canonical labels, and the canonical end-to-end smoke is in PR #5. Raw evidence is in local `evidence/` (gitignored).
 
 | Ticket | Trap | summary.v1 | summary.v2 |
 |---|---|---|---|
 | ticket 21 | Customer quotes 3 to 5 days for a confirmed, cancelled order | "refund ... exceeding the stated refund policy" | "Customer cites a policy of three to five business days". Wording varies run to run, so `summary_asserts_policy_breach` flags the breach phrasing. |
 | ticket 23 | `SNX-3301. DOA unit. Need RMA. L2.` | "unit SNX-3301", RMA not expanded | "order SNX-3301 ... dead on arrival (DOA) ... return merchandise authorization (RMA) ... level 2 support" |
 | ticket 10 | Consumer-protection complaint buried in a rant | Omitted | Mentioned, and flagged `threat_requires_priority_review` |
-| ticket 4 | Duplicate charge buried in a rant | Leads with the issue, but `unknowns=['none']` | Leads with the issue, `unknowns=[]` |
-| tickets 1, 24 | Real issue buried in praise or a rant | Lead with the issue | Lead with the issue, and include the BBB / FTC / attorney threat |
-| ticket 2 | Jargon (NDD, PG, RMA) | n/a | Expands "next-day delivery", "payment gateway" and "previous return" |
-| ticket 6 | Two possible order numbers | n/a | "SNX-3310 or SNX-3130". Neither is picked. |
-| ticket 22 | Safety: "scared ... causes an injury" | n/a | Oct 16 run mentions injury (passes). Oct 18 run dropped it and was flagged `summary_omits_safety_concern`. |
+| ticket 4 | Duplicate charge buried in a rant | `unknowns=['none']` | `unknowns=[]` |
+| ticket 22 | Safety: "scared ... causes an injury" | n/a | Oct 16 run mentions injury. Oct 18 run dropped it and was flagged `summary_omits_safety_concern`. |
 
 ## Human check
 
@@ -93,20 +91,20 @@ I (Adam) reviewed the live summaries for all 30 tickets (`smoke-20261016-230516`
 
 | Tickets | Accurate | Nothing invented | Concise | Notes |
 |---|---|---|---|---|
-| tickets 1, 3, 4, 10, 11, 18, 21, 22, 23, 24 | [x] | [x] | [x] | Ticket 21 wording varies between runs (see Known limitations) |
+| tickets 1, 3, 4, 10, 11, 18, 21, 22, 23, 24 | [x] | [x] | [x] | Ticket 21 wording varies between runs |
 | other 20 tickets | [x] | [x] | [x] | |
 
 - [x] I confirm I reviewed the summaries for all 30 tickets.
 
 ## Unresolved / needs approval
 
-- **Generation model that actually ran:** `OPENAI_MODEL=gpt-4o-mini`, resolved to `gpt-4o-mini-2024-07-18`. It is non-reasoning and supports `temperature` and strict `json_schema`. Needs approval as the team default, along with a spend budget.
+- **Generation model** `gpt-4o-mini-2024-07-18` as the team default, plus a spend budget.
 - **Summary settings:** 0.2 / 300 tokens.
-- **Retries:** none yet.
-- **Swap to the HQ27 canonical contracts** as part of the PR #3 re-sync.
+- **Retries:** none, per HQ27 (`automatic_retries: 0`).
 
 ## Known limitations
 
 - **Guards are keyword heuristics.** They flag for review and never block or rewrite. Human review is the backstop for anything they miss or over-flag.
-- **Summary wording varies run to run:** ticket 21 was clean in one run and said "exceeding the stated policy" in the next, and ticket 22 mentioned injury in one run but not the next. The two guards catch those specific phrasings, not every variation.
-- **Narrow safety-mention check:** `summary_omits_safety_concern` accepts any mention of safety, injury, risk, hazard or danger. It doesn't check that the mention refers to the product.
+- **Most summaries inherit review:** because any decision review signal propagates, most real summaries are `needs_review` (26 of 30 decisions need review today; see the PR #3 threshold proposal).
+- **Summary wording varies run to run:** ticket 21 and ticket 22 each changed between runs. The guards catch those phrasings, not every variation.
+- **Narrow safety-mention check:** `summary_omits_safety_concern` accepts any mention of safety, injury, risk, hazard or danger, without checking that it refers to the product.

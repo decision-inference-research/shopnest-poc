@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from backend.common.contracts import GenerationRequest, OperationRequest, Ticket  # noqa: E402
-from backend.config import Services  # noqa: E402
+from backend.config import services_from_env  # noqa: E402
 
 DEFAULT_IDS = ["1", "3", "18", "21", "23"]
 CSV_PATH = ROOT / "fixtures" / "tickets" / "support_ticket_data.csv"
@@ -48,7 +48,7 @@ def main() -> int:
 
     tickets = load_tickets()
     ids = list(tickets) if args.all else (args.ids or DEFAULT_IDS)
-    services = Services.from_env()
+    services = services_from_env()
     run_id = datetime.now().strftime("smoke-%Y%m%d-%H%M%S")
     rows = []
 
@@ -60,13 +60,13 @@ def main() -> int:
         req = OperationRequest(schema_version="request.v1", request_id=f"{run_id}-{tid}", ticket=ticket)
         d = services.decisions.decide(req)
         row = {"ticket_id": tid, "ticket": tickets[tid], "decision": d.model_dump(mode="json")}
-        if not args.decisions_only:
-            usable = d.data if d.status in ("completed", "needs_review") else None
-            g = GenerationRequest(schema_version="request.v1", request_id=req.request_id, ticket=ticket, decision=usable)
+        # HQ27: generation requests require a usable decision; without one the generation step is skipped.
+        if not args.decisions_only and d.data is not None:
+            g = GenerationRequest(schema_version="request.v1", request_id=req.request_id, ticket=ticket, decision=d.data)
             row["summary"] = services.summaries.generate(g).model_dump(mode="json")
             row["response"] = services.responses.generate(g).model_dump(mode="json")
         rows.append(row)
-        print(f"#{tid}: decision={d.status}" + ("" if args.decisions_only else f" summary={row['summary']['status']} response={row['response']['status']}"))
+        print(f"#{tid}: decision={d.status}" + (f" summary={row['summary']['status']} response={row['response']['status']}" if "summary" in row else ""))
 
     out_dir = ROOT / "evidence"
     out_dir.mkdir(exist_ok=True)

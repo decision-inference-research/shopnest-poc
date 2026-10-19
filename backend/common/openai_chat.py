@@ -81,25 +81,28 @@ class OpenAIChatModel:
         }
         body = post_json(self._client, self._url, headers=self._headers, payload=payload, provider="openai")
 
-        try:
-            choice = body["choices"][0]
-            message = choice["message"]
-        except (KeyError, IndexError, TypeError) as exc:
-            raise ProviderError("provider_malformed_output", "openai response has no choices[0].message") from exc
+        # Every shape check is explicit: a malformed payload is a typed INVALID_PROVIDER_OUTPUT,
+        # never an AttributeError/TypeError escaping to the host.
+        choices = body.get("choices")
+        choice = choices[0] if isinstance(choices, list) and choices else None
+        message = choice.get("message") if isinstance(choice, dict) else None
+        if not isinstance(message, dict):
+            raise ProviderError("INVALID_PROVIDER_OUTPUT", "openai response has no choices[0].message object")
 
         if message.get("refusal"):
-            raise ProviderError("model_refusal", f"model refused: {message['refusal']}", refused=True)
+            raise ProviderError("PROVIDER_REFUSED", "model refused")
         if choice.get("finish_reason") == "length":
-            raise ProviderError("provider_truncated_output", "model output hit the token limit before finishing")
+            raise ProviderError("INVALID_PROVIDER_OUTPUT", "model output hit the token limit before finishing")
 
         raw = message.get("content")
         if not isinstance(raw, str) or not raw.strip():
-            raise ProviderError("provider_malformed_output", "model returned empty content")
+            raise ProviderError("INVALID_PROVIDER_OUTPUT", "model returned empty content")
         try:
             content = json.loads(raw)
-        except json.JSONDecodeError as exc:
-            raise ProviderError("provider_malformed_output", "model content is not valid JSON") from exc
+        except (json.JSONDecodeError, RecursionError) as exc:
+            raise ProviderError("INVALID_PROVIDER_OUTPUT", "model content is not valid JSON") from exc
         if not isinstance(content, dict):
-            raise ProviderError("provider_malformed_output", "model content is not a JSON object")
+            raise ProviderError("INVALID_PROVIDER_OUTPUT", "model content is not a JSON object")
 
-        return ModelReply(content=content, model=str(body.get("model") or self.model))
+        model = body.get("model")
+        return ModelReply(content=content, model=model if isinstance(model, str) and model.strip() else self.model)

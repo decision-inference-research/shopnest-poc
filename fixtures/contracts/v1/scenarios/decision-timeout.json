@@ -1,0 +1,141 @@
+{
+  "id": "decision-timeout",
+  "evidence_kind": "illustrative_mock",
+  "input": {
+    "schema_version": "request.v1",
+    "request_id": "run-001",
+    "ticket": {
+      "schema_version": "ticket.v1",
+      "support_ticket_id": "TKT-001",
+      "support_ticket_desc": "My delivery never came. Order SN1234. Can you check the status?"
+    }
+  },
+  "stages": {
+    "decision": {
+      "operation": "decisions",
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-001",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "My delivery never came. Order SN1234. Can you check the status?"
+        }
+      },
+      "response": {
+        "schema_version": "result.v1",
+        "request_id": "run-001",
+        "support_ticket_id": "TKT-001",
+        "status": "failed",
+        "data": null,
+        "error": {
+          "code": "PROVIDER_TIMEOUT",
+          "message": "Component timed out.",
+          "retryable": true
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "PROVIDER_TIMEOUT"
+          ]
+        }
+      },
+      "http_status": 504,
+      "transport_fault": null,
+      "normalized_result": {
+        "schema_version": "result.v1",
+        "request_id": "run-001",
+        "support_ticket_id": "TKT-001",
+        "status": "failed",
+        "data": null,
+        "error": {
+          "code": "PROVIDER_TIMEOUT",
+          "message": "Component timed out.",
+          "retryable": true
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "PROVIDER_TIMEOUT"
+          ]
+        }
+      }
+    },
+    "agent_summary": {
+      "operation": "summaries",
+      "request": null,
+      "response": null,
+      "http_status": null,
+      "transport_fault": null,
+      "normalized_result": null
+    },
+    "customer_response": {
+      "operation": "customer-responses",
+      "request": null,
+      "response": null,
+      "http_status": null,
+      "transport_fault": null,
+      "normalized_result": null
+    },
+    "summary_evaluation": {
+      "operation": "summary-evaluation",
+      "request": null,
+      "response": null,
+      "http_status": null,
+      "transport_fault": null,
+      "normalized_result": null
+    },
+    "response_evaluation": {
+      "operation": "response-evaluation",
+      "request": null,
+      "response": null,
+      "http_status": null,
+      "transport_fault": null,
+      "normalized_result": null
+    }
+  },
+  "stage_statuses": {
+    "decision": "failed",
+    "agent_summary": "skipped",
+    "customer_response": "skipped",
+    "summary_evaluation": "skipped",
+    "response_evaluation": "skipped"
+  },
+  "final": {
+    "schema_version": "result.v1",
+    "request_id": "run-001",
+    "support_ticket_id": "TKT-001",
+    "status": "failed",
+    "data": {
+      "decision": null,
+      "agent_summary": null,
+      "customer_response": null,
+      "summary_evaluation": null,
+      "response_evaluation": null,
+      "stage_statuses": {
+        "decision": "failed",
+        "agent_summary": "skipped",
+        "customer_response": "skipped",
+        "summary_evaluation": "skipped",
+        "response_evaluation": "skipped"
+      },
+      "mode": "mock"
+    },
+    "error": {
+      "code": "PROVIDER_TIMEOUT",
+      "message": "Component timed out.",
+      "retryable": true
+    },
+    "review": {
+      "required": true,
+      "reasons": [
+        "decision:PROVIDER_TIMEOUT"
+      ]
+    }
+  },
+  "expected": {
+    "status": "failed",
+    "http_status": 504,
+    "route": "review_technical_failure"
+  }
+}
