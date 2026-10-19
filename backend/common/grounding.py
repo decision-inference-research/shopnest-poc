@@ -56,6 +56,10 @@ _INJURY_TERMS = (
     r"(?!\s+(?:straps?|bands?|rests?|guards?|supports?|braces?|caps?|cones?|pads?|pieces?|joints?|covers?))"  # a broken wrist
     rf"|{_POSSESSIVE}(?:{_BODY})\s+(?:is|was|were|are|got|has\s+been|had\s+been)\s+(?:\w+\s+)?"
     r"(?:broken|fractured|sprained|dislocated|bruised|swollen|cut)"  # my ankle is sprained
+    # Body part as the subject (PR #4 round 4, P1): "my wrist broke", "his arm snapped", "my finger is bleeding".
+    # The verb must follow the body part directly, so "my hand mixer broke" / "my back panel cracked" never match.
+    rf"|{_POSSESSIVE}(?:{_BODY})\s+(?:(?:is|was|has|had|just|got|started|kept)\s+)?"
+    r"(?:broke|snapped|cracked|fractured|twisted|dislocated|bled|bleeding|swelled|swollen)"
     r"|concuss\w*|lacerat\w*|sprain(?:s|ed)?|(?:needed|need|needs|got|getting|required|requires)\s+stitches"
     r"|emergency\s+room|urgent\s+care|ambulance|paramedics?|black\s+eye"
     r"|(?:went|go|going|taken|rushed)\s+to\s+(?:the\s+)?(?:doctor|ER)"

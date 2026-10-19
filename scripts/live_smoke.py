@@ -11,8 +11,9 @@ Usage (from the project root, venv active):
     python scripts/live_smoke.py --allow-refused    # do not fail the run on refused results
 
 Every live result is checked with HQ27's validate_result.
-Exit code: 0 when every result ran and conforms; 1 if any result is failed, refused
-(unless --allow-refused) or breaks the HQ27 contract. Evidence is written either way.
+Exit code: 0 when every result ran and conforms; 1 if any requested ID is unknown (checked before
+any provider is built, so no API call is made), no ticket was exercised, or any result is failed, refused
+(unless --allow-refused) or breaks the HQ27 contract. Evidence is written whenever tickets ran.
 """
 
 from __future__ import annotations
@@ -49,6 +50,13 @@ def main() -> int:
 
     tickets = load_tickets()
     ids = list(tickets) if args.all else (args.ids or DEFAULT_IDS)
+    # Reject unknown IDs (and an empty selection) before any provider is built, so no API call is made.
+    unknown = unknown_ids(ids, tickets)
+    if unknown or not ids:
+        code, bad = exit_code([], allow_refused=args.allow_refused, unknown=unknown)
+        for item in bad:
+            print(f"NOT OK: {item}")
+        return code
     from backend.config import services_from_env  # lazy: importing this script loads no .env or provider client
 
     services = services_from_env()
@@ -56,9 +64,6 @@ def main() -> int:
     rows = []
 
     for tid in ids:
-        if tid not in tickets:
-            print(f"skip unknown ticket id {tid}")
-            continue
         ticket = Ticket(schema_version="ticket.v1", support_ticket_id=tid, support_ticket_desc=tickets[tid])
         req = OperationRequest(schema_version="request.v1", request_id=f"{run_id}-{tid}", ticket=ticket)
         d = services.decisions.decide(req)
@@ -94,10 +99,18 @@ def conformance(operation: str, request, result) -> list[str]:
         return [f"{operation}: {exc}"]
 
 
-def exit_code(rows: list[dict], *, allow_refused: bool = False) -> tuple[int, list[str]]:
-    """1 if any result failed (or was refused, unless allowed) or broke the HQ27 contract."""
+def unknown_ids(ids: list[str], tickets: dict[str, str]) -> list[str]:
+    """Requested ticket IDs that are not in the dataset (PR #4 round 4: never skipped silently)."""
+    return [tid for tid in ids if tid not in tickets]
+
+
+def exit_code(rows: list[dict], *, allow_refused: bool = False, unknown: list[str] = ()) -> tuple[int, list[str]]:
+    """1 if any requested ID is unknown, no ticket was exercised, or any result failed (or was refused,
+    unless allowed) or broke the HQ27 contract."""
     bad_status = {"failed"} if allow_refused else {"failed", "refused"}
-    bad = []
+    bad = [f"unknown ticket id {tid} (not in the dataset)" for tid in unknown]
+    if not rows:
+        bad.append("no ticket was exercised")
     for r in rows:
         bad += [f"ticket {r['ticket_id']} contract violation ({v})" for v in r.get("contract", [])]
         for kind in ("decision", "summary", "response"):

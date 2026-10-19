@@ -122,6 +122,22 @@ def test_provider_failures_use_policy_status(service, status, code):
     contract_v1.validate_result("decisions", req, r.json())
 
 
+def test_oversized_jev_probability_is_canonical_502():
+    req = load_fixture("FX-01_request.json")
+    service = DecisionService(jev_provider(json_response(jev_body(issue_conf=10**400))))
+    r = post(client_for(service), req)
+    result = r.json()
+    assert r.status_code == 502 == contract_v1.http_status(result)
+    assert result["error"] == {
+        "code": "INVALID_PROVIDER_OUTPUT",
+        "message": "Component output does not conform to contract v1.",
+        "retryable": False,
+    }
+    assert result["data"] is None
+    assert (result["request_id"], result["support_ticket_id"]) == (req["request_id"], req["ticket"]["support_ticket_id"])
+    contract_v1.validate_result("decisions", req, result)
+
+
 def test_upstream_secret_never_reaches_the_http_response():
     secret = "fake-cred-TEST-not-a-key-0123456789"
     upstream = lambda r: httpx.Response(400, json={"error": f"invalid api key {secret}"})  # noqa: E731

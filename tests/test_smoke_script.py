@@ -78,3 +78,45 @@ def test_conformance_reports_a_contract_violation():
     broken = good.model_copy(update={"request_id": "someone-else"})
     violations = live_smoke.conformance("summaries", req, broken)
     assert len(violations) == 1 and violations[0].startswith("summaries: ")
+
+
+# ------------------------------------------------------------ PR #4 round 4: no silent skips, no empty runs
+
+TICKETS = {"3": "not working. please help.", "18": "Your DoorDash driver was over an hour late."}
+
+
+def test_unknown_id_is_reported_and_fails():
+    unknown = live_smoke.unknown_ids(["999"], TICKETS)
+    code, bad = live_smoke.exit_code([], unknown=unknown)
+    assert unknown == ["999"] and code == 1
+    assert "unknown ticket id 999 (not in the dataset)" in bad
+
+
+def test_mix_of_known_and_unknown_ids_fails_on_the_unknown_one():
+    unknown = live_smoke.unknown_ids(["3", "999", "18"], TICKETS)
+    assert unknown == ["999"]
+    code, bad = live_smoke.exit_code([_row("3"), _row("18")], unknown=unknown)
+    assert code == 1 and bad == ["unknown ticket id 999 (not in the dataset)"]
+
+
+def test_no_rows_fails():
+    assert live_smoke.exit_code([]) == (1, ["no ticket was exercised"])
+
+
+def test_unknown_id_exits_before_any_provider_is_built():
+    """`live_smoke.py --ids 999` exits 1 without importing backend.config, so no .env load and no API call."""
+    import subprocess
+    import sys
+
+    script = Path(__file__).resolve().parent.parent / "scripts" / "live_smoke.py"
+    code = (
+        "import importlib.util, sys; "
+        f"spec = importlib.util.spec_from_file_location('live_smoke', r'{script}'); "
+        "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); "
+        "sys.argv = ['live_smoke.py', '--ids', '999']; rc = m.main(); "
+        "loaded = [n for n in ('backend.config', 'backend.decisions.jev', 'dotenv') if n in sys.modules]; "
+        "print('rc', rc, 'loaded', loaded); sys.exit(0 if rc == 1 and not loaded else 3)"
+    )
+    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "NOT OK: unknown ticket id 999 (not in the dataset)" in proc.stdout

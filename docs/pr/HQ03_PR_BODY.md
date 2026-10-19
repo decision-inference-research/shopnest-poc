@@ -6,6 +6,17 @@ Stacked on PR #3 (HQ28). Merge in order: PR #3 (HQ28) → PR #4 (HQ29) → PR #5
 
 **HQ29: agent summary → `POST /v1/summaries`** (WS1).
 
+## Review fixes (round 4)
+
+Answers to Richard's round-4 review, in his order.
+
+| Finding | Fix | Tests |
+|---|---|---|
+| **P1:** injuries described with the body part as the subject bypass the safety gate (`backend/common/grounding.py`) | **Fixed.** `_INJURY_TERMS` adds possessive + body part + injury verb, reusing the existing `_POSSESSIVE` and `_BODY`: "my wrist broke", "his arm snapped", "her ankle twisted", "my finger is bleeding", "my hand swelled up". The verb set is broke / snapped / cracked / fractured / twisted / dislocated / bled / bleeding / swelled / swollen, with an optional auxiliary (is, was, has, had, just, got, started, kept). The verb must follow the body part directly, so "my **hand mixer** broke", "my **back panel** cracked" and "my phone broke" never match, and "the table leg snapped" has no possessive. The response guard shares the pattern. | 8 body-part-subject phrasings detected. 5 negatives not detected: "my phone broke", "my hand mixer broke", "my back panel cracked", "the table leg snapped", "my headphones broke". Service level: "My wrist broke when the step stool I ordered collapsed." with a summary that omits it is `summary_omits_safety_concern` / `needs_review`. |
+| **P2:** live smoke silently skips unknown IDs and can succeed with no work (`scripts/live_smoke.py`) | **Fixed.** Requested IDs are checked against the dataset **before `services_from_env()` is called**. Any unknown ID is reported (`NOT OK: unknown ticket id 999 (not in the dataset)`) and the run exits 1 with no `.env` load and no API call. A run that exercises no ticket also exits 1 (`no ticket was exercised`). The old "skip unknown ticket id" path is gone. | `tests/test_smoke_script.py`: unknown ID → exit 1; a mix of known and unknown IDs → exit 1 naming only the unknown one; no rows → exit 1; and an end-to-end `main()` run with `--ids 999` in a clean interpreter that exits 1 without importing `backend.config`, the Jev client or `dotenv`. |
+
+**False-positive check (offline, no API calls):** all 61 saved live summaries in the 11 `evidence/smoke-*.json` runs were re-graded with the previous head `cdf2a97` and the new head. The summary guard results are identical. Ticket 22 is still the only dataset ticket that arms the safety gate.
+
 ## Review fixes (round 3)
 
 Answers to Richard's review of head `0f60743`, in his order.
@@ -90,17 +101,17 @@ Model `gpt-4o-mini` (configurable), temperature 0.2, max 300 tokens. The OpenAI 
 
 ## Tests
 
-The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **568 passed, 0 failed**. That's 234 WS1 tests plus HQ27's 334.
+The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **607 passed, 0 failed**. That's 273 WS1 tests plus HQ27's 334.
 
 | WS1 file | Tests |
 |---|---|
 | `test_contracts.py` | 26 |
-| `test_decisions.py` | 65 |
-| `test_http.py` | 26 |
-| `test_summary.py` | 108 |
-| `test_smoke_script.py` | 9 |
+| `test_decisions.py` | 85 |
+| `test_http.py` | 27 |
+| `test_summary.py` | 122 |
+| `test_smoke_script.py` | 13 |
 
-`$env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live` → **2 passed** on head `0f60743` (real Jev and OpenAI, results validated with `validate_result`). Re-run after round 3: 2 passed.
+`$env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live` → **2 passed** on head `0f60743` (real Jev and OpenAI, results validated with `validate_result`). Re-run after round 3: 2 passed. Not yet re-run after round 4.
 
 ## Live evidence
 
