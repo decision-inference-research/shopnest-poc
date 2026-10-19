@@ -1,18 +1,5 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "result.v1",
-  "type": "object",
-  "properties": {
-    "schema_version": {"const": "result.v1"},
-    "request_id": {"type": "string"},
-    "support_ticket_id": {"type": ["string", "null"]},
-    "status": {"type": "string", "enum": ["completed", "needs_review", "failed", "refused", "skipped"]},
-    "correlation_id": {"type": "string"},
-    "timestamp": {"type": "string"},
-    "data": {},
-    "error": {"anyOf": [{"type": "object"}, {"type": "null"}]},
-    "review": {"type": "object"}
-  },
-  "required": ["schema_version", "request_id", "status", "correlation_id", "timestamp", "data", "error", "review"],
-  "additionalProperties": true
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shopnest.invalid/contracts/v1/result.schema.json",
+  "$ref": "https://shopnest.invalid/contracts/v1/bundle.schema.json#/$defs/result"
 }

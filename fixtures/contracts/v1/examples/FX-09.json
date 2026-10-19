@@ -1,0 +1,13 @@
+{
+  "schema_version": "generation.v1",
+  "artifact_id": "reply-bad-001",
+  "kind": "customer_response",
+  "text": "We checked SN1234 and refunded your payment. Your replacement arrives tomorrow.",
+  "generator": {
+    "id": "mock",
+    "version": "fixture-1"
+  },
+  "prompt_version": "response.v1",
+  "source_ticket_id": "TKT-001",
+  "unknowns": []
+}

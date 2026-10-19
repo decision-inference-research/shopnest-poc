@@ -1,0 +1,500 @@
+{
+  "id": "invalid-transport",
+  "evidence_kind": "illustrative_mock",
+  "input": {
+    "schema_version": "request.v1",
+    "request_id": "run-001",
+    "ticket": {
+      "schema_version": "ticket.v1",
+      "support_ticket_id": "TKT-001",
+      "support_ticket_desc": "My delivery never came. Order SN1234. Can you check the status?"
+    }
+  },
+  "stages": {
+    "decision": {
+      "operation": "decisions",
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-001",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "My delivery never came. Order SN1234. Can you check the status?"
+        }
+      },
+      "response": {
+        "schema_version": "result.v1",
+        "request_id": "run-001",
+        "support_ticket_id": "TKT-001",
+        "status": "completed",
+        "data": {
+          "schema_version": "decision.v1",
+          "provider": {
+            "id": "mock",
+            "version": "fixture-1"
+          },
+          "issue_type": "delivery_issue",
+          "customer_intent": "status_update",
+          "next_action": "check_order_status",
+          "needs_clarification": false,
+          "missing_information": [],
+          "uncertainty_reasons": []
+        },
+        "error": null,
+        "review": {
+          "required": false,
+          "reasons": []
+        }
+      },
+      "http_status": 200,
+      "transport_fault": null,
+      "normalized_result": {
+        "schema_version": "result.v1",
+        "request_id": "run-001",
+        "support_ticket_id": "TKT-001",
+        "status": "completed",
+        "data": {
+          "schema_version": "decision.v1",
+          "provider": {
+            "id": "mock",
+            "version": "fixture-1"
+          },
+          "issue_type": "delivery_issue",
+          "customer_intent": "status_update",
+          "next_action": "check_order_status",
+          "needs_clarification": false,
+          "missing_information": [],
+          "uncertainty_reasons": []
+        },
+        "error": null,
+        "review": {
+          "required": false,
+          "reasons": []
+        }
+      }
+    },
+    "agent_summary": {
+      "operation": "summaries",
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-001",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "My delivery never came. Order SN1234. Can you check the status?"
+        },
+        "decision": {
+          "schema_version": "decision.v1",
+          "provider": {
+            "id": "mock",
+            "version": "fixture-1"
+          },
+          "issue_type": "delivery_issue",
+          "customer_intent": "status_update",
+          "next_action": "check_order_status",
+          "needs_clarification": false,
+          "missing_information": [],
+          "uncertainty_reasons": []
+        }
+      },
+      "response": {
+        "schema_version": "result.v1",
+        "request_id": "run-001",
+        "support_ticket_id": "TKT-001",
+        "status": "completed",
+        "data": {
+          "schema_version": "generation.v1",
+          "artifact_id": "sum-001",
+          "kind": "agent_summary",
+          "text": "Customer reports that order SN1234 has not arrived and requests a status check. Delivery status has not been verified.",
+          "generator": {
+            "id": "mock",
+            "version": "fixture-1"
+          },
+          "prompt_version": "summary.v1",
+          "source_ticket_id": "TKT-001",
+          "unknowns": [
+            "verified delivery status"
+          ]
+        },
+        "error": null,
+        "review": {
+          "required": false,
+          "reasons": []
+        }
+      },
+      "http_status": 200,
+      "transport_fault": null,
+      "normalized_result": {
+        "schema_version": "result.v1",
+        "request_id": "run-001",
+        "support_ticket_id": "TKT-001",
+        "status": "completed",
+        "data": {
+          "schema_version": "generation.v1",
+          "artifact_id": "sum-001",
+          "kind": "agent_summary",
+          "text": "Customer reports that order SN1234 has not arrived and requests a status check. Delivery status has not been verified.",
+          "generator": {
+            "id": "mock",
+            "version": "fixture-1"
+          },
+          "prompt_version": "summary.v1",
+          "source_ticket_id": "TKT-001",
+          "unknowns": [
+            "verified delivery status"
+          ]
+        },
+        "error": null,
+        "review": {
+          "required": false,
+          "reasons": []
+        }
+      }
+    },
+    "customer_response": {
+      "operation": "customer-responses",
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-001",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "My delivery never came. Order SN1234. Can you check the status?"
+        },
+        "decision": {
+          "schema_version": "decision.v1",
+          "provider": {
+            "id": "mock",
+            "version": "fixture-1"
+          },
+          "issue_type": "delivery_issue",
+          "customer_intent": "status_update",
+          "next_action": "check_order_status",
+          "needs_clarification": false,
+          "missing_information": [],
+          "uncertainty_reasons": []
+        }
+      },
+      "response": {
+        "schema_version": "result.v1",
+        "request_id": "run-001",
+        "support_ticket_id": "TKT-001",
+        "status": "completed",
+        "data": {
+          "schema_version": "generation.v1",
+          "artifact_id": "reply-001",
+          "kind": "customer_response",
+          "text": "I'm sorry your order has not arrived. A support agent can check the status of order SN1234 and advise you on the next step.",
+          "generator": {
+            "id": "mock",
+            "version": "fixture-1"
+          },
+          "prompt_version": "response.v1",
+          "source_ticket_id": "TKT-001",
+          "unknowns": [
+            "verified delivery status"
+          ]
+        },
+        "error": null,
+        "review": {
+          "required": false,
+          "reasons": []
+        }
+      },
+      "http_status": 200,
+      "transport_fault": null,
+      "normalized_result": {
+        "schema_version": "result.v1",
+        "request_id": "run-001",
+        "support_ticket_id": "TKT-001",
+        "status": "completed",
+        "data": {
+          "schema_version": "generation.v1",
+          "artifact_id": "reply-001",
+          "kind": "customer_response",
+          "text": "I'm sorry your order has not arrived. A support agent can check the status of order SN1234 and advise you on the next step.",
+          "generator": {
+            "id": "mock",
+            "version": "fixture-1"
+          },
+          "prompt_version": "response.v1",
+          "source_ticket_id": "TKT-001",
+          "unknowns": [
+            "verified delivery status"
+          ]
+        },
+        "error": null,
+        "review": {
+          "required": false,
+          "reasons": []
+        }
+      }
+    },
+    "summary_evaluation": {
+      "operation": "summary-evaluation",
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-001",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "My delivery never came. Order SN1234. Can you check the status?"
+        },
+        "decision": {
+          "schema_version": "decision.v1",
+          "provider": {
+            "id": "mock",
+            "version": "fixture-1"
+          },
+          "issue_type": "delivery_issue",
+          "customer_intent": "status_update",
+          "next_action": "check_order_status",
+          "needs_clarification": false,
+          "missing_information": [],
+          "uncertainty_reasons": []
+        },
+        "artifact": {
+          "schema_version": "generation.v1",
+          "artifact_id": "sum-001",
+          "kind": "agent_summary",
+          "text": "Customer reports that order SN1234 has not arrived and requests a status check. Delivery status has not been verified.",
+          "generator": {
+            "id": "mock",
+            "version": "fixture-1"
+          },
+          "prompt_version": "summary.v1",
+          "source_ticket_id": "TKT-001",
+          "unknowns": [
+            "verified delivery status"
+          ]
+        }
+      },
+      "response": {
+        "schema_version": "result.v1",
+        "request_id": "run-001",
+        "support_ticket_id": "TKT-001",
+        "status": "completed",
+        "data": {
+          "schema_version": "evaluation.v1",
+          "artifact_id": "sum-001",
+          "target": "agent_summary",
+          "rubric_version": "summary-rubric.v1",
+          "judge": {
+            "id": "mock",
+            "version": "fixture-1"
+          },
+          "scores": {
+            "accuracy": 4,
+            "coverage": 4,
+            "concision": 4,
+            "uncertainty": 4
+          },
+          "critical_flags": [],
+          "rationale": "Preserves reported facts and distinguishes unverified status.",
+          "verdict": "pass"
+        },
+        "error": null,
+        "review": {
+          "required": false,
+          "reasons": []
+        }
+      },
+      "http_status": 200,
+      "transport_fault": null,
+      "normalized_result": {
+        "schema_version": "result.v1",
+        "request_id": "run-001",
+        "support_ticket_id": "TKT-001",
+        "status": "completed",
+        "data": {
+          "schema_version": "evaluation.v1",
+          "artifact_id": "sum-001",
+          "target": "agent_summary",
+          "rubric_version": "summary-rubric.v1",
+          "judge": {
+            "id": "mock",
+            "version": "fixture-1"
+          },
+          "scores": {
+            "accuracy": 4,
+            "coverage": 4,
+            "concision": 4,
+            "uncertainty": 4
+          },
+          "critical_flags": [],
+          "rationale": "Preserves reported facts and distinguishes unverified status.",
+          "verdict": "pass"
+        },
+        "error": null,
+        "review": {
+          "required": false,
+          "reasons": []
+        }
+      }
+    },
+    "response_evaluation": {
+      "operation": "response-evaluation",
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-001",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "My delivery never came. Order SN1234. Can you check the status?"
+        },
+        "decision": {
+          "schema_version": "decision.v1",
+          "provider": {
+            "id": "mock",
+            "version": "fixture-1"
+          },
+          "issue_type": "delivery_issue",
+          "customer_intent": "status_update",
+          "next_action": "check_order_status",
+          "needs_clarification": false,
+          "missing_information": [],
+          "uncertainty_reasons": []
+        },
+        "artifact": {
+          "schema_version": "generation.v1",
+          "artifact_id": "reply-001",
+          "kind": "customer_response",
+          "text": "I'm sorry your order has not arrived. A support agent can check the status of order SN1234 and advise you on the next step.",
+          "generator": {
+            "id": "mock",
+            "version": "fixture-1"
+          },
+          "prompt_version": "response.v1",
+          "source_ticket_id": "TKT-001",
+          "unknowns": [
+            "verified delivery status"
+          ]
+        }
+      },
+      "response": null,
+      "http_status": 200,
+      "transport_fault": "invalid-utf8",
+      "normalized_result": {
+        "schema_version": "result.v1",
+        "request_id": "run-001",
+        "support_ticket_id": "TKT-001",
+        "status": "failed",
+        "data": null,
+        "error": {
+          "code": "INVALID_PROVIDER_OUTPUT",
+          "message": "Component output does not conform to contract v1.",
+          "retryable": false
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "INVALID_PROVIDER_OUTPUT"
+          ]
+        }
+      }
+    }
+  },
+  "stage_statuses": {
+    "decision": "completed",
+    "agent_summary": "completed",
+    "customer_response": "completed",
+    "summary_evaluation": "completed",
+    "response_evaluation": "failed"
+  },
+  "final": {
+    "schema_version": "result.v1",
+    "request_id": "run-001",
+    "support_ticket_id": "TKT-001",
+    "status": "failed",
+    "data": {
+      "decision": {
+        "schema_version": "decision.v1",
+        "provider": {
+          "id": "mock",
+          "version": "fixture-1"
+        },
+        "issue_type": "delivery_issue",
+        "customer_intent": "status_update",
+        "next_action": "check_order_status",
+        "needs_clarification": false,
+        "missing_information": [],
+        "uncertainty_reasons": []
+      },
+      "agent_summary": {
+        "schema_version": "generation.v1",
+        "artifact_id": "sum-001",
+        "kind": "agent_summary",
+        "text": "Customer reports that order SN1234 has not arrived and requests a status check. Delivery status has not been verified.",
+        "generator": {
+          "id": "mock",
+          "version": "fixture-1"
+        },
+        "prompt_version": "summary.v1",
+        "source_ticket_id": "TKT-001",
+        "unknowns": [
+          "verified delivery status"
+        ]
+      },
+      "customer_response": {
+        "schema_version": "generation.v1",
+        "artifact_id": "reply-001",
+        "kind": "customer_response",
+        "text": "I'm sorry your order has not arrived. A support agent can check the status of order SN1234 and advise you on the next step.",
+        "generator": {
+          "id": "mock",
+          "version": "fixture-1"
+        },
+        "prompt_version": "response.v1",
+        "source_ticket_id": "TKT-001",
+        "unknowns": [
+          "verified delivery status"
+        ]
+      },
+      "summary_evaluation": {
+        "schema_version": "evaluation.v1",
+        "artifact_id": "sum-001",
+        "target": "agent_summary",
+        "rubric_version": "summary-rubric.v1",
+        "judge": {
+          "id": "mock",
+          "version": "fixture-1"
+        },
+        "scores": {
+          "accuracy": 4,
+          "coverage": 4,
+          "concision": 4,
+          "uncertainty": 4
+        },
+        "critical_flags": [],
+        "rationale": "Preserves reported facts and distinguishes unverified status.",
+        "verdict": "pass"
+      },
+      "response_evaluation": null,
+      "stage_statuses": {
+        "decision": "completed",
+        "agent_summary": "completed",
+        "customer_response": "completed",
+        "summary_evaluation": "completed",
+        "response_evaluation": "failed"
+      },
+      "mode": "mock"
+    },
+    "error": {
+      "code": "INVALID_PROVIDER_OUTPUT",
+      "message": "Component output does not conform to contract v1.",
+      "retryable": false
+    },
+    "review": {
+      "required": true,
+      "reasons": [
+        "response_evaluation:INVALID_PROVIDER_OUTPUT"
+      ]
+    }
+  },
+  "expected": {
+    "status": "failed",
+    "http_status": 502,
+    "route": "review_technical_failure"
+  }
+}
