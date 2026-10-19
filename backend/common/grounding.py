@@ -35,5 +35,18 @@ def mentions_threat(ticket_text: str) -> bool:
     return bool(THREAT_RE.search(ticket_text))
 
 
+# Safety language in a ticket (live: ticket 22 "scared ... causes an injury"). Only electric-shock
+# phrasing counts as a shock: "genuinely shocking" service is not a hazard (live: ticket 10).
+SAFETY_RE = re.compile(
+    r"\b(?:injur\w*|scared|unsafe|smok\w*|spark\w*|burn\w*|fire"
+    r"|electric(?:al)?\s+shocks?|(?:gave|gives|give|got|get|getting)\s+(?:me\s+)?(?:an?\s+)?(?:electric\s+)?shocks?|shocked\s+me|got\s+shocked)\b",
+    re.IGNORECASE,
+)
+
+
+def mentions_safety_risk(ticket_text: str) -> bool:
+    return bool(SAFETY_RE.search(ticket_text))
+
+
 def word_count(text: str) -> int:
     return len(text.split())
