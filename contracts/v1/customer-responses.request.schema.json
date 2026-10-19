@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shopnest.invalid/contracts/v1/customer-responses.request.schema.json",
+  "$ref": "https://shopnest.invalid/contracts/v1/bundle.schema.json#/$defs/customer-responses.request"
+}

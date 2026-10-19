@@ -1,0 +1,15 @@
+{
+  "schema_version": "generation.v1",
+  "artifact_id": "sum-001",
+  "kind": "agent_summary",
+  "text": "Customer reports that order SN1234 has not arrived and requests a status check. Delivery status has not been verified.",
+  "generator": {
+    "id": "mock",
+    "version": "fixture-1"
+  },
+  "prompt_version": "summary.v1",
+  "source_ticket_id": "TKT-001",
+  "unknowns": [
+    "verified delivery status"
+  ]
+}

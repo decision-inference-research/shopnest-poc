@@ -5,14 +5,14 @@
   "status": "failed",
   "data": null,
   "error": {
-    "code": "provider_timeout",
-    "message": "jev request timed out: simulated timeout",
+    "code": "PROVIDER_TIMEOUT",
+    "message": "Component timed out.",
     "retryable": true
   },
   "review": {
     "required": true,
     "reasons": [
-      "provider_timeout"
+      "PROVIDER_TIMEOUT"
     ]
   }
 }

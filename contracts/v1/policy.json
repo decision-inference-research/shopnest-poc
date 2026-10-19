@@ -1,0 +1,23 @@
+{
+  "contract_revision": "1.0.0-rc.1",
+  "automatic_retries": 0,
+  "max_ticket_characters": 16384,
+  "max_request_bytes": 262144,
+  "operation_deadline_seconds": {
+    "decisions": 20,
+    "summaries": 30,
+    "customer-responses": 30,
+    "summary-evaluation": 30,
+    "response-evaluation": 30
+  },
+  "http_errors": {
+    "INVALID_INPUT": 400,
+    "UNSUPPORTED_VERSION": 400,
+    "PROVIDER_REFUSED": 422,
+    "INVALID_PROVIDER_OUTPUT": 502,
+    "PROVIDER_UNAVAILABLE": 503,
+    "PROVIDER_TIMEOUT": 504,
+    "INTERNAL_ERROR": 500
+  },
+  "oversized_body_http_status": 413
+}

@@ -1,0 +1,1499 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shopnest.invalid/contracts/v1/bundle.schema.json",
+  "$defs": {
+    "ticket": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "ticket.v1"
+        },
+        "support_ticket_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "support_ticket_desc": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "maxLength": 16384
+        }
+      },
+      "required": [
+        "schema_version",
+        "support_ticket_id",
+        "support_ticket_desc"
+      ],
+      "additionalProperties": false
+    },
+    "decision": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "decision.v1"
+        },
+        "provider": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "id",
+            "version"
+          ],
+          "additionalProperties": false
+        },
+        "issue_type": {
+          "enum": [
+            "delivery_issue",
+            "damaged_item",
+            "billing_issue",
+            "return_request",
+            "other",
+            "unknown"
+          ]
+        },
+        "customer_intent": {
+          "enum": [
+            "status_update",
+            "refund_request",
+            "replacement_request",
+            "other",
+            "unknown"
+          ]
+        },
+        "next_action": {
+          "enum": [
+            "request_clarification",
+            "check_order_status",
+            "review_refund_request",
+            "route_to_agent"
+          ]
+        },
+        "needs_clarification": {
+          "type": "boolean"
+        },
+        "missing_information": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "uncertainty_reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "provider",
+        "issue_type",
+        "customer_intent",
+        "next_action",
+        "needs_clarification",
+        "missing_information",
+        "uncertainty_reasons"
+      ],
+      "additionalProperties": false
+    },
+    "generation": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "generation.v1"
+        },
+        "artifact_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "kind": {
+          "enum": [
+            "agent_summary",
+            "customer_response"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "generator": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "id",
+            "version"
+          ],
+          "additionalProperties": false
+        },
+        "prompt_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "source_ticket_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "unknowns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "artifact_id",
+        "kind",
+        "text",
+        "generator",
+        "prompt_version",
+        "source_ticket_id",
+        "unknowns"
+      ],
+      "additionalProperties": false
+    },
+    "evaluation": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "evaluation.v1"
+        },
+        "artifact_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "target": {
+          "enum": [
+            "agent_summary",
+            "customer_response"
+          ]
+        },
+        "rubric_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "judge": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "id",
+            "version"
+          ],
+          "additionalProperties": false
+        },
+        "scores": {
+          "type": "object"
+        },
+        "critical_flags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "verdict": {
+          "enum": [
+            "pass",
+            "needs_review"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "artifact_id",
+        "target",
+        "rubric_version",
+        "judge",
+        "scores",
+        "critical_flags",
+        "rationale",
+        "verdict"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "target": {
+                "const": "agent_summary"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "scores": {
+                "type": "object",
+                "properties": {
+                  "accuracy": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4
+                  },
+                  "coverage": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4
+                  },
+                  "concision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4
+                  },
+                  "uncertainty": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4
+                  }
+                },
+                "required": [
+                  "accuracy",
+                  "coverage",
+                  "concision",
+                  "uncertainty"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "scores": {
+                      "properties": {
+                        "accuracy": {
+                          "minimum": 3
+                        },
+                        "coverage": {
+                          "minimum": 3
+                        },
+                        "concision": {
+                          "minimum": 3
+                        },
+                        "uncertainty": {
+                          "minimum": 3
+                        }
+                      }
+                    },
+                    "critical_flags": {
+                      "maxItems": 0
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "verdict": {
+                      "const": "pass"
+                    }
+                  }
+                },
+                "else": {
+                  "properties": {
+                    "verdict": {
+                      "const": "needs_review"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "target": {
+                "const": "customer_response"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "scores": {
+                "type": "object",
+                "properties": {
+                  "grounding": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4
+                  },
+                  "empathy": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4
+                  },
+                  "clarity": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4
+                  },
+                  "next_step": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4
+                  }
+                },
+                "required": [
+                  "grounding",
+                  "empathy",
+                  "clarity",
+                  "next_step"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "scores": {
+                      "properties": {
+                        "grounding": {
+                          "minimum": 3
+                        },
+                        "empathy": {
+                          "minimum": 3
+                        },
+                        "clarity": {
+                          "minimum": 3
+                        },
+                        "next_step": {
+                          "minimum": 3
+                        }
+                      }
+                    },
+                    "critical_flags": {
+                      "maxItems": 0
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "verdict": {
+                      "const": "pass"
+                    }
+                  }
+                },
+                "else": {
+                  "properties": {
+                    "verdict": {
+                      "const": "needs_review"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": [
+            "INVALID_INPUT",
+            "UNSUPPORTED_VERSION",
+            "PROVIDER_TIMEOUT",
+            "PROVIDER_UNAVAILABLE",
+            "INVALID_PROVIDER_OUTPUT",
+            "PROVIDER_REFUSED",
+            "INTERNAL_ERROR"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "additionalProperties": false
+    },
+    "review": {
+      "type": "object",
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        }
+      },
+      "required": [
+        "required",
+        "reasons"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "required": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reasons": {
+                "minItems": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "reasons": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "request": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "request.v1"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "ticket": {
+          "$ref": "#/$defs/ticket"
+        }
+      },
+      "required": [
+        "schema_version",
+        "request_id",
+        "ticket"
+      ],
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "result.v1"
+        },
+        "request_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "support_ticket_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "completed",
+            "needs_review",
+            "failed",
+            "refused"
+          ]
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/decision"
+            },
+            {
+              "$ref": "#/$defs/generation"
+            },
+            {
+              "$ref": "#/$defs/evaluation"
+            },
+            {
+              "$ref": "#/$defs/workflow"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/error"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "review": {
+          "$ref": "#/$defs/review"
+        }
+      },
+      "required": [
+        "schema_version",
+        "request_id",
+        "support_ticket_id",
+        "status",
+        "data",
+        "error",
+        "review"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "failed",
+                  "refused"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/$defs/workflow"
+                  }
+                ]
+              },
+              "error": {
+                "$ref": "#/$defs/error"
+              },
+              "review": {
+                "properties": {
+                  "required": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "data": {
+                "not": {
+                  "type": "null"
+                }
+              },
+              "error": {
+                "type": "null"
+              },
+              "request_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "support_ticket_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "needs_review"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "review": {
+                "properties": {
+                  "required": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "refused"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "error": {
+                "properties": {
+                  "code": {
+                    "const": "PROVIDER_REFUSED"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "error": {
+                "properties": {
+                  "code": {
+                    "not": {
+                      "const": "PROVIDER_REFUSED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "not": {
+                      "enum": [
+                        "INVALID_INPUT",
+                        "UNSUPPORTED_VERSION"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "request_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "support_ticket_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "completed"
+              }
+            }
+          },
+          "then": {
+            "if": {
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "schema_version": {
+                      "const": "evaluation.v1"
+                    },
+                    "verdict": {
+                      "const": "needs_review"
+                    }
+                  },
+                  "required": [
+                    "schema_version",
+                    "verdict"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "review": {
+                  "properties": {
+                    "required": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "review": {
+                  "properties": {
+                    "required": {
+                      "const": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "workflow": {
+      "type": "object",
+      "properties": {
+        "decision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/decision"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agent_summary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/generation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "customer_response": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/generation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "summary_evaluation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/evaluation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "response_evaluation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/evaluation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stage_statuses": {
+          "type": "object",
+          "properties": {
+            "decision": {
+              "enum": [
+                "completed",
+                "needs_review",
+                "failed",
+                "refused",
+                "skipped"
+              ]
+            },
+            "agent_summary": {
+              "enum": [
+                "completed",
+                "needs_review",
+                "failed",
+                "refused",
+                "skipped"
+              ]
+            },
+            "customer_response": {
+              "enum": [
+                "completed",
+                "needs_review",
+                "failed",
+                "refused",
+                "skipped"
+              ]
+            },
+            "summary_evaluation": {
+              "enum": [
+                "completed",
+                "needs_review",
+                "failed",
+                "refused",
+                "skipped"
+              ]
+            },
+            "response_evaluation": {
+              "enum": [
+                "completed",
+                "needs_review",
+                "failed",
+                "refused",
+                "skipped"
+              ]
+            }
+          },
+          "required": [
+            "decision",
+            "agent_summary",
+            "customer_response",
+            "summary_evaluation",
+            "response_evaluation"
+          ],
+          "additionalProperties": false
+        },
+        "mode": {
+          "enum": [
+            "mock",
+            "live"
+          ]
+        }
+      },
+      "required": [
+        "decision",
+        "agent_summary",
+        "customer_response",
+        "summary_evaluation",
+        "response_evaluation",
+        "stage_statuses",
+        "mode"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "stage_statuses": {
+                "properties": {
+                  "decision": {
+                    "enum": [
+                      "completed",
+                      "needs_review"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "decision": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/decision"
+                  }
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "decision": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "stage_statuses": {
+                "properties": {
+                  "agent_summary": {
+                    "enum": [
+                      "completed",
+                      "needs_review"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "agent_summary": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/generation"
+                  },
+                  {
+                    "properties": {
+                      "kind": {
+                        "const": "agent_summary"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "agent_summary": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "stage_statuses": {
+                "properties": {
+                  "customer_response": {
+                    "enum": [
+                      "completed",
+                      "needs_review"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "customer_response": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/generation"
+                  },
+                  {
+                    "properties": {
+                      "kind": {
+                        "const": "customer_response"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "customer_response": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "stage_statuses": {
+                "properties": {
+                  "summary_evaluation": {
+                    "enum": [
+                      "completed",
+                      "needs_review"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "summary_evaluation": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/evaluation"
+                  },
+                  {
+                    "properties": {
+                      "target": {
+                        "const": "agent_summary"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "summary_evaluation": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "stage_statuses": {
+                "properties": {
+                  "response_evaluation": {
+                    "enum": [
+                      "completed",
+                      "needs_review"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "response_evaluation": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/evaluation"
+                  },
+                  {
+                    "properties": {
+                      "target": {
+                        "const": "customer_response"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "response_evaluation": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "decisions.request": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "request.v1"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "ticket": {
+          "$ref": "#/$defs/ticket"
+        }
+      },
+      "required": [
+        "schema_version",
+        "request_id",
+        "ticket"
+      ],
+      "additionalProperties": false
+    },
+    "decisions.result": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/result"
+        },
+        {
+          "properties": {
+            "data": {
+              "anyOf": [
+                {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/decision"
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "summaries.request": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "request.v1"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "ticket": {
+          "$ref": "#/$defs/ticket"
+        },
+        "decision": {
+          "$ref": "#/$defs/decision"
+        }
+      },
+      "required": [
+        "schema_version",
+        "request_id",
+        "ticket",
+        "decision"
+      ],
+      "additionalProperties": false
+    },
+    "summaries.result": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/result"
+        },
+        {
+          "properties": {
+            "data": {
+              "anyOf": [
+                {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/generation"
+                    },
+                    {
+                      "properties": {
+                        "kind": {
+                          "const": "agent_summary"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "customer-responses.request": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "request.v1"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "ticket": {
+          "$ref": "#/$defs/ticket"
+        },
+        "decision": {
+          "$ref": "#/$defs/decision"
+        }
+      },
+      "required": [
+        "schema_version",
+        "request_id",
+        "ticket",
+        "decision"
+      ],
+      "additionalProperties": false
+    },
+    "customer-responses.result": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/result"
+        },
+        {
+          "properties": {
+            "data": {
+              "anyOf": [
+                {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/generation"
+                    },
+                    {
+                      "properties": {
+                        "kind": {
+                          "const": "customer_response"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "summary-evaluation.request": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "request.v1"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "ticket": {
+          "$ref": "#/$defs/ticket"
+        },
+        "decision": {
+          "$ref": "#/$defs/decision"
+        },
+        "artifact": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/generation"
+            },
+            {
+              "properties": {
+                "kind": {
+                  "const": "agent_summary"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "request_id",
+        "ticket",
+        "decision",
+        "artifact"
+      ],
+      "additionalProperties": false
+    },
+    "summary-evaluation.result": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/result"
+        },
+        {
+          "properties": {
+            "data": {
+              "anyOf": [
+                {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/evaluation"
+                    },
+                    {
+                      "properties": {
+                        "target": {
+                          "const": "agent_summary"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "response-evaluation.request": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "request.v1"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "ticket": {
+          "$ref": "#/$defs/ticket"
+        },
+        "decision": {
+          "$ref": "#/$defs/decision"
+        },
+        "artifact": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/generation"
+            },
+            {
+              "properties": {
+                "kind": {
+                  "const": "customer_response"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "request_id",
+        "ticket",
+        "decision",
+        "artifact"
+      ],
+      "additionalProperties": false
+    },
+    "response-evaluation.result": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/result"
+        },
+        {
+          "properties": {
+            "data": {
+              "anyOf": [
+                {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/evaluation"
+                    },
+                    {
+                      "properties": {
+                        "target": {
+                          "const": "customer_response"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "final.result": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/result"
+        },
+        {
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/workflow"
+            }
+          }
+        }
+      ]
+    },
+    "request-family": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/decisions.request"
+        },
+        {
+          "$ref": "#/$defs/summaries.request"
+        },
+        {
+          "$ref": "#/$defs/customer-responses.request"
+        },
+        {
+          "$ref": "#/$defs/summary-evaluation.request"
+        },
+        {
+          "$ref": "#/$defs/response-evaluation.request"
+        }
+      ]
+    }
+  }
+}

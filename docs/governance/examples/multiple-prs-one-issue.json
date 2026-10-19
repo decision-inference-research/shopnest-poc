@@ -1,0 +1,8 @@
+{
+  "description": "Two staged PRs may reference one issue when each uses its own branch.",
+  "pull_requests": [
+    {"branch": "feat/policy-schema", "title": "HQ43: Add policy schema", "body": "Refs decision-inference-research/HQ#43"},
+    {"branch": "test/policy-validator", "title": "HQ43: Validate policy", "body": "Refs decision-inference-research/HQ#43"}
+  ],
+  "expected": "pass"
+}

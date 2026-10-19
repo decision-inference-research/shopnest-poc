@@ -1,0 +1,22 @@
+{
+  "schema_version": "request.v1",
+  "request_id": "run-001",
+  "ticket": {
+    "schema_version": "ticket.v1",
+    "support_ticket_id": "TKT-001",
+    "support_ticket_desc": "My delivery never came. Order SN1234. Can you check the status?"
+  },
+  "decision": {
+    "schema_version": "decision.v1",
+    "provider": {
+      "id": "mock",
+      "version": "fixture-1"
+    },
+    "issue_type": "delivery_issue",
+    "customer_intent": "status_update",
+    "next_action": "check_order_status",
+    "needs_clarification": false,
+    "missing_information": [],
+    "uncertainty_reasons": []
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://decision-inference-research.github.io/git-governance/v1/policy.schema.json",
+  "title": "Git Governance Policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "policy_version",
+    "branch_types",
+    "branch_topic_pattern",
+    "commit_format",
+    "primary_issue_reference",
+    "branch_per_pull_request",
+    "stacked_pull_requests",
+    "merge_strategy",
+    "issue_completion",
+    "review",
+    "policy_exceptions"
+  ],
+  "properties": {
+    "policy_version": {"const": "1"},
+    "branch_types": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"enum": ["feat", "fix", "docs", "refactor", "test", "ci", "chore"]}
+    },
+    "branch_topic_pattern": {"const": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+    "commit_format": {"const": "conventional-commits"},
+    "primary_issue_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "locations", "count", "format", "closing_keywords"],
+      "properties": {
+        "required": {"const": true},
+        "locations": {"const": ["title", "body"]},
+        "count": {"const": 1},
+        "format": {"const": "owner/repository#number"},
+        "closing_keywords": {"const": "forbidden-by-default"}
+      }
+    },
+    "branch_per_pull_request": {"const": true},
+    "stacked_pull_requests": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allowed", "dependency_required", "dependent_pr_state"],
+      "properties": {
+        "allowed": {"const": true},
+        "dependency_required": {"const": true},
+        "dependent_pr_state": {"const": "draft-or-not-ready-until-base-merged"}
+      }
+    },
+    "merge_strategy": {"const": "squash"},
+    "issue_completion": {"const": "explicit-human-owner"},
+    "review": {"const": "human-before-merge"},
+    "policy_exceptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository_overrides", "policy_change_process"],
+      "properties": {
+        "repository_overrides": {"const": false},
+        "policy_change_process": {"const": "centrally-approved-and-applies-to-all-adopting-repositories"}
+      }
+    }
+  }
+}
