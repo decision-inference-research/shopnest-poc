@@ -1,0 +1,31 @@
+{
+  "schema_version": "result.v1",
+  "request_id": "run-003",
+  "support_ticket_id": "TKT-003",
+  "status": "needs_review",
+  "data": {
+    "schema_version": "decision.v1",
+    "provider": {
+      "id": "mock",
+      "version": "fixture-1"
+    },
+    "issue_type": "unknown",
+    "customer_intent": "unknown",
+    "next_action": "request_clarification",
+    "needs_clarification": true,
+    "missing_information": [
+      "issue description",
+      "order identifier"
+    ],
+    "uncertainty_reasons": [
+      "Ticket does not identify the problem."
+    ]
+  },
+  "error": null,
+  "review": {
+    "required": true,
+    "reasons": [
+      "Insufficient information; request clarification."
+    ]
+  }
+}

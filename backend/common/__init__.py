@@ -1,1 +1,1 @@
-"""Shared contract models, result envelope helpers and model clients."""
+"""Shared contract boundaries and explicit offline fixture seams."""

@@ -1,6 +1,10 @@
 # shopnest-poc
 CUS-690 class implementation: n8n workflows, decision providers, LLM integration, and evaluation
 
+HQ27 defines the canonical v1 contracts and offline component host. Its host
+lives at `backend.contract_app`; the WS1 routes below retain their current
+provider models until they are adapted to the shared boundary.
+
 ## WS1: AI Backend & Integration
 
 WS1 owns three HTTP operations that n8n calls for each support ticket:
@@ -30,6 +34,12 @@ pytest                          # offline: no keys, no network, no n8n
 uvicorn backend.app:app --reload --port 8000
 ```
 Open http://localhost:8000/docs to try each endpoint, or `GET /healthz` to see which provider and model are configured.
+
+Run the shared offline contract host with:
+
+```powershell
+uv run --locked uvicorn backend.contract_app:create_mock_app --factory --host 127.0.0.1 --port 8000
+```
 
 ### Live smoke (needs real keys in .env)
 
