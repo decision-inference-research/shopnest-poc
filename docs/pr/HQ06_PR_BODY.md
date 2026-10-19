@@ -88,10 +88,10 @@ Independent endpoint smoke before wiring: `GET /healthz` from the host and from 
 
 | Command | Result |
 |---|---|
-| `.venv/bin/python -m pytest` | **211 passed, 2 skipped** with the HQ31 review changes merged in (23 offline tests for the n8n live run; skips are WS1's opt-in live tests) |
+| `.venv/bin/python -m pytest` | **214 passed, 2 skipped** with the HQ31 review changes merged in (23 offline tests for the n8n live run; skips are WS1's opt-in live tests) |
 | `scripts/live_smoke.py --via-n8n http://127.0.0.1:9/webhook/shopnest/tickets --ids 1 3` (closed port) | 2 tickets recorded as `no reply: URLError: [Errno 61] Connection refused`, log written, exit 1 |
 | `scripts/live_smoke.py --via-n8n --ids 1 3` (local n8n, fake-model WS1 server) | 2 tickets, **0 failed**, exit 0 |
-| Mock regression: `python3 tests/workflows/run_scenarios.py` | **26 / 26 passed** on the HQ31 base, including judge timeout, conflicting verdict/score, 504 no-body, transport errors and malformed outbound requests |
+| Mock regression: `python3 tests/workflows/run_scenarios.py` | **27 / 27 passed** on the HQ31 base, including judge timeout, conflicting verdict/score, 504 no-body, transport errors, malformed outbound requests and an unknown mock behaviour name |
 | Phase 3, 10 trap tickets with real models (earlier runner, same requests) | 10 tickets, **0 failed** |
 
 ## Acceptance status
