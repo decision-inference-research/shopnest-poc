@@ -85,7 +85,7 @@ The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` �
 | `test_response.py` | 134 |
 | `test_smoke_script.py` | 9 |
 
-`$env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live` → **2 passed** on head `ec8d466` (real Jev and OpenAI, every result validated with `validate_result`). Not yet re-run after the PR #4 round 3 merge.
+`$env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live` → **2 passed** on head `ec8d466` (real Jev and OpenAI, every result validated with `validate_result`). Re-run after round 3: 2 passed.
 
 ## Live evidence
 
