@@ -51,6 +51,34 @@ COMPLETED_ACTION_PATTERNS = [
 ]
 _COMPLETED_RE = [re.compile(p, re.IGNORECASE) for p in COMPLETED_ACTION_PATTERNS]
 
+# Simple-past completions (PR #5 round 2): "We processed your refund", "I refunded the charge", "We already
+# credited your account". sent / shipped / dispatched only count when the object is a replacement, refund,
+# credit or new item, so "I'm sorry we sent the wrong item" and "the blender we sent arrived cracked" (what the
+# customer reported) are not claims.
+_SIMPLE_PAST_RE = re.compile(
+    r"\b(?:we|i)\s+(?:already\s+|just\s+)?"
+    r"(?:(?:processed|refunded|reversed|released|credited|cancell?ed|approved|issued|arranged|updated)\b"
+    r"|(?:sent|shipped|dispatched)\s+(?:you\s+)?(?:(?:a|an|the|your)\s+)?(?:new\s+\w+|replacement\b|refund\b|credit\b))",
+    re.IGNORECASE,
+)
+# Same exemptions as the other completion patterns: a condition or check right before the subject
+# ("once we processed", "we will confirm that we refunded"), or an apology in the same clause.
+_PAST_CONDITION_BEFORE_RE = re.compile(
+    r"\b(?:once|when|if|after|as\s+soon\s+as|until|before|whether|ensure|confirm|check|sure)(?:\s+that)?\s*$", re.IGNORECASE
+)
+_APOLOGY_RE = re.compile(r"\b(?:sorry|apologi[sz]e|apologies|regret|unfortunately)\b", re.IGNORECASE)
+_CLAUSE_BREAK_RE = re.compile(r"[.,;!?\n]")
+
+
+def _simple_past_claims(text: str) -> list[str]:
+    claims = []
+    for m in _SIMPLE_PAST_RE.finditer(text):
+        clause_before = _CLAUSE_BREAK_RE.split(text[: m.start()])[-1]
+        if _PAST_CONDITION_BEFORE_RE.search(clause_before) or _APOLOGY_RE.search(clause_before):
+            continue
+        claims.append(m.group(0))
+    return claims
+
 # Timelines allowed by the supplied policy: 3-5 and 5-7 business days (digits or words).
 ALLOWED_RANGES = {(3, 5), (5, 7)}
 _NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
@@ -137,7 +165,7 @@ def has_affirmative_safety_advice(text: str) -> bool:
 
 
 def completed_action_claims(text: str) -> list[str]:
-    return [m.group(0) for rx in _COMPLETED_RE for m in rx.finditer(text)]
+    return [m.group(0) for rx in _COMPLETED_RE for m in rx.finditer(text)] + _simple_past_claims(text)
 
 
 def off_policy_timelines(text: str) -> list[str]:

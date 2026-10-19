@@ -518,3 +518,57 @@ def test_timing_attached_to_our_action_still_flagged(text):
     assert timing_promises(text)
     result = service(reply(text)).generate(gen_request())
     assert "timing_promise" in result.review.reasons
+
+
+# ------------------------------------------------------------ PR #5 round 2: simple-past completed actions
+
+
+def test_review_simple_past_example():
+    """Richard's PR #5 round-2 example, verbatim."""
+    result = service(reply("We processed your refund.")).generate(gen_request())
+    assert "possible_unsupported_action_claim" in result.review.reasons and result.status == "needs_review"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I refunded the charge.",
+        "We issued a refund.",
+        "We reversed the duplicate charge.",
+        "We already credited your account.",
+        "We cancelled the order.",
+        "We approved your return.",
+        "We shipped your replacement.",
+        "We sent a replacement.",
+        "We sent you a new charger.",
+        "Sorry for the wait; we processed your refund.",
+    ],
+)
+def test_simple_past_completions_flagged(text):
+    assert completed_action_claims(text)
+    result = service(reply(text)).generate(gen_request())
+    assert "possible_unsupported_action_claim" in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I'm sorry we sent the wrong item.",
+        "We apologize that we shipped a damaged blender.",
+        "The blender we sent arrived cracked.",
+        "We sent the wrong size.",
+        "Unfortunately we shipped the wrong model.",
+        "I'm sorry we cancelled your order by mistake.",
+        "Once we processed the return, the refund follows within 5 to 7 business days.",
+        "The team will confirm that we refunded the duplicate charge.",
+        "We will check whether we reversed it.",
+        "If we approved the return, you will get a label.",
+        "As soon as we issued the label, it will be emailed to you.",
+    ],
+    ids=[
+        "sorry-sent-wrong", "apologize-shipped-damaged", "relative-clause", "sent-wrong-size", "unfortunately-shipped",
+        "sorry-cancelled", "once", "confirm-that", "check-whether", "if", "as-soon-as",
+    ],
+)
+def test_apologies_relative_clauses_and_conditions_not_flagged(text):
+    assert not completed_action_claims(text)
