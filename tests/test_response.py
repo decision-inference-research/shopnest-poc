@@ -422,3 +422,22 @@ def test_response_at_150_words_is_not_flagged():
 def test_response_at_151_words_is_flagged():
     result = service(reply(_words(151))).generate(gen_request())
     assert "response_exceeds_length_guidance" in result.review.reasons and result.status == "needs_review"
+
+
+# Richard's exact review examples (PR #5 findings 1 to 3).
+
+
+def test_review_finding_1_negated_advice_from_review():
+    text = "You do not need to stop using it; keep using it while we investigate."
+    result = service(reply(text)).generate(gen_request(SAFETY_TICKET))
+    assert "safety_advice_missing" in result.review.reasons and result.status == "needs_review"
+
+
+def test_review_finding_2_refund_is_complete():
+    result = service(reply("Your refund is complete.")).generate(gen_request())
+    assert "possible_unsupported_action_claim" in result.review.reasons
+
+
+def test_review_finding_3_refunds_take_10_days():
+    result = service(reply("Refunds take 10 days.")).generate(gen_request())
+    assert "timeline_not_in_supplied_policy" in result.review.reasons
