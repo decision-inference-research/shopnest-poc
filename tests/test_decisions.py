@@ -338,3 +338,32 @@ def test_openai_fallback_refusal_is_refused_status():
 def test_malformed_openai_payloads_are_typed(body):
     result = run_fallback(json_response(body))
     assert result.error.code == "INVALID_PROVIDER_OUTPUT" and result.error.message == FIXED_MESSAGES["INVALID_PROVIDER_OUTPUT"]
+
+
+# ------------------------------------------------------------ PR #3 follow-up review: fallback list fields
+
+
+@pytest.mark.parametrize("field", ["missing_information", "uncertainty_reasons"])
+@pytest.mark.parametrize(
+    "value",
+    ["order number", None, ["order number", 5], {"order": "number"}],
+    ids=["string", "null", "non-string-item", "object"],
+)
+def test_fallback_rejects_malformed_list_fields(field, value):
+    """A string must not be iterated into one-character entries; any non list-of-strings is typed INVALID_PROVIDER_OUTPUT."""
+    result = run_fallback(json_response(openai_body(fallback_content(**{field: value}))))
+    assert result.status == "failed" and result.data is None
+    assert result.error.code == "INVALID_PROVIDER_OUTPUT" and result.error.message == FIXED_MESSAGES["INVALID_PROVIDER_OUTPUT"]
+
+
+@pytest.mark.parametrize("field", ["missing_information", "uncertainty_reasons"])
+def test_fallback_rejects_missing_list_field(field):
+    content = fallback_content()
+    del content[field]
+    result = run_fallback(json_response(openai_body(content)))
+    assert result.error.code == "INVALID_PROVIDER_OUTPUT"
+
+
+def test_fallback_keeps_valid_list_fields():
+    result = run_fallback(json_response(openai_body(fallback_content(missing_information=["order number", "  "]))))
+    assert result.data.missing_information == ["order number"]

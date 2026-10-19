@@ -91,8 +91,14 @@ class OpenAIDecisionProvider:
             max_tokens=self._max_tokens,
         )
         c = reply.content
+        # Both list fields are required lists of strings. A bare string would otherwise be iterated into
+        # one-character entries that look like a valid decision (PR #3 follow-up review).
+        for key in ("missing_information", "uncertainty_reasons"):
+            value = c.get(key)
+            if not isinstance(value, list) or not all(isinstance(s, str) for s in value):
+                raise ProviderError("INVALID_PROVIDER_OUTPUT", f"fallback output field {key} is not a list of strings")
         try:
-            reasons = [s.strip() for s in c.get("uncertainty_reasons") or [] if isinstance(s, str) and s.strip()]
+            reasons = [s.strip() for s in c["uncertainty_reasons"] if s.strip()]
             for key, q in SIGNAL_QUESTIONS.items():
                 if c.get(key) is True:
                     reasons.append(q["reason"])
@@ -102,7 +108,7 @@ class OpenAIDecisionProvider:
                 customer_intent=c.get("customer_intent"),
                 next_action=c.get("next_action"),
                 needs_clarification=c.get("needs_clarification"),
-                missing_information=[s.strip() for s in c.get("missing_information") or [] if isinstance(s, str) and s.strip()],
+                missing_information=[s.strip() for s in c["missing_information"] if s.strip()],
                 uncertainty_reasons=reasons,
             )
         except (ValidationError, AttributeError, TypeError) as exc:
