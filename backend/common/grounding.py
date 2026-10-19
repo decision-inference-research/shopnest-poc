@@ -37,11 +37,15 @@ def mentions_threat(ticket_text: str) -> bool:
 
 # Safety language in a ticket (live: ticket 22 "scared ... causes an injury"). Only electric-shock
 # phrasing counts as a shock: "genuinely shocking" service is not a hazard (live: ticket 10).
-SAFETY_RE = re.compile(
-    r"\b(?:injur\w*|scared|unsafe|smok\w*|spark\w*|burn\w*|fire"
-    r"|electric(?:al)?\s+shocks?|(?:gave|gives|give|got|get|getting)\s+(?:me\s+)?(?:an?\s+)?(?:electric\s+)?shocks?|shocked\s+me|got\s+shocked)\b",
-    re.IGNORECASE,
+# Widened after review (PR #4 finding P1-1): hurt, hospital, overheating, melting, electrocution,
+# explosions (not "explore"/"exploit"), "shocks me", scalds, "cut me", bleeding, choking.
+SAFETY_TERMS = (
+    r"injur\w*|scared|unsafe|smok\w*|spark\w*|burn\w*|fire"
+    r"|hurt\w*|hospital\w*|overheat\w*|melt\w*|electrocut\w*|explo(?:d|s)\w*|scald\w*|bleed\w*|bled|chok\w*"
+    r"|electric(?:al)?\s+shocks?|(?:gave|gives|give|got|get|getting)\s+(?:me\s+)?(?:an?\s+)?(?:electric\s+)?shocks?"
+    r"|shock(?:s|ed)\s+(?:me|us|my)|got\s+shocked|cut\s+(?:me|my)"
 )
+SAFETY_RE = re.compile(rf"\b(?:{SAFETY_TERMS})\b", re.IGNORECASE)
 
 
 def mentions_safety_risk(ticket_text: str) -> bool:

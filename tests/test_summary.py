@@ -270,3 +270,79 @@ def test_safety_ticket_summary_that_omits_it_is_flagged():
 def test_non_safety_ticket_needs_no_safety_mention(ticket_text):
     result = service(reply("Customer reports order SNX-1234 is late and asks for a status update.")).generate(gen_request(ticket_text))
     assert "summary_omits_safety_concern" not in result.review.reasons
+
+
+# ------------------------------------------------------------ review fixes round 2 (PR #4: P1-1, P2-6, P2-7)
+
+from backend.common.grounding import mentions_safety_risk  # noqa: E402
+from backend.summary.service import safety_mention  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    "ticket_text",
+    [
+        "The handle got so hot it hurt my hand.",
+        "My son ended up in the hospital after using it.",
+        "The charger overheats after ten minutes.",
+        "The plastic casing melted on the stove.",
+        "I nearly got electrocuted plugging it in.",
+        "The battery exploded on my desk.",
+        "It shocks me every time I touch the switch.",
+        "The steam scalded my arm.",
+        "The broken lid cut my finger.",
+        "My thumb was bleeding after I opened the box.",
+        "My toddler almost choked on a loose part.",
+    ],
+    ids=["hurt", "hospital", "overheat", "melt", "electrocut", "explo", "shocks-me", "scald", "cut-my", "bleed", "chok"],
+)
+def test_widened_safety_terms_detected(ticket_text):
+    assert mentions_safety_risk(ticket_text)
+
+
+@pytest.mark.parametrize(
+    "ticket_text",
+    ["The level of disorganization here is genuinely shocking.", "I want to explore other delivery options.", "Can you cut the price?"],
+    ids=["genuinely-shocking", "explore", "cut-the-price"],
+)
+def test_non_safety_phrases_not_detected(ticket_text):
+    assert not mentions_safety_risk(ticket_text)
+
+
+def test_summary_using_a_ticket_safety_term_counts_as_mentioning_it():
+    ticket = "The kettle overheated and melted the counter."
+    result = service(reply("Customer reports the kettle overheated and melted their counter; they want a refund.")).generate(gen_request(ticket))
+    assert "summary_omits_safety_concern" not in result.review.reasons
+    assert "summary_negates_safety_concern" not in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Customer reports a damaged blender, no safety issue.", "Customer wants a risk-free return for the cracked blender."],
+    ids=["no-safety-issue", "risk-free"],
+)
+def test_negated_safety_mention_is_flagged(text):
+    result = service(reply(text)).generate(gen_request(SAFETY_TICKET))
+    assert "summary_negates_safety_concern" in result.review.reasons and result.status == "needs_review"
+    assert "summary_omits_safety_concern" not in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Customer says the charger sparked, caught fire and burned their hand.",
+        "Customer says the blender is not working, and it caught fire.",  # the comma ends the negated clause
+        "Customer reports no tracking update, and fears injury from the cracked jar.",
+    ],
+)
+def test_affirmed_safety_mention_passes(text):
+    assert safety_mention(text) == "affirmed"
+    result = service(reply(text)).generate(gen_request(SAFETY_TICKET))
+    assert not {"summary_omits_safety_concern", "summary_negates_safety_concern"} & set(result.review.reasons)
+
+
+def test_comma_is_a_clause_break_for_policy_breach():
+    """PR #4 finding P2-7."""
+    result = service(reply("The charge exceeded the limit, but the policy question is separate.")).generate(gen_request())
+    assert "summary_asserts_policy_breach" not in result.review.reasons
+    flagged = service(reply("Customer says the refund is late, exceeding the stated policy of three to five days.")).generate(gen_request())
+    assert "summary_asserts_policy_breach" in flagged.review.reasons

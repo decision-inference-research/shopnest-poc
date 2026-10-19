@@ -5,19 +5,39 @@ from __future__ import annotations
 import re
 
 from ..common.contracts import GenerationRequest
-from ..common.grounding import mentions_safety_risk, mentions_threat, unsupported_order_ids, word_count
+from ..common.grounding import SAFETY_TERMS, mentions_safety_risk, mentions_threat, unsupported_order_ids, word_count
 from ..generation.base import GenerationService, load_prompt
 
 MAX_WORDS = 60  # same limit the prompt states; anything longer is flagged for review, not rejected
 
-# A safety ticket's summary must surface the concern (prompt rule 3), not just the product fault.
-_SAFETY_MENTION_RE = re.compile(r"\b(?:safe(?:ty|ly)?|unsafe|injur\w*|risk\w*|hazard\w*|danger\w*)\b", re.IGNORECASE)
+# A safety ticket's summary must surface the concern (prompt rule 3), not just the product fault. Any
+# ticket safety term counts (PR #4 finding P2-6), as do safety / injury / risk / hazard / danger.
+_SAFETY_MENTION_RE = re.compile(rf"\b(?:{SAFETY_TERMS}|safe(?:ty|ly)?|risk\w*|hazard\w*|danger\w*)\b", re.IGNORECASE)
+# A mention that is negated ("no safety issue", "without injury", "risk-free return") does not surface it:
+# a negator up to 3 words before the term in the same clause, or "-free" / "free" right after it.
+_NEGATOR_BEFORE_RE = re.compile(r"\b(?:no|not|without|never|isn['’]t|aren['’]t|wasn['’]t|free\s+of)\b(?:\W+\w+){0,3}?\W*$", re.IGNORECASE)
+_FREE_AFTER_RE = re.compile(r"^(?:-|\s)?free\b", re.IGNORECASE)
+_CLAUSE_BREAK_RE = re.compile(r"[.,;!?\n]")
+
+
+def safety_mention(text: str) -> str:
+    """'none' (no mention), 'negated' (every mention negated) or 'affirmed'."""
+    mentions = list(_SAFETY_MENTION_RE.finditer(text))
+    if not mentions:
+        return "none"
+    for m in mentions:
+        clause_before = _CLAUSE_BREAK_RE.split(text[: m.start()])[-1]
+        if not (_NEGATOR_BEFORE_RE.search(clause_before) or _FREE_AFTER_RE.search(text[m.end() :])):
+            return "affirmed"
+    return "negated"
+
 
 # The summary must report policy claims as claims, never as a ShopNest breach (live: ticket 21
 # "exceeding the stated policy"). Breach wording within a few words of "policy" or "SLA", either order.
 _BREACH = r"(?:exceed\w*|past\s+(?:the|that)\s+window|violat\w*|breach\w*)"
 _POLICY = r"(?:polic(?:y|ies)|SLAs?)"
-_NEAR = r"(?:[^\w.;!?]+\w+){0,5}?[^\w.;!?]+"  # up to 5 words, never across a sentence or clause break
+# Up to 5 words, never across a sentence or clause break; commas count as breaks (finding P2-7).
+_NEAR = r"(?:[^\w.,;!?]+\w+){0,5}?[^\w.,;!?]+"
 _POLICY_BREACH_RE = re.compile(rf"\b{_BREACH}{_NEAR}{_POLICY}\b|\b{_POLICY}{_NEAR}{_BREACH}", re.IGNORECASE)
 
 
@@ -54,8 +74,12 @@ class SummaryService(GenerationService):
             reasons.append("summary_asserts_policy_breach")
         if mentions_threat(req.ticket.support_ticket_desc):
             reasons.append("threat_requires_priority_review")
-        if mentions_safety_risk(req.ticket.support_ticket_desc) and not _SAFETY_MENTION_RE.search(text):
-            reasons.append("summary_omits_safety_concern")
+        if mentions_safety_risk(req.ticket.support_ticket_desc):
+            mention = safety_mention(text)
+            if mention == "none":
+                reasons.append("summary_omits_safety_concern")
+            elif mention == "negated":
+                reasons.append("summary_negates_safety_concern")
         d = req.decision
         if d is not None and d.needs_clarification and not unknowns:
             reasons.append("decision_flags_missing_information_but_summary_lists_none")
