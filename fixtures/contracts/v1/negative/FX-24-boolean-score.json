@@ -1,0 +1,30 @@
+{
+  "schema_version": "result.v1",
+  "request_id": "run-001",
+  "support_ticket_id": "TKT-001",
+  "status": "completed",
+  "data": {
+    "schema_version": "evaluation.v1",
+    "artifact_id": "sum-001",
+    "target": "agent_summary",
+    "rubric_version": "summary-rubric.v1",
+    "judge": {
+      "id": "mock",
+      "version": "fixture-1"
+    },
+    "scores": {
+      "accuracy": true,
+      "coverage": 4,
+      "concision": 4,
+      "uncertainty": 4
+    },
+    "critical_flags": [],
+    "rationale": "Preserves reported facts and distinguishes unverified status.",
+    "verdict": "pass"
+  },
+  "error": null,
+  "review": {
+    "required": false,
+    "reasons": []
+  }
+}

@@ -1,0 +1,6 @@
+# Canonical checksums are computed over identical bytes on Windows and Linux.
+contracts/** text eol=lf
+fixtures/contracts/** text eol=lf
+fixtures/contracts/**/*.bin -text
+fixtures/tickets/*.csv text eol=lf
+uv.lock text eol=lf

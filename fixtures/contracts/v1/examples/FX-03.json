@@ -1,0 +1,8 @@
+{
+  "schema_version": "request.v1",
+  "request_id": "run-invalid",
+  "ticket": {
+    "schema_version": "ticket.v1",
+    "support_ticket_id": "TKT-002"
+  }
+}
