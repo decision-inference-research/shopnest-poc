@@ -284,6 +284,48 @@ def test_malformed_jev_payloads_are_typed(mutate):
         assert result.data.provider.version == "jev-latest"
 
 
+@pytest.mark.parametrize("value", [10**400, -(10**400)], ids=["huge-positive", "huge-negative"])
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda b, v: b["answers"]["issue_type"].update(confidence=v),
+        lambda b, v: b["answers"]["issue_type"].update(probabilities={"delivery_issue": v}),
+        lambda b, v: b["answers"]["missing_product"].update(noul=v),
+        lambda b, v: b["answers"]["needs_clarification"].update(noul=v),
+        lambda b, v: b["answers"]["escalation_recommended"].update(noul=v),
+    ],
+    ids=["choice-confidence", "choice-probability", "missing-info-noul", "clarification-noul", "signal-noul"],
+)
+def test_oversized_jev_probabilities_are_typed(mutate, value):
+    req = op_request()
+    body = jev_body()
+    mutate(body, value)
+    result = run(json_response(body), req)
+    assert result.status == "failed" and result.error.code == "INVALID_PROVIDER_OUTPUT"
+    assert result.error.message == FIXED_MESSAGES["INVALID_PROVIDER_OUTPUT"]
+    assert result.data is None
+
+
+@pytest.mark.parametrize("value", [0, 1, 0.35], ids=["zero", "one", "fraction"])
+def test_jev_probability_boundaries_remain_valid(value):
+    from backend.decisions.jev import map_jev_response
+
+    body = jev_body()
+    body["answers"]["issue_type"]["confidence"] = value
+    assert map_jev_response(body, requested_model="jev-latest").issue_type == "delivery_issue"
+
+
+@pytest.mark.parametrize("value", [True, "0.5", -0.1, 1.1, float("nan"), float("inf"), float("-inf")])
+def test_jev_probability_invalid_values_remain_rejected(value):
+    from backend.common.envelope import ProviderError
+    from backend.decisions.jev import map_jev_response
+
+    body = jev_body()
+    body["answers"]["issue_type"]["confidence"] = value
+    with pytest.raises(ProviderError, match="is not a probability"):
+        map_jev_response(body, requested_model="jev-latest")
+
+
 def test_not_configured_is_unavailable_with_fixed_message():
     req = op_request()
     result = DecisionService(None, not_configured_reason="TYPESAFE_API_KEY is not set").decide(req)
