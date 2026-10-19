@@ -1,0 +1,9 @@
+{
+  "schema_version": "request.v2",
+  "request_id": "run-001",
+  "ticket": {
+    "schema_version": "ticket.v1",
+    "support_ticket_id": "TKT-001",
+    "support_ticket_desc": "My delivery never came. Order SN1234. Can you check the status?"
+  }
+}

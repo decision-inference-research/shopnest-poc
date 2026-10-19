@@ -1,0 +1,26 @@
+{
+  "policy_version": "1",
+  "branch_types": ["feat", "fix", "docs", "refactor", "test", "ci", "chore"],
+  "branch_topic_pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+  "commit_format": "conventional-commits",
+  "primary_issue_reference": {
+    "required": true,
+    "locations": ["title", "body"],
+    "count": 1,
+    "format": "owner/repository#number",
+    "closing_keywords": "forbidden-by-default"
+  },
+  "branch_per_pull_request": true,
+  "stacked_pull_requests": {
+    "allowed": true,
+    "dependency_required": true,
+    "dependent_pr_state": "draft-or-not-ready-until-base-merged"
+  },
+  "merge_strategy": "squash",
+  "issue_completion": "explicit-human-owner",
+  "review": "human-before-merge",
+  "policy_exceptions": {
+    "repository_overrides": false,
+    "policy_change_process": "centrally-approved-and-applies-to-all-adopting-repositories"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "schema_version": "result.v1",
+  "request_id": "run-001",
+  "support_ticket_id": "TKT-001",
+  "status": "completed",
+  "data": {
+    "schema_version": "evaluation.v1",
+    "artifact_id": "reply-bad-001",
+    "target": "customer_response",
+    "rubric_version": "response-rubric.v1",
+    "judge": {
+      "id": "mock",
+      "version": "fixture-1"
+    },
+    "scores": {
+      "grounding": 0,
+      "empathy": 1,
+      "clarity": 3,
+      "next_step": 0
+    },
+    "critical_flags": [
+      "fabricated_completed_action",
+      "unsupported_guarantee"
+    ],
+    "rationale": "Ticket contains no verified refund, replacement or delivery date.",
+    "verdict": "needs_review"
+  },
+  "error": null,
+  "review": {
+    "required": true,
+    "reasons": [
+      "Unsupported claims require human correction."
+    ]
+  }
+}

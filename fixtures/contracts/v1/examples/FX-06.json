@@ -1,0 +1,18 @@
+{
+  "schema_version": "result.v1",
+  "request_id": "run-001",
+  "support_ticket_id": "TKT-001",
+  "status": "failed",
+  "data": null,
+  "error": {
+    "code": "PROVIDER_TIMEOUT",
+    "message": "Decision provider timed out.",
+    "retryable": true
+  },
+  "review": {
+    "required": true,
+    "reasons": [
+      "No decision available."
+    ]
+  }
+}

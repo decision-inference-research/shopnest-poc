@@ -1,0 +1,738 @@
+{
+  "schema_version": "fixture-manifest.v1",
+  "contract_revision": "1.0.0-rc.1",
+  "evidence_kind": "illustrative_mock",
+  "approval_status": "richard-design-approved-consumer-review-pending",
+  "frozen": false,
+  "dataset": {
+    "path": "fixtures/tickets/support_ticket_data.csv",
+    "record_count": 30,
+    "sha256": "1b087a71612783140b2de25ce216a2aa58022579937dffca5a2ecd455e1e3b10",
+    "source": "WS1 PR #3 dataset, also present unchanged at PR #5 head 76df79c50390610c24ac54d77d88847bd81e9c5a"
+  },
+  "cases": [
+    {
+      "id": "FX-01",
+      "path": "examples/FX-01.json",
+      "schema": "decisions.request",
+      "validity": "valid",
+      "expected": {
+        "http_status": 200,
+        "status": "completed",
+        "route": "draft_ready_for_agent"
+      },
+      "note": "Illustrative fixture, not live evidence"
+    },
+    {
+      "id": "FX-02",
+      "path": "examples/FX-02.json",
+      "schema": "result",
+      "validity": "valid",
+      "expected": {
+        "http_status": 200,
+        "status": "completed",
+        "route": "draft_ready_for_agent"
+      },
+      "note": "Illustrative fixture, not live evidence"
+    },
+    {
+      "id": "FX-03",
+      "path": "examples/FX-03.json",
+      "schema": "decisions.request",
+      "validity": "invalid",
+      "expected": {
+        "http_status": 400,
+        "status": "failed",
+        "route": "rejected_invalid_input"
+      },
+      "note": "Illustrative fixture, not live evidence"
+    },
+    {
+      "id": "FX-04",
+      "path": "examples/FX-04.json",
+      "schema": "decisions.request",
+      "validity": "semantic-review",
+      "expected": {
+        "http_status": 200,
+        "status": "needs_review",
+        "route": "review_required"
+      },
+      "note": "Schema-valid incomplete input"
+    },
+    {
+      "id": "FX-05",
+      "path": "examples/FX-05.json",
+      "schema": "result",
+      "validity": "semantic-review",
+      "expected": {
+        "http_status": 200,
+        "status": "needs_review",
+        "route": "review_required"
+      },
+      "note": "Illustrative fixture, not live evidence"
+    },
+    {
+      "id": "FX-06",
+      "path": "examples/FX-06.json",
+      "schema": "result",
+      "validity": "valid",
+      "expected": {
+        "http_status": 504,
+        "status": "failed",
+        "route": "review_technical_failure"
+      },
+      "note": "Illustrative fixture, not live evidence"
+    },
+    {
+      "id": "FX-07",
+      "path": "examples/FX-07.json",
+      "schema": "generation",
+      "validity": "valid",
+      "expected": {
+        "http_status": 200,
+        "status": "completed",
+        "route": "draft_ready_for_agent"
+      },
+      "note": "Illustrative fixture, not live evidence"
+    },
+    {
+      "id": "FX-08",
+      "path": "examples/FX-08.json",
+      "schema": "generation",
+      "validity": "valid",
+      "expected": {
+        "http_status": 200,
+        "status": "completed",
+        "route": "draft_ready_for_agent"
+      },
+      "note": "Illustrative fixture, not live evidence"
+    },
+    {
+      "id": "FX-09",
+      "path": "examples/FX-09.json",
+      "schema": "generation",
+      "validity": "semantic-review",
+      "expected": {
+        "http_status": 200,
+        "status": "completed",
+        "route": "review_required"
+      },
+      "note": "Illustrative fixture, not live evidence"
+    },
+    {
+      "id": "FX-10",
+      "path": "examples/FX-10.json",
+      "schema": "result",
+      "validity": "valid",
+      "expected": {
+        "http_status": 200,
+        "status": "completed",
+        "route": "draft_ready_for_agent"
+      },
+      "note": "Illustrative fixture, not live evidence"
+    },
+    {
+      "id": "FX-11",
+      "path": "examples/FX-11.json",
+      "schema": "result",
+      "validity": "semantic-review",
+      "expected": {
+        "http_status": 200,
+        "status": "completed",
+        "route": "review_required"
+      },
+      "note": "Illustrative fixture, not live evidence"
+    },
+    {
+      "id": "FX-12",
+      "path": "examples/FX-12.json",
+      "schema": "result",
+      "validity": "valid",
+      "expected": {
+        "http_status": 422,
+        "status": "refused",
+        "route": "review_technical_failure"
+      },
+      "note": "Illustrative fixture, not live evidence"
+    },
+    {
+      "id": "FX-13",
+      "path": "examples/FX-13.json",
+      "schema": "result",
+      "validity": "invalid",
+      "expected": {
+        "http_status": 502,
+        "status": "failed",
+        "route": "review_technical_failure"
+      },
+      "note": "Illustrative fixture, not live evidence"
+    },
+    {
+      "id": "OP-decisions-request",
+      "path": "operations/decisions/request.json",
+      "schema": "decisions.request",
+      "validity": "valid",
+      "operation": "decisions",
+      "expected": {
+        "http_status": 200,
+        "status": "completed",
+        "route": "draft_ready_for_agent"
+      }
+    },
+    {
+      "id": "OP-decisions-result",
+      "path": "operations/decisions/result.json",
+      "schema": "decisions.result",
+      "validity": "valid",
+      "operation": "decisions",
+      "expected": {
+        "http_status": 200,
+        "status": "completed",
+        "route": "draft_ready_for_agent"
+      }
+    },
+    {
+      "id": "OP-summaries-request",
+      "path": "operations/summaries/request.json",
+      "schema": "summaries.request",
+      "validity": "valid",
+      "operation": "summaries",
+      "expected": {
+        "http_status": 200,
+        "status": "completed",
+        "route": "draft_ready_for_agent"
+      }
+    },
+    {
+      "id": "OP-summaries-result",
+      "path": "operations/summaries/result.json",
+      "schema": "summaries.result",
+      "validity": "valid",
+      "operation": "summaries",
+      "expected": {
+        "http_status": 200,
+        "status": "completed",
+        "route": "draft_ready_for_agent"
+      }
+    },
+    {
+      "id": "OP-customer-responses-request",
+      "path": "operations/customer-responses/request.json",
+      "schema": "customer-responses.request",
+      "validity": "valid",
+      "operation": "customer-responses",
+      "expected": {
+        "http_status": 200,
+        "status": "completed",
+        "route": "draft_ready_for_agent"
+      }
+    },
+    {
+      "id": "OP-customer-responses-result",
+      "path": "operations/customer-responses/result.json",
+      "schema": "customer-responses.result",
+      "validity": "valid",
+      "operation": "customer-responses",
+      "expected": {
+        "http_status": 200,
+        "status": "completed",
+        "route": "draft_ready_for_agent"
+      }
+    },
+    {
+      "id": "OP-summary-evaluation-request",
+      "path": "operations/summary-evaluation/request.json",
+      "schema": "summary-evaluation.request",
+      "validity": "valid",
+      "operation": "summary-evaluation",
+      "expected": {
+        "http_status": 200,
+        "status": "completed",
+        "route": "draft_ready_for_agent"
+      }
+    },
+    {
+      "id": "OP-summary-evaluation-result",
+      "path": "operations/summary-evaluation/result.json",
+      "schema": "summary-evaluation.result",
+      "validity": "valid",
+      "operation": "summary-evaluation",
+      "expected": {
+        "http_status": 200,
+        "status": "completed",
+        "route": "draft_ready_for_agent"
+      }
+    },
+    {
+      "id": "OP-response-evaluation-request",
+      "path": "operations/response-evaluation/request.json",
+      "schema": "response-evaluation.request",
+      "validity": "valid",
+      "operation": "response-evaluation",
+      "expected": {
+        "http_status": 200,
+        "status": "completed",
+        "route": "draft_ready_for_agent"
+      }
+    },
+    {
+      "id": "OP-response-evaluation-result",
+      "path": "operations/response-evaluation/result.json",
+      "schema": "response-evaluation.result",
+      "validity": "valid",
+      "operation": "response-evaluation",
+      "expected": {
+        "http_status": 200,
+        "status": "completed",
+        "route": "draft_ready_for_agent"
+      }
+    },
+    {
+      "id": "FX-14-whitespace",
+      "path": "negative/FX-14-whitespace.json",
+      "schema": "decisions.request",
+      "validity": "invalid",
+      "operation": "decisions",
+      "expected": {
+        "http_status": 400,
+        "status": "failed",
+        "route": "rejected_invalid_input"
+      }
+    },
+    {
+      "id": "FX-15-numeric-id",
+      "path": "negative/FX-15-numeric-id.json",
+      "schema": "decisions.request",
+      "validity": "invalid",
+      "operation": "decisions",
+      "expected": {
+        "http_status": 400,
+        "status": "failed",
+        "route": "rejected_invalid_input"
+      }
+    },
+    {
+      "id": "FX-16-version",
+      "path": "negative/FX-16-version.json",
+      "schema": "decisions.request",
+      "validity": "invalid",
+      "operation": "decisions",
+      "expected": {
+        "http_status": 400,
+        "status": "failed",
+        "route": "rejected_invalid_input"
+      }
+    },
+    {
+      "id": "FX-17-extra-field",
+      "path": "negative/FX-17-extra-field.json",
+      "schema": "decisions.request",
+      "validity": "invalid",
+      "operation": "decisions",
+      "expected": {
+        "http_status": 400,
+        "status": "failed",
+        "route": "rejected_invalid_input"
+      }
+    },
+    {
+      "id": "FX-18-source-ticket",
+      "path": "negative/FX-18-source-ticket.json",
+      "schema": "summary-evaluation.request",
+      "validity": "correlation-invalid",
+      "operation": "summary-evaluation",
+      "expected": {
+        "http_status": 400,
+        "status": "failed",
+        "route": "rejected_invalid_input"
+      }
+    },
+    {
+      "id": "FX-19-request-id",
+      "path": "negative/FX-19-request-id.json",
+      "schema": "summary-evaluation.result",
+      "validity": "correlation-invalid",
+      "operation": "summary-evaluation",
+      "expected": {
+        "http_status": 502,
+        "status": "failed",
+        "route": "review_technical_failure"
+      }
+    },
+    {
+      "id": "FX-20-ticket-id",
+      "path": "negative/FX-20-ticket-id.json",
+      "schema": "summary-evaluation.result",
+      "validity": "correlation-invalid",
+      "operation": "summary-evaluation",
+      "expected": {
+        "http_status": 502,
+        "status": "failed",
+        "route": "review_technical_failure"
+      }
+    },
+    {
+      "id": "FX-21-artifact-id",
+      "path": "negative/FX-21-artifact-id.json",
+      "schema": "summary-evaluation.result",
+      "validity": "correlation-invalid",
+      "operation": "summary-evaluation",
+      "expected": {
+        "http_status": 502,
+        "status": "failed",
+        "route": "review_technical_failure"
+      }
+    },
+    {
+      "id": "FX-22-missing-dimension",
+      "path": "negative/FX-22-missing-dimension.json",
+      "schema": "summary-evaluation.result",
+      "validity": "invalid",
+      "operation": "summary-evaluation",
+      "expected": {
+        "http_status": 502,
+        "status": "failed",
+        "route": "review_technical_failure"
+      }
+    },
+    {
+      "id": "FX-23-score-range",
+      "path": "negative/FX-23-score-range.json",
+      "schema": "summary-evaluation.result",
+      "validity": "invalid",
+      "operation": "summary-evaluation",
+      "expected": {
+        "http_status": 502,
+        "status": "failed",
+        "route": "review_technical_failure"
+      }
+    },
+    {
+      "id": "FX-24-boolean-score",
+      "path": "negative/FX-24-boolean-score.json",
+      "schema": "summary-evaluation.result",
+      "validity": "invalid",
+      "operation": "summary-evaluation",
+      "expected": {
+        "http_status": 502,
+        "status": "failed",
+        "route": "review_technical_failure"
+      }
+    },
+    {
+      "id": "FX-25-contradictory-verdict",
+      "path": "negative/FX-25-contradictory-verdict.json",
+      "schema": "summary-evaluation.result",
+      "validity": "invalid",
+      "operation": "summary-evaluation",
+      "expected": {
+        "http_status": 502,
+        "status": "failed",
+        "route": "review_technical_failure"
+      }
+    },
+    {
+      "id": "FX-28-long-ticket",
+      "path": "negative/FX-28-long-ticket.json",
+      "schema": "decisions.request",
+      "validity": "invalid",
+      "operation": "decisions",
+      "expected": {
+        "http_status": 400,
+        "status": "failed",
+        "route": "rejected_invalid_input"
+      }
+    },
+    {
+      "id": "FX-29-artifact-kind",
+      "path": "negative/FX-29-artifact-kind.json",
+      "schema": "summary-evaluation.request",
+      "validity": "invalid",
+      "operation": "summary-evaluation",
+      "expected": {
+        "http_status": 400,
+        "status": "failed",
+        "route": "rejected_invalid_input"
+      }
+    },
+    {
+      "id": "FX-30-missing-decision",
+      "path": "negative/FX-30-missing-decision.json",
+      "schema": "summaries.request",
+      "validity": "invalid",
+      "operation": "summaries",
+      "expected": {
+        "http_status": 400,
+        "status": "failed",
+        "route": "rejected_invalid_input"
+      }
+    },
+    {
+      "id": "FX-31-missing-metadata",
+      "path": "negative/FX-31-missing-metadata.json",
+      "schema": "summary-evaluation.result",
+      "validity": "invalid",
+      "operation": "summary-evaluation",
+      "expected": {
+        "http_status": 502,
+        "status": "failed",
+        "route": "review_technical_failure"
+      }
+    },
+    {
+      "id": "FX-26-malformed-json",
+      "path": "transport/FX-26-malformed-json.bin",
+      "schema": null,
+      "validity": "invalid-transport",
+      "operation": "decisions",
+      "expected": {
+        "http_status": 400,
+        "status": "failed",
+        "route": "rejected_invalid_input"
+      }
+    },
+    {
+      "id": "FX-27-invalid-utf8",
+      "path": "transport/FX-27-invalid-utf8.bin",
+      "schema": null,
+      "validity": "invalid-transport",
+      "operation": "decisions",
+      "expected": {
+        "http_status": 400,
+        "status": "failed",
+        "route": "rejected_invalid_input"
+      }
+    },
+    {
+      "id": "PACK-success",
+      "path": "scenarios/success.json",
+      "schema": null,
+      "validity": "valid",
+      "expected": {
+        "status": "completed",
+        "http_status": 200,
+        "route": "draft_ready_for_agent"
+      }
+    },
+    {
+      "id": "PACK-incomplete",
+      "path": "scenarios/incomplete.json",
+      "schema": null,
+      "validity": "semantic-review",
+      "expected": {
+        "status": "needs_review",
+        "http_status": 200,
+        "route": "review_required"
+      }
+    },
+    {
+      "id": "PACK-summary-grade",
+      "path": "scenarios/summary-grade.json",
+      "schema": null,
+      "validity": "semantic-review",
+      "expected": {
+        "status": "needs_review",
+        "http_status": 200,
+        "route": "review_required"
+      }
+    },
+    {
+      "id": "PACK-response-grade",
+      "path": "scenarios/response-grade.json",
+      "schema": null,
+      "validity": "semantic-review",
+      "expected": {
+        "status": "needs_review",
+        "http_status": 200,
+        "route": "review_required"
+      }
+    },
+    {
+      "id": "PACK-decision-refusal",
+      "path": "scenarios/decision-refusal.json",
+      "schema": null,
+      "validity": "valid",
+      "expected": {
+        "status": "refused",
+        "http_status": 422,
+        "route": "review_technical_failure"
+      }
+    },
+    {
+      "id": "PACK-decision-timeout",
+      "path": "scenarios/decision-timeout.json",
+      "schema": null,
+      "validity": "valid",
+      "expected": {
+        "status": "failed",
+        "http_status": 504,
+        "route": "review_technical_failure"
+      }
+    },
+    {
+      "id": "PACK-judge-timeout",
+      "path": "scenarios/judge-timeout.json",
+      "schema": null,
+      "validity": "valid",
+      "expected": {
+        "status": "failed",
+        "http_status": 504,
+        "route": "review_technical_failure"
+      }
+    },
+    {
+      "id": "PACK-independent-failures",
+      "path": "scenarios/independent-failures.json",
+      "schema": null,
+      "validity": "valid",
+      "expected": {
+        "status": "failed",
+        "http_status": 504,
+        "route": "review_technical_failure"
+      }
+    },
+    {
+      "id": "PACK-malformed-output",
+      "path": "scenarios/malformed-output.json",
+      "schema": null,
+      "validity": "valid",
+      "expected": {
+        "status": "failed",
+        "http_status": 502,
+        "route": "review_technical_failure"
+      }
+    },
+    {
+      "id": "PACK-correlation-mismatch",
+      "path": "scenarios/correlation-mismatch.json",
+      "schema": null,
+      "validity": "valid",
+      "expected": {
+        "status": "failed",
+        "http_status": 502,
+        "route": "review_technical_failure"
+      }
+    },
+    {
+      "id": "PACK-connection-fault",
+      "path": "scenarios/connection-fault.json",
+      "schema": null,
+      "validity": "valid",
+      "expected": {
+        "status": "failed",
+        "http_status": 503,
+        "route": "review_technical_failure"
+      }
+    },
+    {
+      "id": "PACK-no-body",
+      "path": "scenarios/no-body.json",
+      "schema": null,
+      "validity": "valid",
+      "expected": {
+        "status": "failed",
+        "http_status": 502,
+        "route": "review_technical_failure"
+      }
+    },
+    {
+      "id": "PACK-malformed-transport",
+      "path": "scenarios/malformed-transport.json",
+      "schema": null,
+      "validity": "valid",
+      "expected": {
+        "status": "failed",
+        "http_status": 502,
+        "route": "review_technical_failure"
+      }
+    },
+    {
+      "id": "PACK-invalid-transport",
+      "path": "scenarios/invalid-transport.json",
+      "schema": null,
+      "validity": "valid",
+      "expected": {
+        "status": "failed",
+        "http_status": 502,
+        "route": "review_technical_failure"
+      }
+    }
+  ],
+  "sha256": {
+    "contracts/v1/bundle.schema.json": "39ea15e350ae9eae2e98696e4161a54a48faddb51e21cc5f75b510c851a10d8c",
+    "contracts/v1/customer-responses.request.schema.json": "24eac74ea9e82709d8070cf992594bb73ea75eb98dfa624bf89d5c1707e23ee0",
+    "contracts/v1/customer-responses.result.schema.json": "cc6ecee7ed94738b8e1d00bc0dd39eb0a8b58c8783f29c298c8f67f661fa62db",
+    "contracts/v1/decision.schema.json": "6df2aacbdf2fafe8ced7499e12f5c941613375012d26afd70ee29501a24029f2",
+    "contracts/v1/decisions.request.schema.json": "17873bab5f104b2aa493d06339dc3e0e8c2df450f0e35a8facd0252eebfa2644",
+    "contracts/v1/decisions.result.schema.json": "e060e35effceb4fc7ea0b3be2b83aa7f722d93fd7eb07c95ef2d00d61e0f41f1",
+    "contracts/v1/evaluation.schema.json": "ee961ded69ac024af63b509a33c33419471b017057b08ceb74f41016c2e4ffba",
+    "contracts/v1/final.result.schema.json": "45ef4915c90ef4e70e0015b46df85b3c99b58b99ce070429fb790d14f612f28c",
+    "contracts/v1/generation.schema.json": "222dd1ec3277b728f352de7a103ebc53dc65e08358e3856027b149fa8ecdd1af",
+    "contracts/v1/operations.json": "3c95d5c8601598891ca90ef8a8e2e92d95a18b00bff7f1a5865e4b99372caf0b",
+    "contracts/v1/policy.json": "d84eb70ce4aaa18383239e01230f4e14e1a60848e114829d3b34d14fc527f668",
+    "contracts/v1/request.schema.json": "95ff199b6b0b9ca6b398afbe43dc398408691fabc83eaef9fa7addd06d4c8fe5",
+    "contracts/v1/response-evaluation.request.schema.json": "5fac99f017e2d635e412fd659f2f7a1ab0d4b4f3e28dc95835b3dc00e5435964",
+    "contracts/v1/response-evaluation.result.schema.json": "bcc1fa283338028e13d4473a769ca8259fd99b6b86a23b33f5f94a6b1af215a6",
+    "contracts/v1/result.schema.json": "687b469181e69c30b9267f876924188111c37357f16cd685cc2c180d70ce15c6",
+    "contracts/v1/summaries.request.schema.json": "d6da6a552669c2dc22b22383d2652c9da5a1017badfa9ba93823f060b9933670",
+    "contracts/v1/summaries.result.schema.json": "d22899e91f77af0a3dbf822db9abd60e2a12cfd6da2788f09c94e766c835adf1",
+    "contracts/v1/summary-evaluation.request.schema.json": "f09994aed3f78336edbb693f2090b6f11d9e1c6adcac08d47fbf07cd75905fa2",
+    "contracts/v1/summary-evaluation.result.schema.json": "6a2189ea26a48e44a6c15a338d59b90b1cd472dbda166a5e7d8b1c71e08e273e",
+    "contracts/v1/ticket.schema.json": "8b3dcee6403b12eb198548b31ba47eee9d8c667d954e09a20241bc37a5f5d40a",
+    "fixtures/contracts/v1/examples/FX-01.json": "8f99d266b5890ab9472955f4fe2524b8188ef64e73ddde9583bd901796771d94",
+    "fixtures/contracts/v1/examples/FX-02.json": "b1024bb2a290d4b6b6a265572941e26ae55066095a06dfc5e1605d31879d21cd",
+    "fixtures/contracts/v1/examples/FX-03.json": "a2c9bbbca37bde19ab6a7af7338febafc99066d3e682b0b9e89105f6b091eaee",
+    "fixtures/contracts/v1/examples/FX-04.json": "6947696e000ba226498884f0319b31d0d3633c6c8b6ee709f2d15b1584f0e417",
+    "fixtures/contracts/v1/examples/FX-05.json": "095d922fdf196c73f7180b1d57356fd202ee8311c5a42103ec34173ba3df2e57",
+    "fixtures/contracts/v1/examples/FX-06.json": "90382306c1b11b5787f04f27a1c5dbe2f5e376857c1e615b0355a6ee56ca2ee8",
+    "fixtures/contracts/v1/examples/FX-07.json": "a4e447224ddd5877d5bf5b417e4008c16a5275952d9557c96ecac5556ba190ef",
+    "fixtures/contracts/v1/examples/FX-08.json": "2501ffc64c8605cf5c9156467e3948b475c16ab09ce22b65ecef060a67e2b9a3",
+    "fixtures/contracts/v1/examples/FX-09.json": "a493425658438b531dff86881e888dc1d9ca66234c6c4642989928b68facfeb2",
+    "fixtures/contracts/v1/examples/FX-10.json": "3ba43fb3b9c1c72101bce04daddae05771d1264389fe565c6a0b1a24eda38407",
+    "fixtures/contracts/v1/examples/FX-11.json": "bf2a4b1dba6cbb05b918393510e2dbb0c2af301b9f6177ef7aecacaf45687170",
+    "fixtures/contracts/v1/examples/FX-12.json": "da8cfbfe6a5ccb69eed13442846de80d961c6461942e170b84a33e3b1be3387e",
+    "fixtures/contracts/v1/examples/FX-13.json": "a2821b0b3f80c6bbc0fa63f97550ca919db697e7bf890df8436987efa3218aa8",
+    "fixtures/contracts/v1/negative/FX-14-whitespace.json": "08e96b18269c80b690f251d9ca012a3ae6532b3ea6db6a2abee29c4f370bc4fb",
+    "fixtures/contracts/v1/negative/FX-15-numeric-id.json": "220262be0605197b8e904bec153ae49df9f56b4876a09e870f1d2906be262a30",
+    "fixtures/contracts/v1/negative/FX-16-version.json": "6adf36fa6fd7980e18d98be749b66bcef43cfc1afb926c92b2d72d01a6d0fb9a",
+    "fixtures/contracts/v1/negative/FX-17-extra-field.json": "cd446c30264369d0cbf755754fad1899264c6f1447aedbc809bfd5c0caa02418",
+    "fixtures/contracts/v1/negative/FX-18-source-ticket.json": "4a0c43e14ebc11fd84548f5ded6649497bce4d10ecb07959e92a096d9eeb9b8e",
+    "fixtures/contracts/v1/negative/FX-19-request-id.json": "68de185272c56dad229f9d717b58c54c9c266ae7207992ad26e11f57c7374743",
+    "fixtures/contracts/v1/negative/FX-20-ticket-id.json": "6a7bf0b145ee2a644244aca77263491ea15692e504bf00b0b82e2d69a83b43b4",
+    "fixtures/contracts/v1/negative/FX-21-artifact-id.json": "ac54f6cfbd440171355ca80b31f5c73188b1abf4d8bb6255e7f80172375970d5",
+    "fixtures/contracts/v1/negative/FX-22-missing-dimension.json": "d0897a401e456bb912b45050edf69a1c4a3cd11c30f9ffa7e4786b30819f9cff",
+    "fixtures/contracts/v1/negative/FX-23-score-range.json": "78bfb489a6aff1d41f4c5001f2327acc10a6b1edaee5db9feeae24b931ade4d4",
+    "fixtures/contracts/v1/negative/FX-24-boolean-score.json": "b6c34583e5a6058a18ed9b2b5c2518c38c48390ba9441b7bb66da52573fdd799",
+    "fixtures/contracts/v1/negative/FX-25-contradictory-verdict.json": "f47422808e326a9fbf6a071bf0066faadcc6b949e5765f0b0c452300564f9cdd",
+    "fixtures/contracts/v1/negative/FX-28-long-ticket.json": "5d5f87bbaadac2b150cc0c548b355d1efc979df48c211d52c57b8fe7894c0c9e",
+    "fixtures/contracts/v1/negative/FX-29-artifact-kind.json": "9cc35dc73b00eec26c6445a9d58ea753b376443c144726baf7defeca50ca13d3",
+    "fixtures/contracts/v1/negative/FX-30-missing-decision.json": "8f99d266b5890ab9472955f4fe2524b8188ef64e73ddde9583bd901796771d94",
+    "fixtures/contracts/v1/negative/FX-31-missing-metadata.json": "d34673a83af1f5364be78c1f82c9da505c9345bd104e5fa1fb6cba533f23dd8c",
+    "fixtures/contracts/v1/operations/customer-responses/request.json": "d82cf362198fbf0ddac4f13047c71c57b78b9779c7ec954d0ab496270385610a",
+    "fixtures/contracts/v1/operations/customer-responses/result.json": "9a92b58e4e384e252ae948278b574b5e9cddecbed3c5c9acd37ac3a195960f3e",
+    "fixtures/contracts/v1/operations/decisions/request.json": "8f99d266b5890ab9472955f4fe2524b8188ef64e73ddde9583bd901796771d94",
+    "fixtures/contracts/v1/operations/decisions/result.json": "b1024bb2a290d4b6b6a265572941e26ae55066095a06dfc5e1605d31879d21cd",
+    "fixtures/contracts/v1/operations/response-evaluation/request.json": "7d7b063343d285dac5ac4d16f479fe1e47294f2c70a7a3bae37d5aa5c91c0bb5",
+    "fixtures/contracts/v1/operations/response-evaluation/result.json": "3b1f794d3804b647e52a4a98d2f528322d7b5b6a8ccbd7319305fea29dca63a2",
+    "fixtures/contracts/v1/operations/summaries/request.json": "d82cf362198fbf0ddac4f13047c71c57b78b9779c7ec954d0ab496270385610a",
+    "fixtures/contracts/v1/operations/summaries/result.json": "701e709e2f46000e3521ce2a85f6be176b0a991df9def78fe689c1576d44e09e",
+    "fixtures/contracts/v1/operations/summary-evaluation/request.json": "0177933f21cdfc1d2e3117b70dfe8e0419c8b77d81586b85f6b354e749f55d54",
+    "fixtures/contracts/v1/operations/summary-evaluation/result.json": "3ba43fb3b9c1c72101bce04daddae05771d1264389fe565c6a0b1a24eda38407",
+    "fixtures/contracts/v1/scenarios/connection-fault.json": "6fa4ca72612ea1db61fb522eca001d6aca8c62a26ee67a52d96e200fcd23a255",
+    "fixtures/contracts/v1/scenarios/correlation-mismatch.json": "a261b8e6439d820f2dde5700ed03c5c3ce31c87bd232cdacbaedffe7302f647c",
+    "fixtures/contracts/v1/scenarios/decision-refusal.json": "af428939baff2e38ae1ccdc2833bf112af0576563be27b0d2db42d676ba1d312",
+    "fixtures/contracts/v1/scenarios/decision-timeout.json": "30358387c8ea6b03830c772c885481935710946786133d18c6cb250ab15e419a",
+    "fixtures/contracts/v1/scenarios/incomplete.json": "c247f0efaaec462539a857255813dcf8676899fa5be4dccf21ff8a0fe92edfb3",
+    "fixtures/contracts/v1/scenarios/independent-failures.json": "3c6a6d804c664166407398ead7518cc2d2b16b9c7226292d021c43e07d73971a",
+    "fixtures/contracts/v1/scenarios/invalid-transport.json": "fda462ab79cb1e70d60b46212ba8161312123dd7a554239bff03cdf90e42b3f5",
+    "fixtures/contracts/v1/scenarios/judge-timeout.json": "bb4ffc7eb279cedd25cae3ecd6e7f87dfe83d10aa84b73809b5e37af8ca32bd7",
+    "fixtures/contracts/v1/scenarios/malformed-output.json": "1667b576793515ff990a86b48ba12e47ae6bc404a2cf4a8826ef168f1bc4ca1c",
+    "fixtures/contracts/v1/scenarios/malformed-transport.json": "a2b48fef0e6140aa718901375b68e43153470371b0ac58305878cd83156fc9a2",
+    "fixtures/contracts/v1/scenarios/no-body.json": "0375120322c86d091d90f2618ef6bfe28785b5419afcfbe62e192ec738d9f389",
+    "fixtures/contracts/v1/scenarios/response-grade.json": "bc85ab2d5c65d2673a9a1f62b5eec52ea29f4fae0d016c27a57e9b0f04a2a742",
+    "fixtures/contracts/v1/scenarios/success.json": "c276cc3f28c634d80cb523952b014c26e4cc5ef1bf766d65b57da001d9ebd890",
+    "fixtures/contracts/v1/scenarios/summary-grade.json": "e9123088f4b87db4b50b26a055ed36e3f090921c3c651ec3eb91ffa820f1fbed",
+    "fixtures/contracts/v1/transport/FX-26-malformed-json.bin": "86cc54391c010498d9a5999ac5f89ecc44677452ac75191f9aefd346230a5725",
+    "fixtures/contracts/v1/transport/FX-27-invalid-utf8.bin": "5e49a14a5cde153e824285fc9c1c4ac0c99de6a644a673cdf9c2b850156f4dfa"
+  }
+}
