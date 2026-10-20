@@ -49,10 +49,13 @@ def main() -> int:
     args = ap.parse_args()
 
     tickets = load_tickets()
-    ids = list(tickets) if args.all else (args.ids or DEFAULT_IDS)
-    # Reject unknown IDs (and an empty selection) before any provider is built, so no API call is made.
+    ids = list(tickets) if args.all else (DEFAULT_IDS if args.ids is None else args.ids)
+    if not ids:
+        print("NOT OK: no ticket ids given")
+        return 1
+    # Reject unknown IDs before any provider is built, so no API call is made.
     unknown = unknown_ids(ids, tickets)
-    if unknown or not ids:
+    if unknown:
         code, bad = exit_code([], allow_refused=args.allow_refused, unknown=unknown)
         for item in bad:
             print(f"NOT OK: {item}")

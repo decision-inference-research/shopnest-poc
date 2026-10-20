@@ -120,3 +120,23 @@ def test_unknown_id_exits_before_any_provider_is_built():
     proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "NOT OK: unknown ticket id 999 (not in the dataset)" in proc.stdout
+
+
+def test_bare_ids_exits_before_any_provider_is_built():
+    """A bare --ids is empty and exits before provider configuration is imported."""
+    import subprocess
+    import sys
+
+    script = Path(__file__).resolve().parent.parent / "scripts" / "live_smoke.py"
+    code = (
+        "import importlib.util, sys; "
+        f"spec = importlib.util.spec_from_file_location('live_smoke', r'{script}'); "
+        "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); "
+        "sys.argv = ['live_smoke.py', '--ids']; rc = m.main(); "
+        "loaded = [n for n in ('backend.config', 'backend.decisions.jev', 'dotenv') if n in sys.modules]; "
+        "print('rc', rc, 'loaded', loaded); sys.exit(0 if rc == 1 and not loaded else 3)"
+    )
+    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "NOT OK: no ticket ids given" in proc.stdout
