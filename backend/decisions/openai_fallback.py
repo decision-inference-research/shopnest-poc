@@ -100,7 +100,9 @@ class OpenAIDecisionProvider:
         try:
             reasons = [s.strip() for s in c["uncertainty_reasons"] if s.strip()]
             for key, q in SIGNAL_QUESTIONS.items():
-                if c.get(key) is True:
+                if not isinstance(c.get(key), bool):
+                    raise ProviderError("INVALID_PROVIDER_OUTPUT", f"fallback output field {key} is not a boolean")
+                if c[key] is True:
                     reasons.append(q["reason"])
             return Decision(
                 provider=ProviderInfo(id=self.provider_id, version=reply.model),
