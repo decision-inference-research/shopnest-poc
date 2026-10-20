@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shopnest-poc"
+version = "0.1.0"
+description = "ShopNest shared contracts and offline component harness (HQ01)"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi>=0.110",
+  "pydantic>=2.6",
+  "httpx>=0.27",
+  "uvicorn>=0.29",
+  "jsonschema>=4.18,<5",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+include = ["backend*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not live'"
+markers = ["live: external provider calls; excluded from the shared offline command"]
+
+[tool.uv]
+required-version = ">=0.12.5,<0.14"

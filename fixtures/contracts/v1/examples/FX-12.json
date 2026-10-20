@@ -1,0 +1,18 @@
+{
+  "schema_version": "result.v1",
+  "request_id": "run-001",
+  "support_ticket_id": "TKT-001",
+  "status": "refused",
+  "data": null,
+  "error": {
+    "code": "PROVIDER_REFUSED",
+    "message": "Provider declined this request.",
+    "retryable": false
+  },
+  "review": {
+    "required": true,
+    "reasons": [
+      "Agent handling required."
+    ]
+  }
+}

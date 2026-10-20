@@ -1,0 +1,5 @@
+{
+  "description": "An opaque branch and absent issue reference fail validation.",
+  "pull_request": {"branch": "codex/opaque-id", "title": "Add policy", "body": "No issue reference"},
+  "expected": "fail"
+}
