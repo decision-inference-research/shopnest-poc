@@ -5,7 +5,7 @@ import json
 
 from fastapi.testclient import TestClient
 
-from backend.app import create_app, create_mock_app
+from backend.contract_app import create_app, create_mock_app
 
 
 ROOT = Path(__file__).resolve().parents[2]

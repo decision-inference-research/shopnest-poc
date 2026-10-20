@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
 
-from backend.app import create_app, create_mock_app
+from backend.contract_app import create_app, create_mock_app
 from backend.common.contract_http import parse_json_bytes
 from backend.common.contract_runner import consume, run_pack, validate_final
 from backend.common.contract_v1 import (

@@ -3,7 +3,7 @@ import asyncio
 
 import httpx
 
-from backend.app import create_mock_app
+from backend.contract_app import create_mock_app
 from backend.common.contract_runner import run_pack
 from backend.common.contract_v1 import FIXTURES, OPERATIONS, load_json
 

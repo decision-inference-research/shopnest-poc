@@ -1,0 +1,31 @@
+{
+  "schema_version": "result.v1",
+  "request_id": "run-004",
+  "support_ticket_id": "TKT-003",
+  "status": "needs_review",
+  "data": {
+    "schema_version": "decision.v1",
+    "provider": {
+      "id": "typesafe-jev",
+      "version": "jev-1.13.0"
+    },
+    "issue_type": "unknown",
+    "customer_intent": "unknown",
+    "next_action": "request_clarification",
+    "needs_clarification": true,
+    "missing_information": [
+      "order number",
+      "product or item involved",
+      "description of the problem"
+    ],
+    "uncertainty_reasons": []
+  },
+  "error": null,
+  "review": {
+    "required": true,
+    "reasons": [
+      "clarification_required",
+      "unknown_label"
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": "result.v1",
+  "request_id": "run-006",
+  "support_ticket_id": "TKT-006",
+  "status": "failed",
+  "data": null,
+  "error": {
+    "code": "PROVIDER_TIMEOUT",
+    "message": "Component timed out.",
+    "retryable": true
+  },
+  "review": {
+    "required": true,
+    "reasons": [
+      "PROVIDER_TIMEOUT"
+    ]
+  }
+}

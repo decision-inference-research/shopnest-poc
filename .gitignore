@@ -1,17 +1,26 @@
 # Temporary working files created by Compound Engineering
 .context/compound-engineering/
 
-# Shared Python development environment and local evidence
-.venv/
-.venv-hq01/
-venv/
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
+.venv/
+.venv-hq01/
+venv/
 build/
 dist/
-.env
-.env.*
-!.env.example
+
 evidence/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

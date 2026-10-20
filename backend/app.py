@@ -1,29 +1,31 @@
-"""HQ01 shared FastAPI host, extracted from WS1's create_app injection pattern.
+"""WS1 entry point: the shared HQ27 host (backend.contract_app) with the WS1 component injected.
 
-No provider imports, environment loading, or implicit live services. Consumers
-inject an async callable (operation, request) -> result.v1. Fixture replay is
-explicit: uv run uvicorn backend.app:create_mock_app --factory --port 8000.
+There is one host and one contract. This module no longer defines its own routes
+or HTTP mapping; it only wires real (or injected) WS1 services into
+backend.contract_app.create_app, which owns request validation, the byte and
+UTF-8 limits, deadlines, result validation and the HTTP status policy.
+
+Run with real providers (.env is loaded only by the factory call):
+    uv run --locked uvicorn backend.app:create_live_app --factory --port 8000
 """
+
+from __future__ import annotations
+
+from typing import Optional
+
 from fastapi import FastAPI
 
-from .common.contract_http import register_contract_routes
-from .common.contract_v1 import failure
+from .components import Services, WS1Component
+from .contract_app import create_app as create_contract_app
 
 
-async def unavailable(operation, request):
-    return failure(request, "PROVIDER_UNAVAILABLE")
+def create_app(services: Services, *, timeouts: Optional[dict] = None) -> FastAPI:
+    """The shared host serving the given WS1 services (tests inject fakes here)."""
+    return create_contract_app(component=WS1Component(services), timeouts=timeouts)
 
 
-def create_app(*, component=None, timeouts=None) -> FastAPI:
-    app = FastAPI(title="ShopNest contract v1 component host", version="1.0.0")
-    register_contract_routes(app, component if component is not None else unavailable, timeouts=timeouts)
-    return app
+def create_live_app() -> FastAPI:
+    """Factory for uvicorn: builds the real services from the environment."""
+    from .config import services_from_env  # lazy: loads .env and provider clients
 
-
-def create_mock_app() -> FastAPI:
-    from .common.contract_mock import FixtureComponent
-
-    return create_app(component=FixtureComponent())
-
-
-app = create_app()
+    return create_app(services_from_env())
