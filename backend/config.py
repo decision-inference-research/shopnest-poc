@@ -17,17 +17,10 @@ from .components import Services
 from .decisions.jev import JevConfig, JevDecisionProvider
 from .decisions.openai_fallback import OpenAIDecisionProvider
 from .decisions.service import DecisionService
-from .generation.base import GenerationSettings
-from .response.service import ResponseService
-from .summary.service import SummaryService
 
 
 def _f(name: str, default: float) -> float:
     return float(os.getenv(name, default))
-
-
-def _i(name: str, default: int) -> int:
-    return int(os.getenv(name, default))
 
 
 def services_from_env() -> Services:
@@ -59,14 +52,4 @@ def services_from_env() -> Services:
     else:
         decisions = DecisionService(None, not_configured_reason=f"unknown DECISION_PROVIDER '{provider_name}'")
 
-    summaries = SummaryService(
-        openai_model,
-        GenerationSettings(_f("SUMMARY_TEMPERATURE", 0.2), _i("SUMMARY_MAX_TOKENS", 300)),
-        not_configured_reason=no_openai,
-    )
-    responses = ResponseService(
-        openai_model,
-        GenerationSettings(_f("RESPONSE_TEMPERATURE", 0.4), _i("RESPONSE_MAX_TOKENS", 500)),
-        not_configured_reason=no_openai,
-    )
-    return Services(decisions=decisions, summaries=summaries, responses=responses)
+    return Services(decisions=decisions)

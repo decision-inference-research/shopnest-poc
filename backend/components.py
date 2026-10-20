@@ -15,20 +15,15 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
-from typing import Optional
 
 from .common import contract_v1
-from .common.contracts import GenerationRequest, OperationRequest
+from .common.contracts import OperationRequest
 from .decisions.service import DecisionService
-from .response.service import ResponseService
-from .summary.service import SummaryService
 
 
 @dataclass
 class Services:
     decisions: DecisionService
-    summaries: Optional[SummaryService] = None  # None: the operation answers PROVIDER_UNAVAILABLE
-    responses: Optional[ResponseService] = None
 
 
 class WS1Component:
@@ -43,14 +38,6 @@ class WS1Component:
         if operation == "decisions":
             req = OperationRequest.model_validate(request)
             result = await asyncio.to_thread(self.services.decisions.decide, req)
-            return result.model_dump(mode="json")
-        if operation == "summaries" and self.services.summaries is not None:
-            req = GenerationRequest.model_validate(request)
-            result = await asyncio.to_thread(self.services.summaries.generate, req)
-            return result.model_dump(mode="json")
-        if operation == "customer-responses" and self.services.responses is not None:
-            req = GenerationRequest.model_validate(request)
-            result = await asyncio.to_thread(self.services.responses.generate, req)
             return result.model_dump(mode="json")
         # Judge operations belong to WS3; WS1 never fabricates them.
         return contract_v1.failure(request, "PROVIDER_UNAVAILABLE")
