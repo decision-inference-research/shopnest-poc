@@ -228,6 +228,7 @@ def test_cli_reports_unavailable_when_required_context_is_missing(capsys):
         ("null", "non-object-open-prs.json"),
         ('{"pull_requests": []}', "missing-complete-open-prs.json"),
         ('{"complete": false, "pull_requests": []}', "false-complete-open-prs.json"),
+        ('{"complete": false, "complete": true, "pull_requests": []}', "duplicate-complete-open-prs.json"),
         ('{"complete": true, "pull_requests": "bad"}', "invalid-pull-requests.json"),
         ('{"complete": true, "pull_requests": [], "extra": true}', "extra-field-open-prs.json"),
         ('{"complete": true}', "missing-pull-requests.json"),

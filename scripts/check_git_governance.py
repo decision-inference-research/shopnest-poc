@@ -23,6 +23,15 @@ CLOSING_REFERENCE = re.compile(
 BASE_PR_DEPENDENCY = re.compile(r"(?im)^\s*Depends on #\d+\s*$")
 
 
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON object key: {key}")
+        result[key] = value
+    return result
+
+
 def load_policy(path: Path = POLICY_PATH) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -97,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Governance check unavailable: missing " + ", ".join(missing) + ".", file=sys.stderr)
         return 2
     try:
-        open_prs = json.loads(Path(args.open_prs_json).read_text(encoding="utf-8"))
+        open_prs = json.loads(Path(args.open_prs_json).read_text(encoding="utf-8"), object_pairs_hook=_unique_object)
         if (
             not isinstance(open_prs, dict)
             or set(open_prs) != {"complete", "pull_requests"}
