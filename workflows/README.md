@@ -9,7 +9,7 @@ step-by-step tests with ready-to-paste inputs.
 
 | File | Workflow in n8n | Purpose |
 |---|---|---|
-| `shopnest-ws2-orchestrator.json` | ShopNest · Ticket Intelligence Orchestrator (WS2 · HQ05/HQ06) | The pipeline. `POST /webhook/shopnest/tickets`, a manual demo trigger, and an Execute Workflow trigger for the test runner. |
+| `shopnest-ws2-orchestrator.json` | ShopNest · Ticket Intelligence Orchestrator (WS2 · HQ05/HQ06) | The pipeline. `POST /webhook/shopnest/tickets` (mock only), `POST /webhook/shopnest/tickets-live` (live, needs the Header Auth key), a manual demo trigger, and an Execute Workflow trigger for the test runner. |
 | `shopnest-ws1-ws3-mock-endpoints.json` | ShopNest · Mock WS1/WS3 Endpoints (HQ05) | Serves all five operations at `/webhook/shopnest-mock/v1/...` from `result.v1` fixtures, plus injectable faults. Validates every request against the closed HQ27 request schemas first, answering a violation like the shared HQ27 host (HTTP 400 `INVALID_INPUT` or `UNSUPPORTED_VERSION`). No credentials, no outbound calls. |
 | `shopnest-hq05-scenario-runner.json` | ShopNest · Mock Scenario Runner (HQ05 tests) | Runs every case in `tests/workflows/scenarios.json` through the orchestrator in mock mode and checks every route. It carries a verbatim copy of the file (see below). |
 
@@ -104,6 +104,11 @@ The body may be the course intake fields (`support_ticket_id`, `support_ticket_d
 mock-mode test hooks that live mode ignores. The public webhook always runs in mock mode; a
 webhook request with `"mode": "live"` is rejected with HTTP 400. Live runs require an internal
 workflow trigger and operator-controlled Pipeline Config.
+`request.v1`. Optional control fields: `request_id` (otherwise `req-<execution id>`),
+`mode` (`mock` or `live`), and three mock-mode test hooks that live mode ignores. This public webhook
+is mock only: `"mode":"live"` gets HTTP 400 `rejected_invalid_input` before any stage is called (see
+*Live run against WS1* for the authenticated live webhook).
+
 
 * `mock_scenario` (or the `X-Mock-Scenario` header) picks a mock behaviour. An unknown name is a
   caller error: HTTP 400 `rejected_invalid_input`, and no stage is called.
@@ -151,6 +156,9 @@ The n8n runner cannot read repo files, so after editing `tests/workflows/scenari
 
 * `mode` controls internal workflow runs; the public webhook is pinned to mock mode and rejects
   caller-selected live mode.
+* `mode` only applies to the triggers that need an n8n editor (the demo button and the Scenario
+  Runner); a ticket from those can override it with `"mode"`. Webhook tickets never read it: the public
+  webhook is always mock, and the live webhook is live (a caller there may still ask for `"mode":"mock"`).
 * `mock_base_url_override_allowlist` (default `["http://127.0.0.1:9"]`, a closed local port used by
   MOCK-16) lists the only URLs a request may point a stage at. Set it to `[]` to turn the hook off.
 * In live mode each stage goes to its `live_base_urls` entry unless `live_stage_sources` says
@@ -169,6 +177,63 @@ The n8n runner cannot read repo files, so after editing `tests/workflows/scenari
   `automatic_retries: 0`): a transport failure or timeout fails the stage once with a typed error,
   and there is no silent provider fallback.
 
+### Live run against WS1 (HQ06)
+
+```bash
+.venv/bin/uvicorn backend.app:app --host 127.0.0.1 --port 8000
+```
+
+Docker Desktop forwards `host.docker.internal:8000` to the Mac's loopback, so the backend does not
+need to listen on the LAN. Check from inside the container:
+
+```bash
+docker exec n8n-local-dev-n8n-1 node -e "require('http').get('http://host.docker.internal:8000/healthz',r=>{let d='';r.on('data',c=>d+=c);r.on('end',()=>console.log(r.statusCode,d))})"
+```
+
+Live tickets go to `POST /webhook/shopnest/tickets-live`. Live calls spend provider credits, so that
+webhook uses n8n Header Auth: n8n compares the `X-ShopNest-Live-Key` header with the
+**ShopNest live intake key** credential (`httpHeaderAuth`, id `ShopNestLiveKey1`) and answers 403
+`Authorization data is wrong!` before the workflow runs when the header is missing or wrong. The
+intake decides the mode from which trigger ran (`$('Live Ticket Intake (Header Auth)').isExecuted`),
+never from a header or body field, and the public webhook rejects `"mode":"live"`. One-time setup:
+
+1. Put a random key in `.env` as `SHOPNEST_N8N_LIVE_KEY` (see `.env.example`).
+2. In n8n, create a **Header Auth** credential named `ShopNest live intake key`, header name
+   `X-ShopNest-Live-Key`, value the same key. A CLI import of the orchestrator keeps the binding
+   when the credential has id `ShopNestLiveKey1` (`n8n import:credentials`); otherwise pick it once on
+   the **Live Ticket Intake (Header Auth)** node. Without the credential the live webhook stays closed.
+
+The export carries only the credential's id and name, never the key. Without
+`TYPESAFE_API_KEY` / `OPENAI_API_KEY` in `.env`, WS1 answers `failed / provider_not_configured`,
+which n8n routes to `dependency_unavailable`.
+
+To exercise the whole live path without keys, run the real WS1 app with only Jev and OpenAI faked:
+
+```bash
+.venv/bin/python tests/workflows/ws1_stub_provider_server.py --port 8000
+```
+
+Its model versions read `jev-STUB-not-live` and `gpt-4o-mini-STUB-not-live`, and they show up in
+the run log's `component_versions`, so these runs cannot pass for real model output.
+
+To send course dataset tickets through n8n in live mode and check every reply, use the repo's live
+smoke script, the only path `CLAUDE.md` allows to spend credits (about $0.001 per ticket):
+
+```bash
+.venv/bin/python scripts/live_smoke.py --via-n8n --ids 1 3 4
+```
+
+Each ticket goes to the live webhook with `"mode":"live"`, its own `request_id` and the
+`SHOPNEST_N8N_LIVE_KEY` header (never written to the run log); without the key the script sends
+nothing and exits 1. The run fails (exit 1) when a reply
+is not live, does not carry the sent `request_id` and `support_ticket_id`, lacks the output of a WS1
+stage (decision, summary or response, each with its provider or generator id), comes from the mock for
+a WS1 stage, grades the wrong artifact, or ends `failed`. It also fails when an `--ids` value is not in
+the dataset or no ticket was sent. Connection errors and timeouts are recorded per ticket and the run
+log is always written (`evidence/<run id>.json`, or `--out`).
+`tests/workflows/test_live_smoke_via_n8n.py` checks this logic offline, including against the 10
+recorded real-model runs.
+
 ## Decisions awaiting approval
 
 * Intake: webhook (plus manual demo and Execute Workflow triggers). Numeric IDs are rejected, not coerced.
@@ -183,7 +248,9 @@ decision; and there are no automatic retries.
 
 ## Known limitations
 
-* Live mode is configured but not verified in this task; HQ06 wires and checks it against WS1.
+* Real Jev and gpt-4o-mini are verified through n8n on 12 live tickets
+  (`tests/workflows/runs/hq06-live-phases1-2.json`, `hq06-live-phase3.json`). The full 30-ticket live
+  run and a run on the shared runtime (HQ10/HQ11) are still to do.
 * HQ07/HQ08 judges do not exist yet; both judge stages run on the mock in live mode and are flagged.
 * The judge mocks follow HQ27's evaluation request schemas (`request.v1` plus the decision and the
   `generation.v1` artifact being judged); the real HQ33/HQ34 endpoints are not wired yet.

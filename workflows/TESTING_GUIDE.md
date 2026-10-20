@@ -37,6 +37,8 @@ Highlighted boxes call an AI service: the stand-ins in mock mode, the WS1 backen
 
 - **Mock mode** (the default): the five AI steps are answered by the stand-in workflow. Answers are instant and always the same, which makes them good for testing the wiring.
 - **Live mode**: the decision, summary and reply steps call your teammate's Python backend (WS1). The public webhook is pinned to mock mode; live runs require an internal workflow trigger with operator-controlled Pipeline Config. Live mode is wired and tested in HQ06, which adds a live-mode test to this guide.
+- **Live mode**: the decision, summary and reply steps call your teammate's Python backend (WS1). The two grading steps (HQ07/HQ08) are not built yet, so they still use the stand-ins and the result is always flagged for review.
+- Live mode costs money, so it has its own locked address: `http://localhost:5678/webhook/shopnest/tickets-live`. n8n only lets a ticket in when it carries the right key in the `X-ShopNest-Live-Key` header. The normal address is always mock mode and refuses `"mode":"live"`. Test 6 shows how to set the key up.
 
 ### n8n words you will see
 
@@ -159,7 +161,7 @@ A ticket is a small piece of JSON text with two required fields. These are the s
 | `support_ticket_id` | Yes | `"TKT-101"` | Text in quotes. `"1"` works, a bare `1` is rejected |
 | `support_ticket_desc` | Yes | `"My order SNX-5521 arrived cracked."` | Text that is not empty and not only spaces |
 | `request_id` | No | `"my-test-1"` | Your own label for the run. Left out, n8n makes one such as `req-245` |
-| `mode` | No | `"mock"` or `"live"` | Left out, the Orchestrator uses mock |
+| `mode` | No | `"mock"` | This address is always mock. `"live"` is refused with HTTP 400; live tickets use the locked address in Test 6 |
 | `mock_scenario` | No | `"decision_refused"` | Mock mode only. Picks a test situation (Test 3) |
 
 ### Send it
@@ -315,6 +317,75 @@ The Mock Endpoints workflow also fills its own Executions list, about five runs 
 | `result_json` | The complete result, exactly as the caller received it |
 | `started_at`, `finished_at` | When the run started and finished |
 
+## Test 6 (optional): live mode
+
+Live mode sends the decision, summary and reply steps to your teammate's Python backend (WS1) instead of the stand-ins. You need two Terminal windows: one keeps the backend running, the other sends tickets. Open a second window with Cmd + N.
+
+The decision, summary and reply steps call WS1 in live mode. The summary and reply grading steps remain on stand-ins, so live results require human review for those evaluations.
+
+### Step 0: set up the live key (once)
+
+The live address only accepts tickets that carry a secret key, so nobody else can spend your API credits through n8n. You make the key once and store it in two places: the project's `.env` file and an n8n credential.
+
+1. Make a random key and add it to `.env` (window 2):
+
+```bash
+cd ~/Documents/cus-690-n8n-server/shopnest-poc && python3 -c 'import secrets; print("SHOPNEST_N8N_LIVE_KEY=" + secrets.token_urlsafe(32))' >> .env && grep '^SHOPNEST_N8N_LIVE_KEY=' .env
+```
+
+2. In n8n, open **Overview**, then the **Credentials** tab, and click **Create credential**. Pick **Header Auth**. Set **Name** to `X-ShopNest-Live-Key` and **Value** to the text after `=` from the line above. Rename the credential (top left) to `ShopNest live intake key` and click **Save**.
+3. Open the Orchestrator, double-click **Live Ticket Intake (Header Auth)**, pick `ShopNest live intake key` under **Credential for Header Auth**, close the node, then click **Save** and **Publish**.
+
+The key never goes into git: `.env` is ignored, and the workflow file stores only the credential's name.
+
+### Step 1: start the backend (window 1)
+
+```bash
+cd ~/Documents/cus-690-n8n-server/shopnest-poc && .venv/bin/uvicorn backend.app:app --host 127.0.0.1 --port 8000
+```
+
+Wait for the line `Uvicorn running on http://127.0.0.1:8000`, then leave this window alone. Each request shows up there as a log line. Press Ctrl + C in this window to stop it.
+
+### Step 2: send a live ticket (window 2)
+
+This is the Test 2 command sent to the live address, with the key from `.env` and `"mode":"live"` added:
+
+```bash
+cd ~/Documents/cus-690-n8n-server/shopnest-poc && curl -s -D - -o /tmp/shopnest.json -X POST http://localhost:5678/webhook/shopnest/tickets-live -H 'Content-Type: application/json' -H "X-ShopNest-Live-Key: $(grep '^SHOPNEST_N8N_LIVE_KEY=' .env | cut -d= -f2-)" -d '{"support_ticket_id":"1","support_ticket_desc":"Order SNX-4421 for a Bosch dishwasher. Delivered wrong model. Want replacement.","mode":"live"}' | grep -iE '^HTTP|x-shopnest'; python3 -m json.tool /tmp/shopnest.json
+```
+
+### What to expect
+
+| Backend setup | How to set it up | Expected result |
+| --- | --- | --- |
+| No API keys | Step 1 as written | HTTP 503, route `dependency_unavailable`, error `provider_not_configured: TYPESAFE_API_KEY is not set`. The four later steps are `skipped` |
+| Fake models, no keys needed | In window 1, press Ctrl + C, then run `.venv/bin/python tests/workflows/ws1_stub_provider_server.py --port 8000` | HTTP 200, route `review_quality_flagged`, all five steps usable. The fake reply names order SNX-1234, which this ticket does not mention, so the order-number checks flag it. `component_versions` in the run log says `STUB-not-live` |
+| Fake models, vague ticket | Same, send `"support_ticket_desc":"not working. please help."` | HTTP 200, route `review_incomplete_ticket`, three missing details listed |
+| Real API keys | Add the keys to `.env` (below), then restart Step 1 | HTTP 200 with real labels and real text. The route depends on the ticket |
+| Backend stopped | Press Ctrl + C in window 1 and send again | HTTP 503, route `dependency_unavailable`, error mentions `ECONNREFUSED` |
+| Key missing or wrong | Send without the `X-ShopNest-Live-Key` line, or skip Step 0 | HTTP 403 `Authorization data is wrong!`. n8n does not start the pipeline, so nothing is spent |
+| Live asked on the normal address | Send the Step 2 ticket to `/webhook/shopnest/tickets` | HTTP 400, route `rejected_invalid_input`, every step `skipped` |
+
+The fake-model server runs your teammate's real code and only replaces the two outside AI services. It proves the wiring works, but its text is not real model output.
+
+### Adding API keys later
+
+1. In window 1, open the settings file: `open -e ~/Documents/cus-690-n8n-server/shopnest-poc/.env`
+2. Paste the Jev key after `TYPESAFE_API_KEY=` and the OpenAI key after `OPENAI_API_KEY=`, with no spaces or quotes. Save and close.
+3. Restart the backend: Ctrl + C in window 1, then run Step 1 again.
+
+Each live ticket makes one Jev call and two gpt-4o-mini calls, so it costs a small amount per ticket. The `.env` file is ignored by git and is never uploaded.
+
+### Several tickets at once
+
+With the backend running (real keys or the fake-model server), this sends course dataset tickets to the live address with the key from `.env` (Step 0) and checks each answer. Without the key it sends nothing and stops with an error. With real keys it costs about $0.001 per ticket; with the fake-model server it costs nothing:
+
+```bash
+cd ~/Documents/cus-690-n8n-server/shopnest-poc && .venv/bin/python scripts/live_smoke.py --via-n8n --ids 1 3
+```
+
+Each ticket gets one line with its HTTP code, route, status and decision labels, followed by its review reasons. Lines starting with `!` are problems: the answer was not live, lost your IDs, was missing the output of a WS1 step, came from a stand-in for a WS1 step, or never arrived. A ticket number that is not in the dataset is also a problem, and nothing is sent for it. The last line says how many tickets failed, and the full log is saved in the `evidence` folder.
+
 ## How to read the result
 
 Every answer has the same shape, whatever happened. Read three things first: `status` (the outcome), `data.stage_statuses` (which steps worked) and `review.reasons` (why a human must look).
@@ -370,6 +441,13 @@ Most problems come from something not running or not published. Check those two 
 | `Expecting value: line 1 column 1` after the command | n8n sent no result back, so there was nothing to lay out | Read the first lines of the output for the HTTP status, then check the two rows above |
 | A run takes about 3 seconds | You picked a timeout situation. n8n waits 3 seconds, then gives up (no automatic retries) | Nothing. This is the expected behaviour |
 | **Waiting for you to call the test URL** on the Ticket Intake node | You started the webhook trigger in the editor | Click Stop and use the **Run Demo Ticket** play button, or send a ticket to the test address (Test 1) |
+| Live: 403 `Authorization data is wrong!` | The `X-ShopNest-Live-Key` header is missing, or does not match the n8n credential | Redo Test 6, Step 0, and check the Live Ticket Intake node uses `ShopNest live intake key` |
+| 400 `live mode is only available on the authenticated live webhook` | `"mode":"live"` was sent to the normal address | Send it to `/webhook/shopnest/tickets-live` with the key (Test 6) |
+| Live: 503 with `provider_not_configured` | The backend has no API keys | Expected today. Add keys as described in Test 6, or use the fake-model server |
+| Live: 503 with `ECONNREFUSED` and port 8000 | The backend is not running | Start it in Terminal window 1 (Test 6, Step 1) |
+| `address already in use` when starting the backend | Another server already uses port 8000, often the fake-model server | Press Ctrl + C in the other Terminal window, then start again |
+| `.venv/bin/uvicorn: No such file or directory` | The backend's Python setup is missing | Run the setup command below once, then start the backend again |
+| `no reply: URLError: [Errno 61] Connection refused` from `live_smoke.py --via-n8n` | n8n is not running, so nothing answers on port 5678 | Start n8n (Before you start) and check `healthz`, then run it again |
 | Scenario Runner fails with a missing-workflow error | The runner points at an old copy of the Orchestrator, usually after an import | Double-click **Run Orchestrator per Scenario** and pick the Orchestrator from the Workflow list |
 | The Scenario Runner and the Terminal run show a different number of cases | The runner carries its own copy of the case list, and that copy is out of date | Run `python3 tests/workflows/sync_runner_pack.py` in the project folder, then import `workflows/shopnest-hq05-scenario-runner.json` again |
 
@@ -381,7 +459,8 @@ Most problems come from something not running or not published. Check those two 
 | --- | --- |
 | n8n editor | http://localhost:5678 |
 | n8n health check | http://localhost:5678/healthz |
-| Ticket webhook (send tickets here) | http://localhost:5678/webhook/shopnest/tickets |
+| Ticket webhook (send tickets here, mock only) | http://localhost:5678/webhook/shopnest/tickets |
+| Live ticket webhook (needs the `X-ShopNest-Live-Key` header, Test 6) | http://localhost:5678/webhook/shopnest/tickets-live |
 | Ticket test address (only while the editor waits) | http://localhost:5678/webhook-test/shopnest/tickets |
 | Stand-in services | http://localhost:5678/webhook/shopnest-mock/v1/... (used by n8n, not by you) |
 
@@ -392,6 +471,7 @@ Most problems come from something not running or not published. Check those two 
 ```
 
 Optional extras: `"request_id": "my-test-1"`, `"mock_scenario": "decision_refused"`. The public webhook rejects `"mode": "live"`; live mode requires an internal workflow trigger.
+Optional extras: `"request_id": "my-test-1"`, `"mock_scenario": "decision_refused"`, and `"mode": "live"` on the live address only.
 
 ### Commands
 
@@ -400,6 +480,10 @@ Optional extras: `"request_id": "my-test-1"`, `"mock_scenario": "decision_refuse
 | Start n8n | `cd ~/Documents/cus-690-n8n-server/n8n-local-dev && ./scripts/start.sh` |
 | Check n8n | `curl -s http://localhost:5678/healthz` |
 | Run all 29 cases | `cd ~/Documents/cus-690-n8n-server/shopnest-poc && uv run --locked python tests/workflows/run_scenarios.py` |
+| Start the live backend | `cd ~/Documents/cus-690-n8n-server/shopnest-poc && .venv/bin/uvicorn backend.app:app --host 127.0.0.1 --port 8000` |
+| Start the fake-model backend | `cd ~/Documents/cus-690-n8n-server/shopnest-poc && .venv/bin/python tests/workflows/ws1_stub_provider_server.py --port 8000` |
+| Send live tickets through n8n and check them | `cd ~/Documents/cus-690-n8n-server/shopnest-poc && .venv/bin/python scripts/live_smoke.py --via-n8n --ids 1 3` |
+| Stop a backend | Ctrl + C in its Terminal window |
 
 ### Pipeline words
 

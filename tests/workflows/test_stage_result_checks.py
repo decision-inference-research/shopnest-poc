@@ -30,7 +30,8 @@ const fs = require('fs');
 const wf = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
 const code = wf.nodes.find(n => n.name === 'Validate & Normalize Intake').parameters.jsCode;
 const inputs = JSON.parse(fs.readFileSync(0, 'utf8'));
-process.stdout.write(JSON.stringify(inputs.map(json => new Function('$json', '$execution', code)(json, {id: '1'}).json)));
+const $ = () => ({isExecuted: false});
+process.stdout.write(JSON.stringify(inputs.map(json => new Function('$json', '$', '$execution', code)(json, $, {id: '1'}).json)));
 """
 
 STAGES = {
