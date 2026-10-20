@@ -43,9 +43,38 @@ async def post_evaluation_response(request: Request):
         return JSONResponse(status_code=400, content=result)
 
     evaluator = ResponseEvaluator(getattr(request.app.state, "llm_client", None))
+    capacity = request.app.state.provider_capacity
+    if not capacity.acquire(blocking=False):
+        result = evaluator._fail(
+            evaluator._request_id(payload),
+            "Judge provider capacity is exhausted",
+            payload["ticket"]["support_ticket_id"],
+            reasons=["PROVIDER_UNAVAILABLE"],
+            code="PROVIDER_UNAVAILABLE",
+        )
+        return JSONResponse(status_code=HTTP_ERROR_STATUSES["PROVIDER_UNAVAILABLE"], content=result)
+
+    executor = request.app.state.provider_executor
+    try:
+        worker = executor.submit(evaluator.evaluate_response_api, payload)
+    except RuntimeError:
+        capacity.release()
+        result = evaluator._fail(
+            evaluator._request_id(payload),
+            "Judge provider is unavailable",
+            payload["ticket"]["support_ticket_id"],
+            reasons=["PROVIDER_UNAVAILABLE"],
+            code="PROVIDER_UNAVAILABLE",
+        )
+        return JSONResponse(status_code=HTTP_ERROR_STATUSES["PROVIDER_UNAVAILABLE"], content=result)
+
+    # wait_for cancels only the asyncio wrapper when the deadline expires.
+    # Tie capacity release to the concurrent worker's actual completion so
+    # timed-out threads cannot cause unbounded submissions or queue growth.
+    worker.add_done_callback(lambda _completed: capacity.release())
     try:
         result = await asyncio.wait_for(
-            asyncio.to_thread(evaluator.evaluate_response_api, payload),
+            asyncio.wrap_future(worker),
             timeout=OPERATION_DEADLINE_SECONDS["response-evaluation"],
         )
     except asyncio.TimeoutError:

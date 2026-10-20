@@ -76,7 +76,7 @@ class ResponseEvaluator:
                 # Raised exceptions can be transport failures too; their
                 # messages may say "Connection refused". Only an explicit
                 # refusal code can classify an exception as a judge refusal.
-                if self._is_refusal(getattr(e, "code", None), ""):
+                if self._is_refusal(getattr(e, "code", None)):
                     return self._fail(request_id, diagnostic, support_ticket_id, reasons=["PROVIDER_REFUSED"], code="PROVIDER_REFUSED")
                 error_code = self._transport_error_code(getattr(e, "code", None), diagnostic)
                 return self._fail(request_id, diagnostic, support_ticket_id, reasons=[error_code], code=error_code)
@@ -109,7 +109,7 @@ class ResponseEvaluator:
                 return self._fail(request_id, "Invalid provider error output", support_ticket_id, code="INVALID_PROVIDER_OUTPUT")
             if not isinstance(diagnostic, str) or not diagnostic.strip():
                 return self._fail(request_id, "Invalid provider error output", support_ticket_id, code="INVALID_PROVIDER_OUTPUT")
-            if self._is_refusal(supplied_code, diagnostic):
+            if self._is_refusal(supplied_code):
                 return self._fail(request_id, diagnostic, support_ticket_id, reasons=["PROVIDER_REFUSED"], code="PROVIDER_REFUSED")
             code = supplied_code if isinstance(supplied_code, str) and supplied_code in ERROR_CODES else "PROVIDER_UNAVAILABLE"
             if code in ("INVALID_INPUT", "UNSUPPORTED_VERSION"):
@@ -185,8 +185,12 @@ class ResponseEvaluator:
         return value if isinstance(value, str) and value.strip() else "unknown-id"
 
     @staticmethod
-    def _is_refusal(code, message: str) -> bool:
-        return "refus" in str(code or "").lower() or any(term in message.lower() for term in ("refus", "policy", "forbid"))
+    def _is_refusal(code) -> bool:
+        # Error text can mention policy restrictions or contain transport
+        # wording such as "Connection refused". Only explicit refusal codes
+        # should classify provider errors as judge refusals.
+        normalized_code = str(code or "").strip().lower().replace("-", "_")
+        return normalized_code in {"provider_refused", "refused", "refusal", "safety_refusal"}
 
     @staticmethod
     def _transport_error_code(code, message: str) -> str:
