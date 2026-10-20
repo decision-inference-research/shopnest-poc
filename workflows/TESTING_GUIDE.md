@@ -36,7 +36,7 @@ Highlighted boxes call an AI service: the stand-ins in mock mode, the WS1 backen
 ### Mock mode and live mode
 
 - **Mock mode** (the default): the five AI steps are answered by the stand-in workflow. Answers are instant and always the same, which makes them good for testing the wiring.
-- **Live mode**: the decision, summary and reply steps call your teammate's Python backend (WS1). Live mode is wired and tested in HQ06, which adds a live-mode test to this guide.
+- **Live mode**: the decision, summary and reply steps call your teammate's Python backend (WS1). The public webhook is pinned to mock mode; live runs require an internal workflow trigger with operator-controlled Pipeline Config. Live mode is wired and tested in HQ06, which adds a live-mode test to this guide.
 
 ### n8n words you will see
 

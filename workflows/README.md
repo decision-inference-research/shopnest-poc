@@ -101,8 +101,10 @@ curl -s -X POST http://localhost:5678/webhook/shopnest/tickets -H 'Content-Type:
 ```
 
 The body may be the course intake fields (`support_ticket_id`, `support_ticket_desc`) or a full
-`request.v1`. Optional control fields: `request_id` (otherwise `req-<execution id>`),
-`mode` (`mock` or `live`), and three mock-mode test hooks that live mode ignores:
+`request.v1`. Optional control fields: `request_id` (otherwise `req-<execution id>`) and three
+mock-mode test hooks that live mode ignores. The public webhook always runs in mock mode; a
+webhook request with `"mode": "live"` is rejected with HTTP 400. Live runs require an internal
+workflow trigger and operator-controlled Pipeline Config.
 
 * `mock_scenario` (or the `X-Mock-Scenario` header) picks a mock behaviour. An unknown name is a
   caller error: HTTP 400 `rejected_invalid_input`, and no stage is called.
@@ -148,7 +150,8 @@ The n8n runner cannot read repo files, so after editing `tests/workflows/scenari
 "live_timeouts_ms": { "decision": 30000, "agent_summary": 45000, "...": 45000 }
 ```
 
-* `mode` is the default; a ticket can override it with `"mode"`.
+* `mode` controls internal workflow runs; the public webhook is pinned to mock mode and rejects
+  caller-selected live mode.
 * `mock_base_url_override_allowlist` (default `["http://127.0.0.1:9"]`, a closed local port used by
   MOCK-16) lists the only URLs a request may point a stage at. Set it to `[]` to turn the hook off.
 * In live mode each stage goes to its `live_base_urls` entry unless `live_stage_sources` says
