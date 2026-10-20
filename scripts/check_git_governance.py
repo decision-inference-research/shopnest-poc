@@ -23,6 +23,15 @@ CLOSING_REFERENCE = re.compile(
 BASE_PR_DEPENDENCY = re.compile(r"(?im)^\s*Depends on #\d+\s*$")
 
 
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON object key: {key}")
+        result[key] = value
+    return result
+
+
 def load_policy(path: Path = POLICY_PATH) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -97,16 +106,21 @@ def main(argv: list[str] | None = None) -> int:
         print("Governance check unavailable: missing " + ", ".join(missing) + ".", file=sys.stderr)
         return 2
     try:
-        open_prs = json.loads(Path(args.open_prs_json).read_text(encoding="utf-8"))
-        if not isinstance(open_prs, list):
-            raise ValueError("open PR data must be a JSON array")
+        open_prs = json.loads(Path(args.open_prs_json).read_text(encoding="utf-8"), object_pairs_hook=_unique_object)
+        if (
+            not isinstance(open_prs, dict)
+            or set(open_prs) != {"complete", "pull_requests"}
+            or open_prs.get("complete") is not True
+            or not isinstance(open_prs.get("pull_requests"), list)
+        ):
+            raise ValueError("open PR data must be a complete envelope with a pull_requests array")
         errors = validate(
             args.branch,
             args.title,
             args.body,
             current_pr_number=int(args.pr_number),
             current_head_repo=args.head_repo,
-            open_pull_requests=open_prs,
+            open_pull_requests=open_prs["pull_requests"],
         )
     except (OSError, json.JSONDecodeError, ValueError) as error:
         print(f"Governance check unavailable: cannot read pull request metadata ({error}).", file=sys.stderr)
