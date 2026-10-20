@@ -244,7 +244,7 @@ _ADVICE_NEGATED_BEFORE_RE = re.compile(
 )
 
 
-_ADVICE_CONDITIONAL_RE = re.compile(r"\\b(?:if|when|unless|whether)\\b", re.IGNORECASE)
+_ADVICE_CONDITIONAL_RE = re.compile(r"\b(?:if|when|unless|whether)\b", re.IGNORECASE)
 
 
 def has_affirmative_safety_advice(text: str) -> bool:
@@ -252,8 +252,8 @@ def has_affirmative_safety_advice(text: str) -> bool:
         return False
     for m in _STOP_USING_RE.finditer(text):
         clause_before = _CLAUSE_BREAK_RE.split(text[: m.start()])[-1]
-        sentence_before = re.split(r"[.!?;\\n]", text[: m.start()])[-1]
-        sentence_after = re.split(r"[.!?;\\n]", text[m.end() :])[0]
+        sentence_before = re.split(r"[.!?;\n]", text[: m.start()])[-1]
+        sentence_after = re.split(r"[.!?;\n]", text[m.end() :])[0]
         if not _ADVICE_NEGATED_BEFORE_RE.search(clause_before) and not (
             _ADVICE_CONDITIONAL_RE.search(sentence_before) or _ADVICE_CONDITIONAL_RE.search(sentence_after)
         ):
