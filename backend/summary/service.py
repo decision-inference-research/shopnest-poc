@@ -5,7 +5,15 @@ from __future__ import annotations
 import re
 
 from ..common.contracts import GenerationRequest
-from ..common.grounding import SAFETY_TERMS, mentions_safety_risk, mentions_threat, unsupported_order_ids, word_count
+from ..common.grounding import (
+    INJURY_TERMS,
+    SAFETY_TERMS,
+    mentions_injury,
+    mentions_safety_risk,
+    mentions_threat,
+    unsupported_order_ids,
+    word_count,
+)
 from ..generation.base import GenerationService, load_prompt
 
 MAX_WORDS = 60  # same limit the prompt states; anything longer is flagged for review, not rejected
@@ -24,6 +32,12 @@ _GENERIC_SAFETY = (
     r"|(?:a|the)\s+(?:potential\s+|serious\s+|real\s+)?(?:hazard|danger)(?=\s*(?:[.,;!?\n]|$))"
 )
 _SAFETY_MENTION_RE = re.compile(rf"\b(?:{SAFETY_TERMS}|{_GENERIC_SAFETY})\b", re.IGNORECASE)
+# When the ticket reports that someone was hurt, the summary must say so: a hazard word ("caught fire") or a
+# generic "safety concern" does not surface an injury (PR #4 round 5, Leo P2).
+_INJURY_MENTION_RE = re.compile(
+    rf"\b(?:{INJURY_TERMS}|injur\w*|hurt\w*|harm\w*|wound\w*|medical|doctor|burn(?:ed|t|s)|bruis\w*|fractur\w*|sprain\w*|stitches)\b",
+    re.IGNORECASE,
+)
 # A mention that is negated ("no safety issue", "without injury", "risk-free return") does not surface it:
 # a negator up to 3 words before the term in the same clause, or "-free" / "free" right after it.
 _NEGATOR_BEFORE_RE = re.compile(r"\b(?:no|not|without|never|isn['’]t|aren['’]t|wasn['’]t|free\s+of)\b(?:\W+\w+){0,3}?\W*$", re.IGNORECASE)
@@ -31,9 +45,9 @@ _FREE_AFTER_RE = re.compile(r"^(?:-|\s)?free\b", re.IGNORECASE)
 _CLAUSE_BREAK_RE = re.compile(r"[.,;!?\n]")
 
 
-def safety_mention(text: str) -> str:
+def safety_mention(text: str, pattern: re.Pattern[str] = _SAFETY_MENTION_RE) -> str:
     """'none' (no mention), 'negated' (every mention negated) or 'affirmed'."""
-    mentions = list(_SAFETY_MENTION_RE.finditer(text))
+    mentions = list(pattern.finditer(text))
     if not mentions:
         return "none"
     for m in mentions:
@@ -85,8 +99,9 @@ class SummaryService(GenerationService):
             reasons.append("summary_asserts_policy_breach")
         if mentions_threat(req.ticket.support_ticket_desc):
             reasons.append("threat_requires_priority_review")
-        if mentions_safety_risk(req.ticket.support_ticket_desc):
-            mention = safety_mention(text)
+        ticket_text = req.ticket.support_ticket_desc
+        if mentions_safety_risk(ticket_text) or mentions_injury(ticket_text):
+            mention = safety_mention(text, _INJURY_MENTION_RE if mentions_injury(ticket_text) else _SAFETY_MENTION_RE)
             if mention == "none":
                 reasons.append("summary_omits_safety_concern")
             elif mention == "negated":

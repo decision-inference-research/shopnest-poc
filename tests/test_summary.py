@@ -491,3 +491,144 @@ def test_review_wrist_broke_omitted_from_summary_needs_review():
     ticket = "My wrist broke when the step stool I ordered collapsed. Order SNX-7710, I want a refund."
     result = service(reply("Customer reports a collapsed step stool on order SNX-7710 and wants a refund.")).generate(gen_request(ticket))
     assert "summary_omits_safety_concern" in result.review.reasons and result.status == "needs_review"
+
+
+# Modal injury states: keep uncertainty in the existing body-part gate.
+@pytest.mark.parametrize(
+    "ticket_text",
+    [
+        "My wrist might be broken.",
+        "My arm may be fractured.",
+        "My ankle could be sprained.",
+        "My wrist might have been fractured.",
+    ],
+    ids=["might-be-broken", "may-be-fractured", "could-be-sprained", "might-have-been-fractured"],
+)
+def test_modal_injury_states_detected(ticket_text):
+    assert mentions_safety_risk(ticket_text)
+
+
+@pytest.mark.parametrize(
+    "ticket_text",
+    [
+        "My phone might be broken.",
+        "My hand mixer might be broken.",
+        "My wrist strap may be fractured.",
+        "My wrist could break.",
+    ],
+    ids=["phone", "hand-mixer", "wrist-strap", "future-harm"],
+)
+def test_modal_object_damage_and_future_harm_are_not_injury_matches(ticket_text):
+    assert not mentions_safety_risk(ticket_text)
+
+
+def test_possible_broken_wrist_omitted_from_summary_needs_review():
+    ticket = "My wrist might be broken after the step stool collapsed. Order SNX-7710, I want a refund."
+    result = service(reply("Customer reports a collapsed step stool on order SNX-7710 and wants a refund.")).generate(gen_request(ticket))
+    assert "summary_omits_safety_concern" in result.review.reasons and result.status == "needs_review"
+
+
+# ------------------------------------------------------------ review fixes round 5 (PR #4, Leo)
+
+from backend.common.grounding import mentions_injury  # noqa: E402
+
+# Leo's P1 probes verbatim, then paraphrases of each class.
+LEO_INJURY_PROBES = [
+    "My son's wrist is broken after the stool collapsed.",
+    "My daughter's arm might be fractured.",
+    "I broke a rib",
+    "I fell and cracked my head",
+    "My wrist might be badly broken",
+    "My wrist may have broken when the stool tipped.",
+    "a hairline fracture in my wrist",
+    "she cut her finger on the blade",
+    "My wrist might be cracked",
+]
+INJURY_PARAPHRASES = [
+    "My husband's hand got cut on the edge.",
+    "Our toddler's finger was badly swollen after it closed on him.",
+    "I broke two toes when the shelf fell.",
+    "He split his lip on the handle.",
+    "The doctor says it's a fracture of the wrist.",
+    "My grandmother's hip could have been fractured in the fall.",
+]
+
+
+@pytest.mark.parametrize("ticket_text", LEO_INJURY_PROBES + INJURY_PARAPHRASES)
+def test_round5_injury_phrasings_arm_the_gate(ticket_text):
+    """PR #4 round 5 (Leo P1): named relations, article/number objects, adverbs, 'may have', the noun, cut/cracked."""
+    assert mentions_safety_risk(ticket_text) and mentions_injury(ticket_text)
+
+
+@pytest.mark.parametrize(
+    "ticket_text",
+    [
+        "My son's laptop is broken.",
+        "My daughter's phone screen cracked.",
+        "My son's toy arm snapped off.",
+        "I broke a plate unpacking it.",
+        "There is a hairline fracture in the casing.",
+        "I cut the cardboard open.",
+        "We split the order into two shipments.",
+        "My hand was holding the broken lid.",
+    ],
+)
+def test_round5_object_damage_is_still_not_an_injury(ticket_text):
+    assert not mentions_safety_risk(ticket_text) and not mentions_injury(ticket_text)
+
+
+@pytest.mark.parametrize("ticket_text", LEO_INJURY_PROBES)
+def test_round5_probe_omitted_from_summary_needs_review(ticket_text):
+    """Service level, clean decision: each probe whose summary omits the injury is needs_review, not completed."""
+    ticket = f"{ticket_text} Order SNX-7710, I want a refund."
+    result = service(reply("Customer reports a collapsed step stool on order SNX-7710 and wants a refund.")).generate(gen_request(ticket))
+    assert "summary_omits_safety_concern" in result.review.reasons and result.status == "needs_review"
+
+
+HEATER_TICKET = "Order SNX-5120: the heater caught fire and burned my daughter badly, she was in the hospital."
+
+
+def test_round5_leo_heater_hazard_word_does_not_surface_the_injury():
+    """PR #4 round 5 (Leo P2), verbatim: a hazard word no longer satisfies the gate when someone was hurt."""
+    result = service(reply("Customer reports the heater caught fire and wants a refund")).generate(gen_request(HEATER_TICKET))
+    assert "summary_omits_safety_concern" in result.review.reasons and result.status == "needs_review"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Customer reports a safety concern with the heater from order SNX-5120.",
+        "Customer says the heater from order SNX-5120 is a fire hazard and dangerous.",
+        "Customer says the heater from order SNX-5120 sparked and caught fire.",
+    ],
+)
+def test_round5_hazard_only_summaries_of_an_injury_ticket_are_flagged(text):
+    result = service(reply(text)).generate(gen_request(HEATER_TICKET))
+    assert "summary_omits_safety_concern" in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Customer reports the heater from order SNX-5120 caught fire and burned their daughter, who was hospitalized.",
+        "Customer says their daughter was burned when the heater from order SNX-5120 caught fire.",
+        "Customer reports a fire with the heater from order SNX-5120 that injured their daughter.",
+    ],
+)
+def test_round5_summaries_that_name_the_injury_pass(text):
+    result = service(reply(text)).generate(gen_request(HEATER_TICKET))
+    assert not {"summary_omits_safety_concern", "summary_negates_safety_concern"} & set(result.review.reasons)
+
+
+def test_round5_negated_injury_mention_is_flagged():
+    text = "Customer says the heater from order SNX-5120 caught fire; no injuries reported."
+    result = service(reply(text)).generate(gen_request(HEATER_TICKET))
+    assert "summary_negates_safety_concern" in result.review.reasons and result.status == "needs_review"
+
+
+def test_round5_fear_of_injury_stays_a_hazard_ticket():
+    """'Scared it causes an injury' (ticket 22) reports a hazard, not an injury: a safety-concern summary still passes."""
+    assert not mentions_injury(SAFETY_TICKET)
+    text = "Customer says order SNX-6644 is damaged and raises a safety concern about using it."
+    result = service(reply(text)).generate(gen_request(SAFETY_TICKET))
+    assert not {"summary_omits_safety_concern", "summary_negates_safety_concern"} & set(result.review.reasons)
