@@ -138,11 +138,8 @@ def map_jev_response(body: dict, *, requested_model: str) -> Decision:
 
     # Signals the canonical labels cannot carry become fixed uncertainty reasons (they force review).
     for key, q in SIGNAL_QUESTIONS.items():
-        p = _num(_answer(answers, key, "noul").get("noul"), key)
-        if p >= NOUL_YES:
+        if _num(_answer(answers, key, "noul").get("noul"), key) >= NOUL_YES:
             uncertainty.append(q["reason"])
-        if NOUL_BORDERLINE[0] < p < NOUL_BORDERLINE[1]:
-            uncertainty.append(f"borderline check '{key}' (p_yes={p:.2f})")
 
     version = body.get("model")
     return Decision(
