@@ -95,6 +95,21 @@ def test_no_automatic_retries_per_hq27_policy():
     assert config(load(ORCHESTRATOR))["retry_policy"].startswith("No automatic retries")
 
 
+def test_intake_enforces_the_hq27_ticket_length_limit():
+    # An overlong ticket is rejected at intake (400 rejected_invalid_input, MOCK-28), not by a stage.
+    limit = embedded(code(load(ORCHESTRATOR), "Validate & Normalize Intake"), "MAX_TICKET_CHARACTERS")
+    assert limit == contract_v1.POLICY["max_ticket_characters"]
+
+
+def test_live_timeouts_are_outer_ceilings_over_the_hq27_deadlines():
+    # n8n's live timeouts are caller-side transport ceilings. Each stays above the shared host's
+    # operation deadline with headroom, so the host's own 504 PROVIDER_TIMEOUT reply reaches n8n first.
+    live = config(load(ORCHESTRATOR))["live_timeouts_ms"]
+    deadlines = contract_v1.POLICY["operation_deadline_seconds"]
+    for stage, operation in contract_v1.STAGE_OPERATIONS.items():
+        assert live[stage] >= deadlines[operation] * 1000 + 5000, stage
+
+
 def test_mock_url_overrides_only_reach_allowlisted_local_urls():
     # Request-supplied stage URLs are a mock-mode test hook; anything off this list is rejected (SSRF guard).
     allow = config(load(ORCHESTRATOR))["mock_base_url_override_allowlist"]

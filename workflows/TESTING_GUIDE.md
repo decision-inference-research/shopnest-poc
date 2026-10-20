@@ -31,7 +31,7 @@ Highlighted boxes call an AI service: the stand-ins in mock mode, the WS1 backen
 | --- | --- | --- |
 | ShopNest · Ticket Intelligence Orchestrator (WS2 · HQ05/HQ06) | The real pipeline: checks the ticket, calls the five AI steps, combines the results and decides where the ticket goes next | Yes, in Tests 1, 2, 3 and 5 |
 | ShopNest · Mock WS1/WS3 Endpoints (HQ05) | Stand-in AI services that return prepared answers, so you can test without keys or costs | No. It works in the background and only has to stay published |
-| ShopNest · Mock Scenario Runner (HQ05 tests) | Sends all 27 test cases through the pipeline and marks each one pass or fail | Yes, in Test 4 |
+| ShopNest · Mock Scenario Runner (HQ05 tests) | Sends all 29 test cases through the pipeline and marks each one pass or fail | Yes, in Test 4 |
 
 ### Mock mode and live mode
 
@@ -76,6 +76,12 @@ curl -s http://localhost:5678/healthz
 
 ```bash
 cd ~/Documents/cus-690-n8n-server/shopnest-poc && git switch hq-05-n8n-mock-workflow
+```
+
+The Terminal check validates every answer against the shared contract, so it needs the project's Python packages. Install them once with [uv](https://docs.astral.sh/uv/) (the same command CI uses):
+
+```bash
+uv sync --locked --extra dev
 ```
 
 If any step fails, see Troubleshooting near the end.
@@ -221,6 +227,7 @@ S=decision_refused; curl -s -D - -o /tmp/shopnest.json -X POST http://localhost:
 | `decision_failed_timeout` | The decision service reports that it timed out | 504 | `dependency_timeout` | failed |
 | `decision_transport_timeout` | The decision service never answers. Takes about 3 seconds | 504 | `dependency_timeout` | failed |
 | `decision_schema_invalid` | The decision answer is missing required fields | 502 | `invalid_upstream_output` | failed |
+| `decision_review_lost` | The decision asks for more information but still claims it needs no review | 502 | `invalid_upstream_output` | failed |
 | `decision_id_mismatch` | The decision answer belongs to a different request | 502 | `invalid_upstream_output` | failed |
 
 A name that is not in this table is refused straight away: HTTP 400, route `rejected_invalid_input`, and no step runs.
@@ -235,9 +242,9 @@ A name that is not in this table is refused straight away: HTTP 400, route `reje
 
 A good first try: run `decision_refused`, then `response_judge_critical`, and compare the two `stage_statuses` blocks.
 
-## Test 4: run all 27 test cases at once
+## Test 4: run all 29 test cases at once
 
-The 27 cases cover the 17 situations from Test 3, five kinds of bad input, one plain course-format ticket, one blocked test URL, one unknown situation name and two deliberately broken requests from the pipeline to a stand-in (the stand-in must refuse them, as the real service would). Each case knows its expected route, status, HTTP code and reasons, and gets marked pass or fail. Both ways below take about 25 seconds and should end with **27 of 27 passed**.
+The 29 cases cover the situations from Test 3, six kinds of bad input (one is a description over the 16,384-character limit), one plain course-format ticket, one blocked test URL, one unknown situation name, two deliberately broken requests from the pipeline to a stand-in (the stand-in must refuse them, as the real service would) and a decision that hides its own need for review. Each case knows its expected route, status, HTTP code and reasons, and every answer must also match the shared contract's final-result shape. Each case gets marked pass or fail. Both ways below take about 15 seconds and should end with **29 of 29 passed**.
 
 ### In n8n
 
@@ -246,29 +253,29 @@ The 27 cases cover the 17 situations from Test 3, five kinds of bad input, one p
 3. Wait until all four nodes show a green tick. The middle node runs the Orchestrator once per case, so it is the slow one.
 4. Double-click **Compare With Expected Routes** and choose **Table** on the right side.
 
-**It passed if** the first row, `SUMMARY`, shows `total` 27, `passed` 27 and `failed` 0. Every other row has `pass` set to true and an empty `failures` list. If a row fails, its `failures` column says exactly what differed, for example `route: expected "dependency_timeout", got "invalid_upstream_output"`.
+**It passed if** the first row, `SUMMARY`, shows `total` 29, `passed` 29 and `failed` 0. Every other row has `pass` set to true and an empty `failures` list. If a row fails, its `failures` column says exactly what differed, for example `route: expected "dependency_timeout", got "invalid_upstream_output"`.
 
 ### From Terminal
 
-The same 27 cases, sent through the webhook like a real client would. Run it from the project folder (the last step in Before you start):
+The same 29 cases, sent through the webhook like a real client would. Run it from the project folder (the last steps in Before you start):
 
 ```bash
-cd ~/Documents/cus-690-n8n-server/shopnest-poc && python3 tests/workflows/run_scenarios.py
+cd ~/Documents/cus-690-n8n-server/shopnest-poc && uv run --locked python tests/workflows/run_scenarios.py
 ```
 
 It prints one line per case and ends like this:
 
 ```text
-PASS  MOCK-26  200  review_other               Summary judge passes the rubric but still asks for review, for a reason outside the other lanes
-PASS  MOCK-27  400  rejected_invalid_input     Unknown mock_scenario is rejected at intake as caller error (no stage is called)
+PASS  MOCK-28  400  rejected_invalid_input     Ticket description over HQ27's 16,384-character limit is rejected at intake (no stage is called)
+PASS  MOCK-29  502  invalid_upstream_output    Decision comes back completed although it asks for clarification: HQ27 review signal lost, typed invalid output
 
-27/27 scenarios passed (ws2-mock-scenarios.v5)
+29/29 scenarios passed (ws2-mock-scenarios.v6)
 ```
 
 To keep a record for your report, add `--out` with a file name. The file holds every request, result and verdict:
 
 ```bash
-python3 tests/workflows/run_scenarios.py --out ~/Desktop/shopnest-test-run.json
+uv run --locked python tests/workflows/run_scenarios.py --out ~/Desktop/shopnest-test-run.json
 ```
 
 The case list itself lives in `tests/workflows/scenarios.json` if you want to read what each case sends and expects.
@@ -392,7 +399,7 @@ Optional extras: `"request_id": "my-test-1"`, `"mode": "live"`, `"mock_scenario"
 | --- | --- |
 | Start n8n | `cd ~/Documents/cus-690-n8n-server/n8n-local-dev && ./scripts/start.sh` |
 | Check n8n | `curl -s http://localhost:5678/healthz` |
-| Run all 27 cases | `cd ~/Documents/cus-690-n8n-server/shopnest-poc && python3 tests/workflows/run_scenarios.py` |
+| Run all 29 cases | `cd ~/Documents/cus-690-n8n-server/shopnest-poc && uv run --locked python tests/workflows/run_scenarios.py` |
 
 ### Pipeline words
 

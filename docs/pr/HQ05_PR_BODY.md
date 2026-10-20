@@ -23,7 +23,16 @@ Per Richard's request, the four HQ31 commits were replayed onto current `main` (
 
 One mock scenario still breaks HQ27 on purpose: `summary_judge_other_reason` (MOCK-26) sends a passing judge that asks for review, so the `review_other` lane keeps a mock-mode case. It is listed with the other fault injections.
 
-Versions: pack `ws2-mock-scenarios.v5`, mock `hq05-mock-pack.v4`, orchestrator `ws2-orchestrator.v4`.
+## Review of `2996469` (2026-10-20)
+
+| Finding | Fix |
+|---|---|
+| P2: decision uncertainty can pass as completed | Every Check node now applies HQ27's `decision_reasons` rule. A decision that comes back `completed` with clarification, missing information, uncertainty, `request_clarification` or an `unknown` label is a typed `INVALID_PROVIDER_OUTPUT` (`decision_review_signal_lost`) before any downstream stage runs. A summary or response that comes back `completed` from such a decision is too. New mock behaviour `decision_review_lost` and MOCK-29 (502 `invalid_upstream_output`). |
+| P2: overlong descriptions miss intake rejection | Intake rejects a `support_ticket_desc` over 16,384 characters (counted in code points, like JSON Schema `maxLength`) with 400 `INVALID_INPUT`, and no stage is called. New MOCK-28. `test_intake_enforces_the_hq27_ticket_length_limit` keeps the constant equal to `policy.json`. |
+| P2: scenario checks can pass contract-invalid results | `run_scenarios.py` validates every fresh webhook body with `contract_v1.validate("final.result", ...)`, so it now runs inside the project environment. The n8n runner's Compare node gained a structural `final.result` check: closed objects, required fields, enums, status/error/review rules and every stage artifact. `test_scenario_runner_final_check.py` runs that code under Node.js and requires the same verdict as the shared schema on all recorded bodies and 16 mutated ones (for example `decision: {}` or generations holding only `artifact_id`). |
+| Timeout layers (separate comment) | The README now separates HQ27's 20/30 s server operation deadlines from n8n's 30/45 s caller-side transport ceilings. The ceilings sit 10 s and 15 s above the deadlines, so the host's own 504 `PROVIDER_TIMEOUT` reaches n8n first. `test_live_timeouts_are_outer_ceilings_over_the_hq27_deadlines` checks each ceiling against `policy.json`. |
+
+Versions: pack `ws2-mock-scenarios.v6`, mock `hq05-mock-pack.v5`, orchestrator `ws2-orchestrator.v4`.
 
 ## Review changes (2026-10-18)
 
@@ -68,14 +77,14 @@ Runbook: `workflows/README.md`. Step-by-step testing guide for someone new to n8
 
 | Command | Result |
 |---|---|
-| n8n: **Mock Scenario Runner → Execute** (local n8n 2.43.7) | **27 / 27 passed** (pack `ws2-mock-scenarios.v5`, execution 1089) |
-| `python3 tests/workflows/run_scenarios.py --out tests/workflows/runs/mock-scenarios-run.json` (same pack through the published webhook) | **27 / 27 passed**, all 11 routes |
+| n8n: **Mock Scenario Runner → Execute** (local n8n 2.43.7, with the structural `final.result` check) | **29 / 29 passed** (pack `ws2-mock-scenarios.v6`, execution 1301) |
+| `uv run --locked python tests/workflows/run_scenarios.py --out tests/workflows/runs/mock-scenarios-run.json` (same pack through the published webhook, each body validated against `final.result`) | **29 / 29 passed**, all 11 routes |
 | `python scripts/build_contract_baseline.py --check` | baseline matches source |
-| `pytest -q -p no:cacheprovider` (the CI test command; run locally with Python 3.11 in an existing virtualenv, not `uv`; CI runs it on push) | **510 passed**, 1 live test deselected (491 from `main` + 19 workflow checks) |
+| `pytest -q -p no:cacheprovider` (the CI test command; run locally with Python 3.11 in an existing virtualenv, not `uv`; CI runs it on push) | **514 passed**, 1 live test deselected (491 from `main` + 23 workflow checks) |
 | `python3 tests/workflows/sync_runner_pack.py --check` | runner export embeds the current pack |
 | Deploy check: `n8n import:workflow` of the three exports over the existing workflows, publish, export again | only the reviewed nodes changed; deployed code identical to the exports |
 
-Scenario coverage (`tests/workflows/scenarios.json`): (a) complete passing path with both judges passing (FX-01/02/07/08/10); (b) incomplete-information clarification (FX-04/05); (c) failed summary grade; (d) failed response grade with fabricated-action draft and critical flags (FX-09/11); (e) decision refusal (FX-12), failed-envelope timeout (FX-06) and transport timeout; (f) judge transport timeout and judge 504 with no body; (g) malformed JSON bytes, schema-invalid decision (FX-13), decision request_id mismatch and judge artifact mismatch; plus connection refused, response 503 envelope, conflicting judge verdict, whitespace-only/missing description (FX-03), numeric ID, unsupported version, course intake fields only, override URL off the allowlist, unknown mock behaviour name, two malformed outbound requests, a flagged decision and a judge review reason outside the other lanes.
+Scenario coverage (`tests/workflows/scenarios.json`): (a) complete passing path with both judges passing (FX-01/02/07/08/10); (b) incomplete-information clarification (FX-04/05); (c) failed summary grade; (d) failed response grade with fabricated-action draft and critical flags (FX-09/11); (e) decision refusal (FX-12), failed-envelope timeout (FX-06) and transport timeout; (f) judge transport timeout and judge 504 with no body; (g) malformed JSON bytes, schema-invalid decision (FX-13), decision request_id mismatch and judge artifact mismatch; plus connection refused, response 503 envelope, conflicting judge verdict, whitespace-only/missing description (FX-03), numeric ID, unsupported version, course intake fields only, override URL off the allowlist, unknown mock behaviour name, two malformed outbound requests, a flagged decision, a judge review reason outside the other lanes, an overlong description and a decision that drops its HQ27 review signal.
 
 Evidence: `tests/workflows/runs/mock-scenarios-run.json` (every request, final result and verdict). Mock runs are not live milestone evidence.
 
@@ -83,8 +92,10 @@ Evidence: `tests/workflows/runs/mock-scenarios-run.json` (every request, final r
 
 * Intake node (webhook plus manual demo and Execute Workflow triggers) and the separate mock-endpoint workflow as the mock host.
 * MOCK-26 keeps one deliberately non-conformant judge reply so `review_other` has a mock-mode case (alternative: drop the lane from the mock pack and cover it only in live mode).
-* Timeouts (mock 3 s; live 30 s decision, 45 s generation/judges).
+* Timeouts: n8n ceilings (mock 3 s; live 30 s decision, 45 s generation/judges) over HQ27's 20/30 s operation deadlines, as documented in `workflows/README.md`.
 * HTTP status per route (table in `workflows/README.md`).
+* HQ31 acceptance gate still open: Data Table source-ticket intake. The workflow logs results to a Data Table but does not yet read source tickets from one.
+* HQ27 engineering ratification and consumer conformance (owned by HQ27).
 
 ## Known limitations
 

@@ -155,6 +155,7 @@ FAULTS = {
     "response_judge_timeout": {"response-evaluation"},
     "judge_verdict_conflict": {"summary-evaluation"},
     "judge_artifact_mismatch": {"response-evaluation"},
+    "decision_review_lost": {"decisions"},
     "summary_judge_other_reason": {"summary-evaluation"},
 }
 

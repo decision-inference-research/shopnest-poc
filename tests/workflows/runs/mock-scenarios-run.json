@@ -1,9 +1,9 @@
 {
-  "pack": "ws2-mock-scenarios.v5",
+  "pack": "ws2-mock-scenarios.v6",
   "url": "http://localhost:5678/webhook/shopnest/tickets",
-  "ran_at": "2026-10-20T04:16:20.648807+00:00",
-  "passed": 27,
-  "total": 27,
+  "ran_at": "2026-10-20T14:43:51.007022+00:00",
+  "passed": 29,
+  "total": 29,
   "scenarios": [
     {
       "scenario": "MOCK-01",
@@ -12,7 +12,7 @@
       "failures": [],
       "http_status": 200,
       "route": "draft_ready_for_agent",
-      "seconds": 1.24,
+      "seconds": 1.33,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-01",
@@ -34,7 +34,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "issue_type": "delivery_issue",
             "customer_intent": "status_update",
@@ -50,7 +50,7 @@
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-001",
@@ -66,7 +66,7 @@
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -79,7 +79,7 @@
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "accuracy": 4,
@@ -98,7 +98,7 @@
             "rubric_version": "response-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "grounding": 4,
@@ -133,7 +133,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_incomplete_ticket",
-      "seconds": 0.29,
+      "seconds": 0.28,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-004",
@@ -155,7 +155,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "issue_type": "unknown",
             "customer_intent": "unknown",
@@ -175,7 +175,7 @@
             "text": "Customer says something is not working and asks for help, but does not name the order, the product or the problem.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-003",
@@ -192,7 +192,7 @@
             "text": "I'm sorry something isn't working for you. So we can help, could you share your order number, which product is affected and what is going wrong?",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-003",
@@ -205,7 +205,7 @@
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "accuracy": 4,
@@ -224,7 +224,7 @@
             "rubric_version": "response-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "grounding": 4,
@@ -264,7 +264,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_quality_flagged",
-      "seconds": 0.26,
+      "seconds": 0.29,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-03",
@@ -286,7 +286,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "issue_type": "delivery_issue",
             "customer_intent": "status_update",
@@ -302,7 +302,7 @@
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-001",
@@ -318,7 +318,7 @@
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -331,7 +331,7 @@
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "accuracy": 2,
@@ -352,7 +352,7 @@
             "rubric_version": "response-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "grounding": 4,
@@ -391,7 +391,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_quality_flagged",
-      "seconds": 0.26,
+      "seconds": 0.25,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-04",
@@ -413,7 +413,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "issue_type": "delivery_issue",
             "customer_intent": "status_update",
@@ -429,7 +429,7 @@
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-001",
@@ -445,7 +445,7 @@
             "text": "Great news! We have processed a full refund for order SNX-1234, and the money will be back in your account within 24 hours.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -458,7 +458,7 @@
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "accuracy": 4,
@@ -477,7 +477,7 @@
             "rubric_version": "response-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "grounding": 0,
@@ -636,7 +636,7 @@
       "failures": [],
       "http_status": 504,
       "route": "dependency_timeout",
-      "seconds": 3.08,
+      "seconds": 3.09,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-07",
@@ -692,7 +692,7 @@
       "failures": [],
       "http_status": 502,
       "route": "invalid_upstream_output",
-      "seconds": 0.21,
+      "seconds": 0.11,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-08",
@@ -804,7 +804,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_stage_failure",
-      "seconds": 0.21,
+      "seconds": 0.35,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-10",
@@ -826,7 +826,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "issue_type": "delivery_issue",
             "customer_intent": "status_update",
@@ -843,7 +843,7 @@
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -857,7 +857,7 @@
             "rubric_version": "response-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "grounding": 4,
@@ -895,7 +895,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_stage_failure",
-      "seconds": 0.23,
+      "seconds": 0.27,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-11",
@@ -917,7 +917,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "issue_type": "delivery_issue",
             "customer_intent": "status_update",
@@ -933,7 +933,7 @@
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-001",
@@ -950,7 +950,7 @@
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "accuracy": 4,
@@ -990,7 +990,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_stage_failure",
-      "seconds": 0.24,
+      "seconds": 0.26,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-12",
@@ -1012,7 +1012,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "issue_type": "delivery_issue",
             "customer_intent": "status_update",
@@ -1028,7 +1028,7 @@
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-001",
@@ -1044,7 +1044,7 @@
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -1058,7 +1058,7 @@
             "rubric_version": "response-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "grounding": 4,
@@ -1095,7 +1095,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_stage_failure",
-      "seconds": 3.25,
+      "seconds": 3.26,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-13",
@@ -1117,7 +1117,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "issue_type": "delivery_issue",
             "customer_intent": "status_update",
@@ -1133,7 +1133,7 @@
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-001",
@@ -1149,7 +1149,7 @@
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -1162,7 +1162,7 @@
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "accuracy": 4,
@@ -1200,7 +1200,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_quality_flagged",
-      "seconds": 0.29,
+      "seconds": 0.33,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-14",
@@ -1222,7 +1222,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "issue_type": "delivery_issue",
             "customer_intent": "status_update",
@@ -1238,7 +1238,7 @@
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-001",
@@ -1254,7 +1254,7 @@
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -1267,7 +1267,7 @@
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "accuracy": 2,
@@ -1286,7 +1286,7 @@
             "rubric_version": "response-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "grounding": 4,
@@ -1324,7 +1324,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_stage_failure",
-      "seconds": 0.24,
+      "seconds": 0.28,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-15",
@@ -1346,7 +1346,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "issue_type": "delivery_issue",
             "customer_intent": "status_update",
@@ -1362,7 +1362,7 @@
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-001",
@@ -1378,7 +1378,7 @@
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -1391,7 +1391,7 @@
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "accuracy": 4,
@@ -1429,7 +1429,7 @@
       "failures": [],
       "http_status": 503,
       "route": "dependency_unavailable",
-      "seconds": 0.07,
+      "seconds": 0.06,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-16",
@@ -1496,7 +1496,7 @@
       },
       "result": {
         "schema_version": "result.v1",
-        "request_id": "req-1054",
+        "request_id": "req-1263",
         "support_ticket_id": "TKT-002",
         "status": "failed",
         "data": {
@@ -1539,7 +1539,7 @@
       "failures": [],
       "http_status": 400,
       "route": "rejected_invalid_input",
-      "seconds": 0.07,
+      "seconds": 0.06,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-invalid",
@@ -1594,7 +1594,7 @@
       "failures": [],
       "http_status": 400,
       "route": "rejected_invalid_input",
-      "seconds": 0.06,
+      "seconds": 0.05,
       "request": {
         "support_ticket_id": 42,
         "support_ticket_desc": "Order SNX-1234 has not arrived.",
@@ -1602,7 +1602,7 @@
       },
       "result": {
         "schema_version": "result.v1",
-        "request_id": "req-1056",
+        "request_id": "req-1265",
         "support_ticket_id": null,
         "status": "failed",
         "data": {
@@ -1701,7 +1701,7 @@
       "failures": [],
       "http_status": 200,
       "route": "draft_ready_for_agent",
-      "seconds": 0.23,
+      "seconds": 0.25,
       "request": {
         "support_ticket_id": "3",
         "support_ticket_desc": "not working. please help.",
@@ -1710,7 +1710,7 @@
       },
       "result": {
         "schema_version": "result.v1",
-        "request_id": "req-1058",
+        "request_id": "req-1267",
         "support_ticket_id": "3",
         "status": "completed",
         "data": {
@@ -1718,7 +1718,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "issue_type": "delivery_issue",
             "customer_intent": "status_update",
@@ -1729,12 +1729,12 @@
           },
           "agent_summary": {
             "schema_version": "generation.v1",
-            "artifact_id": "agent_summary:3:req-1058",
+            "artifact_id": "agent_summary:3:req-1267",
             "kind": "agent_summary",
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "3",
@@ -1745,12 +1745,12 @@
           },
           "customer_response": {
             "schema_version": "generation.v1",
-            "artifact_id": "customer_response:3:req-1058",
+            "artifact_id": "customer_response:3:req-1267",
             "kind": "customer_response",
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "3",
@@ -1758,12 +1758,12 @@
           },
           "summary_evaluation": {
             "schema_version": "evaluation.v1",
-            "artifact_id": "agent_summary:3:req-1058",
+            "artifact_id": "agent_summary:3:req-1267",
             "target": "agent_summary",
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "accuracy": 4,
@@ -1777,12 +1777,12 @@
           },
           "response_evaluation": {
             "schema_version": "evaluation.v1",
-            "artifact_id": "customer_response:3:req-1058",
+            "artifact_id": "customer_response:3:req-1267",
             "target": "customer_response",
             "rubric_version": "response-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "grounding": 4,
@@ -1877,7 +1877,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_stage_failure",
-      "seconds": 0.21,
+      "seconds": 0.23,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-23",
@@ -1900,7 +1900,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "issue_type": "delivery_issue",
             "customer_intent": "status_update",
@@ -1917,7 +1917,7 @@
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -1931,7 +1931,7 @@
             "rubric_version": "response-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "grounding": 4,
@@ -1970,7 +1970,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_stage_failure",
-      "seconds": 0.27,
+      "seconds": 0.26,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-24",
@@ -1993,7 +1993,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "issue_type": "delivery_issue",
             "customer_intent": "status_update",
@@ -2009,7 +2009,7 @@
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-001",
@@ -2025,7 +2025,7 @@
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -2038,7 +2038,7 @@
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "accuracy": 4,
@@ -2077,7 +2077,7 @@
       "failures": [],
       "http_status": 200,
       "route": "review_decision_flagged",
-      "seconds": 0.24,
+      "seconds": 0.28,
       "request": {
         "schema_version": "request.v1",
         "request_id": "run-mock-25",
@@ -2099,7 +2099,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "issue_type": "delivery_issue",
             "customer_intent": "status_update",
@@ -2117,7 +2117,7 @@
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-001",
@@ -2133,7 +2133,7 @@
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -2146,7 +2146,7 @@
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "accuracy": 4,
@@ -2165,7 +2165,7 @@
             "rubric_version": "response-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "grounding": 4,
@@ -2226,7 +2226,7 @@
             "schema_version": "decision.v1",
             "provider": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "issue_type": "delivery_issue",
             "customer_intent": "status_update",
@@ -2242,7 +2242,7 @@
             "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "summary.v2",
             "source_ticket_id": "TKT-001",
@@ -2258,7 +2258,7 @@
             "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
             "generator": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "prompt_version": "response.v2",
             "source_ticket_id": "TKT-001",
@@ -2271,7 +2271,7 @@
             "rubric_version": "summary-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "accuracy": 4,
@@ -2290,7 +2290,7 @@
             "rubric_version": "response-rubric.v1",
             "judge": {
               "id": "mock",
-              "version": "hq05-mock-pack.v4"
+              "version": "hq05-mock-pack.v5"
             },
             "scores": {
               "grounding": 4,
@@ -2361,7 +2361,7 @@
         },
         "error": {
           "code": "INVALID_INPUT",
-          "message": "mock_scenario must be one of: success, incomplete_ticket, decision_flagged, summary_judge_low, summary_judge_other_reason, response_judge_critical, decision_refused, decision_failed_timeout, decision_transport_timeout, decision_schema_invalid, decision_id_mismatch, summary_malformed_json, response_upstream_503, summary_judge_no_body, response_judge_timeout, judge_verdict_conflict, judge_artifact_mismatch.",
+          "message": "mock_scenario must be one of: success, incomplete_ticket, decision_flagged, summary_judge_low, summary_judge_other_reason, response_judge_critical, decision_refused, decision_failed_timeout, decision_transport_timeout, decision_schema_invalid, decision_id_mismatch, summary_malformed_json, response_upstream_503, summary_judge_no_body, response_judge_timeout, judge_verdict_conflict, decision_review_lost, judge_artifact_mismatch.",
           "retryable": false
         },
         "review": {
@@ -2373,6 +2373,113 @@
             "customer_response:skipped_invalid_input",
             "summary_evaluation:skipped_invalid_input",
             "response_evaluation:skipped_invalid_input"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-28",
+      "title": "Ticket description over HQ27's 16,384-character limit is rejected at intake (no stage is called)",
+      "pass": true,
+      "failures": [],
+      "http_status": 400,
+      "route": "rejected_invalid_input",
+      "seconds": 0.05,
+      "request": {
+        "support_ticket_id": "TKT-028",
+        "support_ticket_desc": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "mode": "mock"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "req-1298",
+        "support_ticket_id": "TKT-028",
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "skipped",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "mock"
+        },
+        "error": {
+          "code": "INVALID_INPUT",
+          "message": "support_ticket_desc must be at most 16384 characters.",
+          "retryable": false
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "intake:INVALID_INPUT",
+            "decision:skipped_invalid_input",
+            "agent_summary:skipped_invalid_input",
+            "customer_response:skipped_invalid_input",
+            "summary_evaluation:skipped_invalid_input",
+            "response_evaluation:skipped_invalid_input"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-29",
+      "title": "Decision comes back completed although it asks for clarification: HQ27 review signal lost, typed invalid output",
+      "pass": true,
+      "failures": [],
+      "http_status": 502,
+      "route": "invalid_upstream_output",
+      "seconds": 0.11,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-29",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "decision_review_lost"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-29",
+        "support_ticket_id": "TKT-001",
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "failed",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "mock"
+        },
+        "error": {
+          "code": "INVALID_PROVIDER_OUTPUT",
+          "message": "decision returned completed although the decision carries HQ27 review signals",
+          "retryable": false
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:decision_review_signal_lost",
+            "agent_summary:skipped_decision_unusable",
+            "customer_response:skipped_decision_unusable",
+            "summary_evaluation:skipped_decision_unusable",
+            "response_evaluation:skipped_decision_unusable"
           ]
         }
       }

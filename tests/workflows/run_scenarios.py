@@ -1,12 +1,13 @@
 """Run the HQ05 scenario pack against the WS2 orchestrator webhook and check every route.
 
-Standard library only. Needs a running n8n with both workflows published:
+Needs the project environment (every webhook body is validated against HQ27's final.result schema
+with backend.common.contract_v1) and a running n8n with both workflows published:
   - ShopNest · Mock WS1/WS3 Endpoints (HQ05)
   - ShopNest · Ticket Intelligence Orchestrator (WS2 · HQ05/HQ06)
 
 Usage:
-    python3 tests/workflows/run_scenarios.py
-    python3 tests/workflows/run_scenarios.py --url http://localhost:5678/webhook/shopnest/tickets --out tests/workflows/runs/mock-scenarios.json
+    uv run --locked python tests/workflows/run_scenarios.py
+    uv run --locked python tests/workflows/run_scenarios.py --url http://localhost:5678/webhook/shopnest/tickets --out tests/workflows/runs/mock-scenarios.json
 
 Every case is sent with "mode": "mock", so no live service or credential is touched.
 Exit status is 0 only when all scenarios pass.
@@ -25,7 +26,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-STAGES = ["decision", "agent_summary", "customer_response", "summary_evaluation", "response_evaluation"]
+sys.path.insert(0, str(HERE.parents[1]))
+from backend.common import contract_v1  # noqa: E402  (needs jsonschema: run inside the project environment)
+
+STAGES =["decision", "agent_summary", "customer_response", "summary_evaluation", "response_evaluation"]
 
 
 def build_payload(pack: dict, sc: dict) -> dict:
@@ -55,6 +59,11 @@ def check(sc: dict, payload: dict, http: int, headers: dict, r: dict) -> list[st
     e = sc["expect"]
     d = r.get("data") or {}
     fails = []
+    # The whole body must be HQ27's final.result: closed objects, required fields and every stage artifact.
+    try:
+        contract_v1.validate("final.result", r)
+    except contract_v1.ContractViolation as exc:
+        fails.append(f"final.result schema: {exc}")
 
     def eq(name, got, want):
         if got != want:

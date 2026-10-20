@@ -116,7 +116,7 @@ Scenario pack (mock mode, no credentials), either from n8n (**Mock Scenario Runn
 first output item is the summary) or from a terminal:
 
 ```bash
-python3 tests/workflows/run_scenarios.py --out tests/workflows/runs/mock-scenarios-run.json
+uv run --locked python tests/workflows/run_scenarios.py --out tests/workflows/runs/mock-scenarios-run.json
 ```
 
 ```bash
@@ -155,8 +155,15 @@ The n8n runner cannot read repo files, so after editing `tests/workflows/scenari
   `mock`. A mocked stage in a live run adds `<stage>:served_by_mock_in_live_mode` to the review
   reasons, so the run can never come back `completed`. The judges stay on the mock until HQ07/HQ08
   publish `/v1/evaluations/summary` and `/v1/evaluations/response`; then flip them to `live`.
-* Timeouts: mock 3 s per stage; live 30 s for the decision (Jev's own timeout is 20 s) and 45 s for
-  generation and judges (OpenAI's is 30 s). No automatic retries (`contracts/v1/policy.json`
+* Timeouts come in two layers. The **operation deadlines** are HQ27's server-side limits
+  (`contracts/v1/policy.json` `operation_deadline_seconds`): 20 s for decisions and 30 s for summaries,
+  responses and both judges. The shared host enforces them and answers a breach itself with HTTP 504
+  `PROVIDER_TIMEOUT`. The n8n `live_timeouts_ms` values (30 s for the decision, 45 s for the other four
+  stages) are **caller-side transport ceilings**, not deadlines. They sit 10 s and 15 s above the
+  operation deadlines, so the host's typed 504 reaches n8n before n8n gives up. They only fire on their
+  own when the host never answers (network loss, a hung process); that case is reported as a
+  transport timeout. `test_live_timeouts_are_outer_ceilings_over_the_hq27_deadlines` checks every live
+  ceiling against `policy.json` with at least 5 s of headroom. Mock mode uses a 3 s ceiling per stage. No automatic retries (`contracts/v1/policy.json`
   `automatic_retries: 0`): a transport failure or timeout fails the stage once with a typed error,
   and there is no silent provider fallback.
 
