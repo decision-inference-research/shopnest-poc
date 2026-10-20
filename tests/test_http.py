@@ -209,3 +209,47 @@ def test_summary_not_configured_is_503():
 def test_summaries_without_service_is_503(client):
     req = {**load_fixture("FX-01_request.json"), "decision": make_decision().model_dump(mode="json")}
     assert post(client, req, "/v1/summaries").status_code == 503
+
+
+# ------------------------------------------------------------- HQ30: customer responses on the same host
+
+from backend.common.grounding import ESCALATION_REASON  # noqa: E402
+from backend.response.service import ResponseService  # noqa: E402
+
+
+def full_client(response_text="Sorry your order SNX-1234 is late. The team will check the carrier and update you."):
+    def handler(request):
+        name = json.loads(request.content)["response_format"]["json_schema"]["name"]
+        content = {"summary": "Customer reports order SNX-1234 is late.", "unknowns": []} if name == "agent_summary" else {"response": response_text, "unknowns": []}
+        return json_response(openai_body(content))(request)
+
+    return TestClient(create_app(Services(
+        decisions=DecisionService(jev_provider(json_response(jev_body()))),
+        summaries=SummaryService(openai_model(handler), GenerationSettings(0.2, 300)),
+        responses=ResponseService(openai_model(handler), GenerationSettings(0.4, 500)),
+    )))
+
+
+def test_pipeline_decision_then_summary_then_response():
+    c = full_client()
+    req = load_fixture("FX-01_request.json")
+    gen_req = {**req, "decision": post(c, req).json()["data"]}
+    s, r = post(c, gen_req, "/v1/summaries"), post(c, gen_req, "/v1/customer-responses")
+    assert (s.status_code, r.status_code) == (200, 200)
+    assert r.json()["status"] == "completed" and r.json()["data"]["kind"] == "customer_response"
+    contract_v1.validate_result("customer-responses", gen_req, r.json())
+    assert s.json()["support_ticket_id"] == r.json()["support_ticket_id"] == req["ticket"]["support_ticket_id"]
+
+
+def test_response_guard_with_canonical_escalation_signal():
+    req = {**load_fixture("FX-01_request.json"),
+           "decision": make_decision(next_action="route_to_agent", uncertainty_reasons=[ESCALATION_REASON]).model_dump(mode="json")}
+    r = post(full_client(), req, "/v1/customer-responses")
+    assert r.status_code == 200 and r.json()["status"] == "needs_review"
+    assert {"escalation_case_priority_review", "decision_requires_review"} <= set(r.json()["review"]["reasons"])
+    contract_v1.validate_result("customer-responses", req, r.json())
+
+
+def test_response_without_decision_is_400():
+    r = post(full_client(), load_fixture("FX-01_request.json"), "/v1/customer-responses")
+    assert r.status_code == 400 and r.json()["error"]["code"] == "INVALID_INPUT"

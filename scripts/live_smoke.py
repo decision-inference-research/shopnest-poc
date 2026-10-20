@@ -1,8 +1,7 @@
 """Bounded, opt-in live smoke test for WS1 (HQ02/HQ03/HQ04).
 
-Runs real tickets through decision -> summary using the keys in .env, and
-writes sanitized evidence for human review. No API keys are written. Response
-drafts are added by HQ04.
+Runs real tickets through decision -> summary -> response using the keys in
+.env, and writes sanitized evidence for human review. No API keys are written.
 
 Usage (from the project root, venv active):
     python scripts/live_smoke.py                 # default dev set: 1 3 18 21 23
@@ -77,11 +76,11 @@ def main() -> int:
         # HQ27: generation requests require a usable decision; without one the generation step is skipped.
         if not args.decisions_only and d.data is not None:
             g = GenerationRequest(schema_version="request.v1", request_id=req.request_id, ticket=ticket, decision=d.data)
-            s = services.summaries.generate(g)
-            row["summary"] = s.model_dump(mode="json")
-            row["contract"] += conformance("summaries", g, s)
+            s, r = services.summaries.generate(g), services.responses.generate(g)
+            row["summary"], row["response"] = s.model_dump(mode="json"), r.model_dump(mode="json")
+            row["contract"] += conformance("summaries", g, s) + conformance("customer-responses", g, r)
         rows.append(row)
-        print(f"#{tid}: decision={d.status}" + (f" summary={row['summary']['status']}" if "summary" in row else ""))
+        print(f"#{tid}: decision={d.status}" + (f" summary={row['summary']['status']} response={row['response']['status']}" if "summary" in row else ""))
 
     out_dir = ROOT / "evidence"
     out_dir.mkdir(exist_ok=True)
