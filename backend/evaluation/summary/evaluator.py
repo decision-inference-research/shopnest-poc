@@ -47,10 +47,7 @@ class SummaryEvaluator:
             except Exception as e:
                 message = getattr(e, "message", None) or str(e)
 
-                # Exception messages describe transport failures as often as
-                # judge decisions (for example, "Connection refused"). Only
-                # an explicit refusal code can classify a raised exception.
-                if self._is_refusal(getattr(e, "code", None), ""):
+                if self._is_refusal(getattr(e, "code", None)):
                     return self._fail(request_id, message, ticket_id, reasons=["PROVIDER_REFUSED"], status="refused", code="PROVIDER_REFUSED")
                 error_code = self._transport_error_code(getattr(e, "code", None), message)
                 return self._fail(request_id, message, ticket_id, reasons=[error_code], code=error_code)
@@ -108,7 +105,7 @@ class SummaryEvaluator:
                     reasons=["INVALID_PROVIDER_OUTPUT"],
                     code="INVALID_PROVIDER_OUTPUT"
                 )
-            if self._is_refusal(supplied_code, message):
+            if self._is_refusal(supplied_code):
                 return self._fail(request_id, message, ticket_id, reasons=["PROVIDER_REFUSED"], status="refused", code="PROVIDER_REFUSED")
             # Provider error payloads cannot report caller-side request errors
             # (or component-internal errors) for a request already validated here.
@@ -170,8 +167,8 @@ class SummaryEvaluator:
         }
 
     @staticmethod
-    def _is_refusal(code, message: str) -> bool:
-        return "refus" in str(code or "").lower() or any(term in message.lower() for term in ("refus", "policy", "forbid"))
+    def _is_refusal(code) -> bool:
+        return str(code or "").lower() in {"refused", "refusal", "provider_refused"}
 
     @staticmethod
     def _transport_error_code(code, message: str) -> str:

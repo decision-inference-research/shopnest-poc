@@ -208,6 +208,12 @@ def test_unknown_provider_error_code_is_not_passed_through():
     assert result["error"]["code"] == "PROVIDER_UNAVAILABLE"
 
 
+def test_connection_refused_provider_error_is_retryable():
+    result = evaluator(ErrorJudgeClient({"code": "connection_error", "message": "Connection refused"}))._evaluate_validated_request(valid_request())
+    assert result["error"]["code"] == "PROVIDER_UNAVAILABLE"
+    assert result["error"]["retryable"] is True
+
+
 @pytest.mark.parametrize("code", ["INVALID_INPUT", "UNSUPPORTED_VERSION"])
 def test_provider_cannot_return_caller_request_error_codes(code):
     result = evaluator(ErrorJudgeClient({"code": code, "message": "provider failed"}))._evaluate_validated_request(valid_request())
@@ -227,6 +233,7 @@ def test_provider_error_details_are_not_exposed_in_response():
     ("timeout", "request timed out", "PROVIDER_TIMEOUT"),
     ("connection_error", "connection lost", "PROVIDER_UNAVAILABLE"),
     ("connection_error", "[Errno 111] Connection refused", "PROVIDER_UNAVAILABLE"),
+    ("ECONNREFUSED", "Connection refused", "PROVIDER_UNAVAILABLE"),
     ("refused", "request refused", "PROVIDER_REFUSED"),
 ])
 def test_transport_failures_use_contract_error_codes(code, message, expected):
