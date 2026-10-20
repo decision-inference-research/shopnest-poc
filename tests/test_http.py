@@ -161,3 +161,51 @@ def test_importing_the_app_loads_no_provider_or_env():
     )
     proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+# ------------------------------------------------------------- HQ29: summaries on the same host
+
+from backend.generation.base import GenerationSettings  # noqa: E402
+from backend.summary.service import SummaryService  # noqa: E402
+from tests.conftest import decision as make_decision  # noqa: E402
+
+
+def summary_client(summary_text="Customer reports order SNX-1234 has not arrived and asks for a status update.", model=True):
+    handler = json_response(openai_body({"summary": summary_text, "unknowns": []}))
+    summaries = SummaryService(openai_model(handler) if model else None, GenerationSettings(0.2, 300))
+    return TestClient(create_app(Services(decisions=DecisionService(jev_provider(json_response(jev_body()))), summaries=summaries)))
+
+
+def test_pipeline_decision_then_summary():
+    c = summary_client()
+    req = load_fixture("FX-01_request.json")
+    decision = post(c, req).json()["data"]
+    gen_req = {**req, "decision": decision}
+    s = post(c, gen_req, "/v1/summaries")
+    assert s.status_code == 200 and s.json()["status"] == "completed" and s.json()["data"]["kind"] == "agent_summary"
+    contract_v1.validate_result("summaries", gen_req, s.json())
+
+
+def test_summary_request_without_decision_is_400():
+    """HQ27 supersedes the old raw-ticket baseline: summaries require a decision."""
+    r = post(summary_client(), load_fixture("FX-01_request.json"), "/v1/summaries")
+    assert r.status_code == 400 and r.json()["error"]["code"] == "INVALID_INPUT"
+
+
+def test_summary_keeps_decision_review_signal():
+    req = {**load_fixture("FX-01_request.json"), "decision": make_decision(next_action="request_clarification").model_dump(mode="json")}
+    s = post(summary_client(), req, "/v1/summaries")
+    assert s.status_code == 200 and s.json()["status"] == "needs_review"
+    assert "decision_requires_review" in s.json()["review"]["reasons"]
+    contract_v1.validate_result("summaries", req, s.json())
+
+
+def test_summary_not_configured_is_503():
+    req = {**load_fixture("FX-01_request.json"), "decision": make_decision().model_dump(mode="json")}
+    r = post(summary_client(model=False), req, "/v1/summaries")
+    assert r.status_code == 503 and r.json()["error"]["code"] == "PROVIDER_UNAVAILABLE"
+
+
+def test_summaries_without_service_is_503(client):
+    req = {**load_fixture("FX-01_request.json"), "decision": make_decision().model_dump(mode="json")}
+    assert post(client, req, "/v1/summaries").status_code == 503
