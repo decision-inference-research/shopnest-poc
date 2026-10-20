@@ -26,11 +26,13 @@ from __future__ import annotations
 import argparse
 import csv
 import http.client
+import ipaddress
 import json
 import os
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -77,17 +79,14 @@ def main() -> int:
     # Reject unknown IDs before any provider is built, so no API call is made.
     unknown = unknown_ids(ids, tickets)
     if args.via_n8n:
-<<<<<<< HEAD
-        return run_via_n8n(args.via_n8n, ids, tickets, args.out, args.timeout)
-=======
         live_key = n8n_live_key()
         if not live_key:
             print(f"NOT OK: set {LIVE_KEY_ENV} in .env to the n8n live intake key; nothing sent")
             return 1
-        return run_via_n8n(args.via_n8n, ids, tickets, args.out, args.timeout, live_key=live_key)
-    # Reject unknown IDs (and an empty selection) before any provider is built, so no API call is made.
-    unknown = unknown_ids(ids, tickets)
->>>>>>> 07e8950 (HQ32: gate live mode behind an authenticated live webhook; rebase onto HQ31 + main)
+        return run_via_n8n(
+            args.via_n8n, ids, tickets, args.out, args.timeout,
+            live_key=live_key, allow_refused=args.allow_refused,
+        )
     if unknown or not ids:
         code, bad = exit_code([], allow_refused=args.allow_refused, unknown=unknown)
         for item in bad:
@@ -202,28 +201,65 @@ def n8n_live_key() -> str | None:
     return os.environ.get(LIVE_KEY_ENV, "").strip() or None
 
 
+def _validate_n8n_url(url: str) -> None:
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        host = parsed.hostname
+    except ValueError:
+        host = None
+        parsed = None
+    if not parsed or parsed.scheme not in ("http", "https") or not host:
+        raise ValueError("n8n URL must be an absolute HTTP or HTTPS URL")
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError("n8n URL must not contain credentials")
+    try:
+        loopback = ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        loopback = host.lower() == "localhost"
+    if parsed.scheme != "https" and not loopback:
+        raise ValueError("HTTPS is required for non-loopback n8n URLs")
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _open_request(req, timeout):
+    return urllib.request.build_opener(_NoRedirectHandler()).open(req, timeout=timeout)
+
+
 def _post_json(url: str, payload: dict, timeout: float, live_key: str | None = None) -> tuple[int, dict[str, str], bytes]:
+    _validate_n8n_url(url)
     headers = {"Content-Type": "application/json"}
     if live_key:
         headers[LIVE_KEY_HEADER] = live_key
     req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _open_request(req, timeout=timeout) as resp:
             return resp.status, {k.lower(): v for k, v in resp.headers.items()}, resp.read()
     except urllib.error.HTTPError as err:  # n8n answers 4xx/5xx for rejected, refused or failed runs
         return err.code, {k.lower(): v for k, v in err.headers.items()}, err.read()
 
 
-def check_live_result(payload: dict, status_code: int, headers: dict[str, str], result) -> list[str]:
+def check_live_result(
+    payload: dict, status_code: int, headers: dict[str, str], result, *, allow_refused: bool = False,
+) -> list[str]:
     """Why this n8n reply does not prove a live run of the ticket that was sent (empty when it does)."""
     if not isinstance(result, dict):
         return [f"HTTP {status_code}: body is not a JSON object"]
+    try:
+        contract_v1.validate("final.result", result)
+    except contract_v1.ContractViolation as exc:
+        return [f"final.result contract violation ({exc})"]
     problems = []
     tid = payload["support_ticket_id"]
     data = _obj(result.get("data"))
     status = result.get("status")
     if status == "failed":
         problems.append(f"status failed ({_obj(result.get('error')).get('code')})")
+    elif status == "refused" and not allow_refused:
+        problems.append(f"status refused ({_obj(result.get('error')).get('code')})")
     elif status not in HTTP_FOR_STATUS:
         problems.append(f"unknown status {status!r}")
     elif status_code != HTTP_FOR_STATUS[status]:
@@ -265,7 +301,7 @@ def _obj(value) -> dict:
 
 
 def run_via_n8n(url: str, ids: list[str], tickets: dict[str, str], out: str | None, timeout: float,
-                live_key: str | None = None) -> int:
+                live_key: str | None = None, *, allow_refused: bool = False) -> int:
     """Send each ticket with "mode": "live" and the live intake key, check the reply, and always write the run log.
 
     A ticket fails when its id is not in the dataset, the transport fails (refused, timeout,
@@ -290,10 +326,13 @@ def run_via_n8n(url: str, ids: list[str], tickets: dict[str, str], out: str | No
                 result = json.loads(raw or b"null")
             except ValueError:
                 result = None
-            problems = check_live_result(payload, code, headers, result)
+            problems = check_live_result(payload, code, headers, result, allow_refused=allow_refused)
         except (OSError, http.client.HTTPException) as err:  # URLError, refused, timeout, reset, bad status line
             transport_error = f"{type(err).__name__}: {getattr(err, 'reason', None) or err}"
             problems = [f"no reply: {transport_error}"]
+        except ValueError as err:
+            transport_error = str(err)
+            problems = [f"request rejected: {transport_error}"]
         runs.append({
             "support_ticket_id": tid,
             "http_status": code,
