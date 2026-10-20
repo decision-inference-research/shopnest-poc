@@ -66,6 +66,7 @@ def test_published_fixture_json_is_the_loaded_source():
     assert published["meta"]["pack_version"] == "1.0.0"
     assert published["meta"]["schema_version"] == "mock_pack.v1"
     assert published["meta"]["fixture_set"] == "shopnest-global-eval-fixtures-v1"
+    assert published["meta"]["publication_status"] == "pending_human_semantic_review"
     assert len(published["fixtures"]) == 8
     assert len(published["injected_failures"]) == 2
     assert {fixture["id"] for fixture in published["fixtures"]} == {
@@ -93,6 +94,11 @@ def test_fixture_inputs_and_injected_failures_use_shared_contracts():
 
         validate("ticket", fixture["ticket"])
         validate("decision", fixture["decision"])
+        if fixture["id"] == "FX-04-INCOMPLETE":
+            positive_summary = fixture["positive_summary"]["text"].lower()
+            assert "broken" in positive_summary
+            assert "arriv" not in positive_summary
+            assert "damag" not in positive_summary
         if validity == "valid_incomplete":
             assert fixture["expected_outcome"]["route"] in {"needs_clarification", "route_to_review"}
             assert fixture["decision"]["needs_clarification"] is True
@@ -155,6 +161,17 @@ def test_published_hq27_scenarios_replay_through_shared_workflow_runner():
         assert result["stage_statuses"] == scenario["stage_statuses"]
         assert result["http_status"] == expected["http_status"]
         assert result["route"] == expected["route"]
+        if scenario["id"] == "judge-malformed-json":
+            malformed_judge = scenario["stages"]["response_evaluation"]
+            assert malformed_judge["operation"] == "response-evaluation"
+            assert malformed_judge["transport_fault"] == "malformed-json"
+            assert result["records"]["response_evaluation"]["result"]["error"]["code"] == "INVALID_PROVIDER_OUTPUT"
+            assert result["final"]["status"] == "failed"
+            assert result["final"]["error"]["code"] == "INVALID_PROVIDER_OUTPUT"
+            assert result["final"]["data"]["stage_statuses"]["response_evaluation"] == "failed"
+            assert result["final"]["data"]["stage_statuses"]["summary_evaluation"] == "completed"
+            assert result["route"] == "review_technical_failure"
+            assert result["http_status"] == 502
 
         expected_operations = [
             stage["operation"]
@@ -189,6 +206,7 @@ def test_published_hq27_scenarios_replay_through_shared_workflow_runner():
         "summary-grade",
         "response-grade",
         "judge-timeout",
+        "judge-malformed-json",
     } <= scenarios.keys()
     for name in ("summary-grade", "response-grade", "judge-timeout"):
         assert scenarios[name]["stages"]["summary_evaluation"]["request"] is not None

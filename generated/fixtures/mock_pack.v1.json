@@ -703,7 +703,7 @@
         "prompt_version": "summary-rubric.v1",
         "schema_version": "generation.v1",
         "source_ticket_id": "TKT-FX-04",
-        "text": "Customer states an item arrived damaged and demands a refund. Missing order ID and product name attributes.",
+        "text": "Customer reports an item is broken and requests a refund. Order ID and product name are missing.",
         "unknowns": [
           "order_id",
           "product_name"
@@ -1220,7 +1220,7 @@
     "fixture_set": "shopnest-global-eval-fixtures-v1",
     "held_out_labels": [],
     "pack_version": "1.0.0",
-    "publication_status": "human_reviewed_pre_walkthrough",
+    "publication_status": "pending_human_semantic_review",
     "schema_version": "mock_pack.v1",
     "source_reference": "fixture_set://shopnest-global-eval-fixtures-v1"
   }
