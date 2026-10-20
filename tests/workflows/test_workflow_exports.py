@@ -6,9 +6,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
-from pydantic import ValidationError
 
-from backend.common.contracts import CUSTOMER_INTENTS, ISSUE_TYPES, NEXT_ACTIONS, Decision, Generation, Result
+from backend.common import contract_v1
+from backend.common.contracts import CUSTOMER_INTENTS, ISSUE_TYPES, NEXT_ACTIONS, Decision, Generation
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = ROOT / "workflows"
@@ -90,6 +90,11 @@ def test_orchestrator_defaults_to_mock_and_names_every_live_endpoint():
     }
 
 
+def test_no_automatic_retries_per_hq27_policy():
+    assert contract_v1.POLICY["automatic_retries"] == 0
+    assert config(load(ORCHESTRATOR))["retry_policy"].startswith("No automatic retries")
+
+
 def test_mock_url_overrides_only_reach_allowlisted_local_urls():
     # Request-supplied stage URLs are a mock-mode test hook; anything off this list is rejected (SSRF guard).
     allow = config(load(ORCHESTRATOR))["mock_base_url_override_allowlist"]
@@ -116,10 +121,9 @@ def test_intake_accepts_exactly_the_mock_behaviours():
     assert embedded(code(load(ORCHESTRATOR), "Validate & Normalize Intake"), "MOCK_SCENARIOS") == names
 
 
-def test_webhook_body_is_the_section_4_final_envelope():
-    # Approved section 4 keeps the result.v1 outer envelope for the final workflow with the stage map as
-    # data, and this workflow keeps data on failed/refused finals too. WS1's contracts.Result models one
-    # operation, so it cannot parse this body; each stage output inside it is a normal artifact.
+def test_webhook_body_is_the_hq27_final_result():
+    # Every recorded webhook body is HQ27's final.result: result.v1 with the section 4 workflow map as data
+    # (kept on failed/refused finals too), validated with the shared contract schema.
     runs = load(RUN_LOG)["scenarios"]
     assert len(runs) == len(load(SCENARIOS)["scenarios"])
     for run in runs:
@@ -138,8 +142,7 @@ def test_webhook_body_is_the_section_4_final_envelope():
         for kind in ("agent_summary", "customer_response"):
             if data[kind]:
                 Generation.model_validate(data[kind])
-        with pytest.raises(ValidationError):
-            Result.model_validate(body)
+        contract_v1.validate("final.result", body)
 
 
 def test_runner_embeds_the_scenario_pack_verbatim():
@@ -156,7 +159,8 @@ def test_each_stage_has_its_own_http_call_with_error_output_and_check():
         http = nodes[f"POST {path}"]
         assert http["type"] == "n8n-nodes-base.httpRequest"
         assert http["onError"] == "continueErrorOutput"
-        assert http["retryOnFail"] is True and http["maxTries"] == 2
+        # contracts/v1/policy.json automatic_retries: 0, so n8n retries no stage call.
+        assert not http.get("retryOnFail") and "maxTries" not in http
         response = http["parameters"]["options"]["response"]["response"]
         assert response == {"fullResponse": True, "neverError": True, "responseFormat": "text"}
         assert f"($json.request_faults || {{}}).{stage})" in http["parameters"]["jsonBody"]

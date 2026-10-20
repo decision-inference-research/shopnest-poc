@@ -2,11 +2,28 @@ Refs decision-inference-research/HQ#31
 
 Parent: decision-inference-research/HQ#9 (HQ9). Requirements: decision-inference-research/HQ#17 (HQ17), decision-inference-research/HQ#22 (HQ22), decision-inference-research/HQ#26 (HQ26).
 
-Based on `ws1-hq02-hq03-hq04` (the combined WS1 branch), so this diff is only the WS2 workflow work. Merge order: WS1 → HQ31 → HQ32 (HQ32 is stacked on this branch). It uses WS1's provisional label sets and fixture shapes. As agreed in review, this branch is rebased onto `main` only after PR #3 → #4 → #5 merge.
+Based on `main` (HQ27 baseline and PR #3, HQ28), so this diff is only the WS2 workflow work. HQ32 (PR #7) is stacked on this branch and is rebased onto it after PR #4 and PR #5 merge.
 
 **HQ31: complete n8n workflow against mocks** (WS2). n8n owns intake, the five stage calls, branching, aggregation, routing and the final `result.v1`.
 
-**Contract:** section 4 v1 as written in the HQ issues, with WS1's provisional decision labels (`backend/common/contracts.py`). Swap when HQ27 (#27) publishes canonical schemas.
+**Contract:** the canonical HQ27 v1 contract on `main` (`contracts/v1`): canonical decision labels and error codes, closed request schemas, the required decision for summaries, responses and judges, `final.result` for the webhook body, and `automatic_retries: 0`.
+
+## Rebase onto main and HQ27 alignment (2026-10-20)
+
+Per Richard's request, the four HQ31 commits were replayed onto current `main` (which includes PR #3). Nothing from the defunct `ws1-hq02-hq03-hq04` history or PR #4/#5 was carried over; the replay had no conflicts, because HQ31 only adds files. Then:
+
+| Request | Change |
+|---|---|
+| Canonical labels and error codes | The mocks serve canonical `decision.v1` labels (`delivery_issue` / `status_update` / `check_order_status`; the incomplete case is `unknown` / `unknown` / `request_clarification`). Failures use HQ27's codes, fixed messages and HTTP statuses: refused 422, timeout 504, unavailable 503. Pipeline Config `decision_labels` is the canonical set. The Check nodes now accept a failure only with a canonical code (and `PROVIDER_REFUSED` exactly for `refused`), so the final result stays canonical. |
+| Closed input models, required decision | The mocks validate every request against the closed HQ27 request schema for its operation: no extra keys, the 16,384-character ticket limit, and a required decision for summaries, responses and both judges (judges also require the artifact). A violation gets the shared host's reply: HTTP 400 `INVALID_INPUT`, or `UNSUPPORTED_VERSION` for a wrong `schema_version`. |
+| `test_mock_contract_parity.py` | Now compares the mock with HQ27's own code. On 36 requests across all five operations, the mock must accept what `validate_request` accepts and reject the rest with exactly `contract_v1.failure(request, code)`. Every reply the mock serves, for a clean decision and for one that needs review, must pass `validate_result` and match `http_status`. The deliberate fault scenarios are listed, and a test checks that they really break the contract. |
+| HQ27 review propagation | Generations built from a decision that needs review carry `decision_requires_review`, as `validate_result` requires. Routing ignores that reason when choosing the quality lane, so such tickets still go to `review_incomplete_ticket` / `review_decision_flagged`. The incomplete lane matches canonical `unknown` labels. |
+| Zero automatic retries | The five stage HTTP nodes no longer retry. A transport failure or timeout fails the stage once with a typed error. Pipeline Config `retry_policy`, the tests and the docs say so. |
+| Section 4 aggregate envelope | Kept unchanged. HQ27 now defines it as `final.result`, and every recorded webhook body validates against that schema (`test_webhook_body_is_the_hq27_final_result`). This replaces the earlier "recorded exception" note. |
+
+One mock scenario still breaks HQ27 on purpose: `summary_judge_other_reason` (MOCK-26) sends a passing judge that asks for review, so the `review_other` lane keeps a mock-mode case. It is listed with the other fault injections.
+
+Versions: pack `ws2-mock-scenarios.v5`, mock `hq05-mock-pack.v4`, orchestrator `ws2-orchestrator.v4`.
 
 ## Review changes (2026-10-18)
 
@@ -24,18 +41,18 @@ Second review (2026-10-19):
 | P1-1: the webhook body is labelled `result.v1`, but its `data` is the stage map (also on failed/refused finals), so `contracts.Result` cannot parse it | Kept the shape and recorded the exception, the second option in the review. Approved section 4 specifies this body: the final workflow `data` is the stage map and the "Outer envelope remains `result.v1`". A separately versioned body (for example `aggregate.v1`) would be a contract change for HQ27. The README decision now states that WS1's `contracts.Result` models single-operation replies and cannot parse the webhook body. `test_webhook_body_is_the_section_4_final_envelope` checks every recorded webhook body against the section 4 final shape, confirms `contracts.Result` rejects it, and confirms each stage output inside it parses as a normal artifact. The Aggregate node's header comment says the same. |
 | P2-1: an unknown `mock_scenario` reached the mock, came back as `{detail}` with HTTP 400 and surfaced as 502 `invalid_upstream_output` | Validate & Normalize Intake now rejects a `mock_scenario` (or `X-Mock-Scenario`) that the mock does not implement: 400 `INVALID_INPUT`, route `rejected_invalid_input`, no stage called (new MOCK-27). `test_intake_accepts_exactly_the_mock_behaviours` keeps the intake list equal to the mock's switch. For direct callers, the mock's fallback now answers with a `result.v1` failure envelope (`unknown_mock_scenario`) that WS1's `Result` model parses. |
 
-Versions bumped so run logs show the change: pack `ws2-mock-scenarios.v4`, mock `hq05-mock-pack.v3`, orchestrator `ws2-orchestrator.v3`.
+The two review tables above describe the branch before the rebase. The HQ27 alignment replaced the WS1-style 422 `invalid_request` mock reply with HQ27's 400 reply, replaced the P1-1 "recorded exception" with `final.result` validation, and replaced `unknown_mock_scenario` with `INVALID_INPUT`.
 
 ## Workflows (`workflows/`)
 
 | Export | What it does |
 |---|---|
 | `shopnest-ws2-orchestrator.json` | `POST /webhook/shopnest/tickets` → validate/normalize to `request.v1` → decision → (summary → summary judge) ∥ (response → response judge) → aggregate → 11 outcome lanes → respond → log to the `shopnest_ticket_runs` data table |
-| `shopnest-ws1-ws3-mock-endpoints.json` | The five operations at `/webhook/shopnest-mock/v1/...`. Validates each request like WS1 (422 `invalid_request`), then serves `result.v1` fixtures with injectable faults: delay past the timeout, malformed bytes, 504 with no body, 503 envelope, refusal, schema-invalid data, correlation mismatch, low/conflicting judge scores |
+| `shopnest-ws1-ws3-mock-endpoints.json` | The five operations at `/webhook/shopnest-mock/v1/...`. Validates each request against the closed HQ27 request schemas (400 `INVALID_INPUT` / `UNSUPPORTED_VERSION`, as the shared host answers), then serves canonical `result.v1` fixtures with injectable faults: delay past the timeout, malformed bytes, 504 with no body, 503 envelope, refusal, schema-invalid data, correlation mismatch, low/conflicting judge scores |
 | `shopnest-hq05-scenario-runner.json` | Runs the scenario pack (verbatim copy of `tests/workflows/scenarios.json`) through the orchestrator in mock mode and compares every result with its expected route |
 
-* One HTTP node per stage: full response, never throws on status codes, error output for transport failures, bounded retry (2 tries, transport failures only).
-* One Check node per stage validates the envelope, request/ticket/artifact correlation and data shape. Bad replies become typed failures (`INVALID_PROVIDER_OUTPUT`, `PROVIDER_TIMEOUT`, `PROVIDER_UNAVAILABLE`).
+* One HTTP node per stage: full response, never throws on status codes, error output for transport failures, no automatic retries (HQ27 `automatic_retries: 0`).
+* One Check node per stage validates the envelope (canonical error codes), request/ticket/artifact correlation and data shape (canonical labels). Bad replies become typed failures (`INVALID_PROVIDER_OUTPUT`, `PROVIDER_TIMEOUT`, `PROVIDER_UNAVAILABLE`).
 * Judge verdicts are recomputed from scores and flags; a conflicting verdict is overridden and flagged.
 * Skipped stages are recorded as `skipped` with null data; every review reason survives aggregation, prefixed with its stage.
 * `mode` switch in **Pipeline Config** (default `mock`), per-ticket override with `"mode"`. Live base URLs and per-stage live/mock sources are already in the config, so HQ32 only changes configuration.
@@ -51,9 +68,10 @@ Runbook: `workflows/README.md`. Step-by-step testing guide for someone new to n8
 
 | Command | Result |
 |---|---|
-| n8n: **Mock Scenario Runner → Execute** (local n8n 2.43.7) | **27 / 27 passed** (pack `ws2-mock-scenarios.v4`, execution 774) |
+| n8n: **Mock Scenario Runner → Execute** (local n8n 2.43.7) | **27 / 27 passed** (pack `ws2-mock-scenarios.v5`, execution 1089) |
 | `python3 tests/workflows/run_scenarios.py --out tests/workflows/runs/mock-scenarios-run.json` (same pack through the published webhook) | **27 / 27 passed**, all 11 routes |
-| `.venv/bin/python -m pytest` | **191 passed, 2 skipped** (175 WS1 + 16 workflow checks; skips are WS1's opt-in live tests) |
+| `python scripts/build_contract_baseline.py --check` | baseline matches source |
+| `pytest -q -p no:cacheprovider` (the CI test command; run locally with Python 3.11 in an existing virtualenv, not `uv`; CI runs it on push) | **510 passed**, 1 live test deselected (491 from `main` + 19 workflow checks) |
 | `python3 tests/workflows/sync_runner_pack.py --check` | runner export embeds the current pack |
 | Deploy check: `n8n import:workflow` of the three exports over the existing workflows, publish, export again | only the reviewed nodes changed; deployed code identical to the exports |
 
@@ -64,11 +82,8 @@ Evidence: `tests/workflows/runs/mock-scenarios-run.json` (every request, final r
 ## Unresolved / needs approval
 
 * Intake node (webhook plus manual demo and Execute Workflow triggers) and the separate mock-endpoint workflow as the mock host.
-* Final envelope: keeps the `result.v1` label section 4 specifies for the final workflow, with the stage map as `data`, also on failed/refused finals so skipped stages stay inspectable. WS1's `contracts.Result` (single-operation replies) cannot parse it; recorded under Decisions awaiting approval in `workflows/README.md`. The alternative, a separately versioned body such as `aggregate.v1`, needs HQ27.
-* n8n-created error codes use section 4 names; upstream codes (for example WS1's lowercase `provider_timeout`) pass through unchanged.
-* Decision labels validated against WS1's provisional sets until HQ27 lands.
-* Judge request shape assumed by the mocks (`request.v1` + decision + `generation.v1` artifact) until WS3 publishes one.
-* Timeouts (mock 3 s; live 30 s decision, 45 s generation/judges) and the retry budget.
+* MOCK-26 keeps one deliberately non-conformant judge reply so `review_other` has a mock-mode case (alternative: drop the lane from the mock pack and cover it only in live mode).
+* Timeouts (mock 3 s; live 30 s decision, 45 s generation/judges).
 * HTTP status per route (table in `workflows/README.md`).
 
 ## Known limitations

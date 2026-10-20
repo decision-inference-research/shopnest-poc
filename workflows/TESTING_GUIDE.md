@@ -211,15 +211,15 @@ S=decision_refused; curl -s -D - -o /tmp/shopnest.json -X POST http://localhost:
 | `summary_judge_low` | The summary judge gives low scores and a critical flag | 200 | `review_quality_flagged` | needs_review |
 | `response_judge_critical` | The reply claims a refund was already made, and the judge catches it | 200 | `review_quality_flagged` | needs_review |
 | `judge_verdict_conflict` | A judge says "pass" but gave a score of 2 | 200 | `review_quality_flagged` | needs_review |
-| `summary_judge_other_reason` | The summary judge passes the summary but still asks a person to look | 200 | `review_other` | needs_review |
+| `summary_judge_other_reason` | The summary judge passes the summary but still asks a person to look (a deliberately broken judge reply) | 200 | `review_other` | needs_review |
 | `summary_malformed_json` | The summary service sends broken text instead of JSON | 200 | `review_stage_failure` | needs_review |
 | `response_upstream_503` | The reply service is down | 200 | `review_stage_failure` | needs_review |
 | `summary_judge_no_body` | The summary judge answers with an empty error | 200 | `review_stage_failure` | needs_review |
-| `response_judge_timeout` | The reply judge never answers. Takes about 7 seconds | 200 | `review_stage_failure` | needs_review |
+| `response_judge_timeout` | The reply judge never answers. Takes about 3 seconds | 200 | `review_stage_failure` | needs_review |
 | `judge_artifact_mismatch` | The reply judge graded a different draft | 200 | `review_stage_failure` | needs_review |
 | `decision_refused` | The decision service refuses the ticket | 422 | `agent_handling_required` | refused |
 | `decision_failed_timeout` | The decision service reports that it timed out | 504 | `dependency_timeout` | failed |
-| `decision_transport_timeout` | The decision service never answers. Takes about 7 seconds | 504 | `dependency_timeout` | failed |
+| `decision_transport_timeout` | The decision service never answers. Takes about 3 seconds | 504 | `dependency_timeout` | failed |
 | `decision_schema_invalid` | The decision answer is missing required fields | 502 | `invalid_upstream_output` | failed |
 | `decision_id_mismatch` | The decision answer belongs to a different request | 502 | `invalid_upstream_output` | failed |
 
@@ -262,7 +262,7 @@ It prints one line per case and ends like this:
 PASS  MOCK-26  200  review_other               Summary judge passes the rubric but still asks for review, for a reason outside the other lanes
 PASS  MOCK-27  400  rejected_invalid_input     Unknown mock_scenario is rejected at intake as caller error (no stage is called)
 
-27/27 scenarios passed (ws2-mock-scenarios.v4)
+27/27 scenarios passed (ws2-mock-scenarios.v5)
 ```
 
 To keep a record for your report, add `--out` with a file name. The file holds every request, result and verdict:
@@ -361,7 +361,7 @@ Most problems come from something not running or not published. Check those two 
 | Every mock ticket returns 502 `invalid_upstream_output`, and the message ends in `(HTTP 404)` | The Mock Endpoints workflow is not published, so the stand-ins do not answer | Open **ShopNest · Mock WS1/WS3 Endpoints (HQ05)** and click **Publish** |
 | Terminal shows `dquote>` or `quote>` and waits | The ticket text has an apostrophe, or the paste was cut short | Press Ctrl + C, remove the apostrophe (write "did not", not "didn't") and send again |
 | `Expecting value: line 1 column 1` after the command | n8n sent no result back, so there was nothing to lay out | Read the first lines of the output for the HTTP status, then check the two rows above |
-| A run takes about 7 seconds | You picked a timeout situation. n8n waits 3 seconds, retries once, then gives up | Nothing. This is the expected behaviour |
+| A run takes about 3 seconds | You picked a timeout situation. n8n waits 3 seconds, then gives up (no automatic retries) | Nothing. This is the expected behaviour |
 | **Waiting for you to call the test URL** on the Ticket Intake node | You started the webhook trigger in the editor | Click Stop and use the **Run Demo Ticket** play button, or send a ticket to the test address (Test 1) |
 | Scenario Runner fails with a missing-workflow error | The runner points at an old copy of the Orchestrator, usually after an import | Double-click **Run Orchestrator per Scenario** and pick the Orchestrator from the Workflow list |
 | The Scenario Runner and the Terminal run show a different number of cases | The runner carries its own copy of the case list, and that copy is out of date | Run `python3 tests/workflows/sync_runner_pack.py` in the project folder, then import `workflows/shopnest-hq05-scenario-runner.json` again |

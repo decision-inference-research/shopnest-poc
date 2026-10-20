@@ -1,6 +1,6 @@
 {
-  "pack": "ws2-mock-scenarios.v4",
-  "note": "HQ05 scenario pack. Each case is sent to the WS2 orchestrator (webhook or Execute Workflow) and the final result.v1 is checked against its expect block. Mock behaviours come from the mock endpoint workflow (X-Mock-Scenario), and an unknown name is rejected at intake; the mocks answer a request that breaks its contract with HTTP 422 invalid_request, as WS1 does. mock_base_url_overrides (allowlisted URLs only) and mock_request_fault are mock-mode test hooks. reasons_include lists reasons that must appear; other reasons may also be present. The n8n Scenario Runner carries a verbatim copy written by sync_runner_pack.py.",
+  "pack": "ws2-mock-scenarios.v5",
+  "note": "HQ05 scenario pack. Each case is sent to the WS2 orchestrator (webhook or Execute Workflow) and the final result.v1 is checked against its expect block. Mock behaviours come from the mock endpoint workflow (X-Mock-Scenario), and an unknown name is rejected at intake; the mocks validate every request against the closed HQ27 request schemas and answer a violation with HTTP 400 INVALID_INPUT (or UNSUPPORTED_VERSION), as the shared HQ27 host does. mock_base_url_overrides (allowlisted URLs only) and mock_request_fault are mock-mode test hooks. reasons_include lists reasons that must appear; other reasons may also be present. The n8n Scenario Runner carries a verbatim copy written by sync_runner_pack.py.",
   "base_ticket": {
     "schema_version": "request.v1",
     "request_id": "run-001",
@@ -54,13 +54,14 @@
         "route": "review_incomplete_ticket",
         "stage_statuses": {
           "decision": "needs_review",
-          "agent_summary": "completed",
-          "customer_response": "completed",
+          "agent_summary": "needs_review",
+          "customer_response": "needs_review",
           "summary_evaluation": "completed",
           "response_evaluation": "completed"
         },
         "reasons_include": [
-          "decision:issue_type_unclear"
+          "decision:clarification_required",
+          "agent_summary:decision_requires_review"
         ],
         "error_code": null
       }
@@ -160,9 +161,9 @@
           "response_evaluation": "skipped"
         },
         "reasons_include": [
-          "decision:failed:provider_timeout"
+          "decision:failed:PROVIDER_TIMEOUT"
         ],
-        "error_code": "provider_timeout"
+        "error_code": "PROVIDER_TIMEOUT"
       }
     },
     {
@@ -281,7 +282,7 @@
           "response_evaluation": "skipped"
         },
         "reasons_include": [
-          "customer_response:failed:provider_unavailable",
+          "customer_response:failed:PROVIDER_UNAVAILABLE",
           "response_evaluation:skipped_no_usable_artifact"
         ],
         "error_code": null
@@ -583,7 +584,7 @@
     },
     {
       "id": "MOCK-23",
-      "title": "Malformed outbound request: the summary request loses support_ticket_desc and the mock answers 422 invalid_request",
+      "title": "Malformed outbound request: the summary request loses support_ticket_desc and the mock answers 400 INVALID_INPUT like the HQ27 host",
       "input": {
         "use_base": true,
         "mock_scenario": "success",
@@ -601,7 +602,7 @@
           "response_evaluation": "completed"
         },
         "reasons_include": [
-          "agent_summary:failed:invalid_request",
+          "agent_summary:failed:INVALID_INPUT",
           "summary_evaluation:skipped_no_usable_artifact"
         ],
         "error_code": null
@@ -609,7 +610,7 @@
     },
     {
       "id": "MOCK-24",
-      "title": "Malformed outbound request: the response judge is sent a null artifact and the mock answers 422 invalid_request",
+      "title": "Malformed outbound request: the response judge is sent a null artifact and the mock answers 400 INVALID_INPUT like the HQ27 host",
       "input": {
         "use_base": true,
         "mock_scenario": "success",
@@ -627,7 +628,7 @@
           "response_evaluation": "failed"
         },
         "reasons_include": [
-          "response_evaluation:failed:invalid_request"
+          "response_evaluation:failed:INVALID_INPUT"
         ],
         "error_code": null
       }
@@ -645,20 +646,21 @@
         "route": "review_decision_flagged",
         "stage_statuses": {
           "decision": "needs_review",
-          "agent_summary": "completed",
-          "customer_response": "completed",
+          "agent_summary": "needs_review",
+          "customer_response": "needs_review",
           "summary_evaluation": "completed",
           "response_evaluation": "completed"
         },
         "reasons_include": [
-          "decision:decision_uncertain"
+          "decision:decision_uncertain",
+          "agent_summary:decision_requires_review"
         ],
         "error_code": null
       }
     },
     {
       "id": "MOCK-26",
-      "title": "Summary judge passes the rubric but still asks for review, for a reason outside the other lanes",
+      "title": "Summary judge passes the rubric but still asks for review, for a reason outside the other lanes (deliberately non-conformant judge reply)",
       "input": {
         "use_base": true,
         "mock_scenario": "summary_judge_other_reason"

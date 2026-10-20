@@ -10,7 +10,7 @@ step-by-step tests with ready-to-paste inputs.
 | File | Workflow in n8n | Purpose |
 |---|---|---|
 | `shopnest-ws2-orchestrator.json` | ShopNest · Ticket Intelligence Orchestrator (WS2 · HQ05/HQ06) | The pipeline. `POST /webhook/shopnest/tickets`, a manual demo trigger, and an Execute Workflow trigger for the test runner. |
-| `shopnest-ws1-ws3-mock-endpoints.json` | ShopNest · Mock WS1/WS3 Endpoints (HQ05) | Serves all five operations at `/webhook/shopnest-mock/v1/...` from `result.v1` fixtures, plus injectable faults. Validates every request the way WS1 does first (HTTP 422 `invalid_request`). No credentials, no outbound calls. |
+| `shopnest-ws1-ws3-mock-endpoints.json` | ShopNest · Mock WS1/WS3 Endpoints (HQ05) | Serves all five operations at `/webhook/shopnest-mock/v1/...` from `result.v1` fixtures, plus injectable faults. Validates every request against the closed HQ27 request schemas first, answering a violation like the shared HQ27 host (HTTP 400 `INVALID_INPUT` or `UNSUPPORTED_VERSION`). No credentials, no outbound calls. |
 | `shopnest-hq05-scenario-runner.json` | ShopNest · Mock Scenario Runner (HQ05 tests) | Runs every case in `tests/workflows/scenarios.json` through the orchestrator in mock mode and checks every route. It carries a verbatim copy of the file (see below). |
 
 Verified on n8n **2.43.7** (Docker, SQLite, external task runners). The exports use only core nodes
@@ -55,17 +55,17 @@ stage was skipped or failed), `stage_statuses` (`completed | needs_review | fail
 and `mode` (`mock | live`). Every review reason survives aggregation, prefixed with its stage,
 for example `response_evaluation:critical_flag:fabricated_completed_action`.
 
-This is the final-workflow envelope from approved section 4 ("Outer envelope remains `result.v1`"),
-not a single-operation reply: WS1's `contracts.Result` cannot parse it (see Decisions awaiting
-approval). Each stage output inside `data` is a normal `decision.v1`, `generation.v1` or
-`evaluation.v1` artifact.
+This is the approved section 4 final-workflow envelope ("Outer envelope remains `result.v1`"), and
+HQ27 defines it as `contracts/v1/final.result.schema.json`: `result.v1` whose `data` is the workflow
+map, kept on failed/refused finals too. Each stage output inside `data` is a normal `decision.v1`,
+`generation.v1` or `evaluation.v1` artifact.
 
 | Route (`X-ShopNest-Route`) | Final status | HTTP | When |
 |---|---|---|---|
 | `draft_ready_for_agent` | completed | 200 | All five stages usable, both judges pass, no review reason. Still a draft for a human. |
-| `review_incomplete_ticket` | needs_review | 200 | Decision asks for clarification or the issue is unclear |
+| `review_incomplete_ticket` | needs_review | 200 | Decision asks for clarification, or its issue type or intent is `unknown` |
 | `review_decision_flagged` | needs_review | 200 | Decision needs review for another reason (uncertain, escalation, out of scope) |
-| `review_quality_flagged` | needs_review | 200 | A judge verdict is `needs_review` or a WS1 grounding guard flagged a draft |
+| `review_quality_flagged` | needs_review | 200 | A judge verdict is `needs_review` or a WS1 grounding guard flagged a draft (a draft that only carries HQ27's `decision_requires_review` follows the decision lanes) |
 | `review_stage_failure` | needs_review | 200 | A downstream stage failed or was skipped (partial result) |
 | `review_other` | needs_review | 200 | Any other reason, for example a stage served by the mock in live mode |
 | `rejected_invalid_input` | failed | 400 | Missing, blank or wrong-type intake field, or an unsupported schema version. No stage is called. |
@@ -125,11 +125,12 @@ python3 tests/workflows/run_scenarios.py --out tests/workflows/runs/mock-scenari
 
 The pytest files check the exports offline: sanitized, mock by default, the override allowlist, one
 HTTP call with an error output per stage, a lane for every route, all five mock operations present,
-decision labels equal to WS1's, the intake's mock behaviour list equal to the mock's, the runner's
-embedded pack equal to `scenarios.json`, and every recorded webhook body matching the section 4 final
-envelope (which `contracts.Result` rejects, by design). With Node.js
-installed, `test_mock_contract_parity.py` also runs the mock's code and checks it accepts and rejects
-the same requests as WS1's pydantic models.
+decision labels equal to the canonical HQ27 sets, no automatic retries (HQ27 policy), the intake's
+mock behaviour list equal to the mock's, the runner's embedded pack equal to `scenarios.json`, and
+every recorded webhook body valid against HQ27's `final.result` schema. With Node.js installed,
+`test_mock_contract_parity.py` also runs the mock's code: it must accept and reject the same requests
+as the shared HQ27 host (same 400 envelope, code and fixed message), and every reply it serves, apart
+from the listed deliberate faults, must pass HQ27's `validate_result`.
 
 The n8n runner cannot read repo files, so after editing `tests/workflows/scenarios.json` run
 `python3 tests/workflows/sync_runner_pack.py` and re-import the runner export.
@@ -155,34 +156,29 @@ The n8n runner cannot read repo files, so after editing `tests/workflows/scenari
   reasons, so the run can never come back `completed`. The judges stay on the mock until HQ07/HQ08
   publish `/v1/evaluations/summary` and `/v1/evaluations/response`; then flip them to `live`.
 * Timeouts: mock 3 s per stage; live 30 s for the decision (Jev's own timeout is 20 s) and 45 s for
-  generation and judges (OpenAI's is 30 s). Retry: Retry On Fail, 2 tries, 1 s apart, transport
-  failures only. HTTP status codes never retry and there is no silent provider fallback.
+  generation and judges (OpenAI's is 30 s). No automatic retries (`contracts/v1/policy.json`
+  `automatic_retries: 0`): a transport failure or timeout fails the stage once with a typed error,
+  and there is no silent provider fallback.
 
 ## Decisions awaiting approval
 
 * Intake: webhook (plus manual demo and Execute Workflow triggers). Numeric IDs are rejected, not coerced.
 * Mock hosting: a separate n8n mock-endpoint workflow, so switching to live only changes base URLs.
-* Final envelope: the webhook body keeps the `result.v1` label, as approved section 4 specifies for
-  the final workflow ("Outer envelope remains `result.v1`"), with the section 4 stage map as `data`.
-  `data` is also kept on failed/refused finals (with `error`) so stage statuses stay inspectable;
-  section 4's null-data rule is applied per operation, not to the aggregate. As a result WS1's
-  `contracts.Result`, which models single-operation replies (data is a decision or generation, null
-  on failure, no extra keys), cannot parse the webhook body. `test_webhook_body_is_the_section_4_final_envelope`
-  pins the final shape instead. The alternative is a separately versioned body (for example
-  `aggregate.v1`), which would be a contract change for HQ27.
-* Error codes: n8n-created failures use the section 4 codes (`PROVIDER_TIMEOUT`, `PROVIDER_UNAVAILABLE`,
-  `INVALID_PROVIDER_OUTPUT`, `INVALID_INPUT`, `UNSUPPORTED_VERSION`); upstream codes such as WS1's
-  `provider_not_configured` pass through unchanged.
-* Decision labels: validated against WS1's provisional sets in `backend/common/contracts.py`, not the
-  section 4 sets, because that is what the live provider returns. Swap when HQ01 publishes.
-* Timeouts and retry budget above; HTTP status per route above.
+* Mock scenario `summary_judge_other_reason` (MOCK-26) deliberately breaks HQ27 (a passing judge that
+  still asks for review) so the `review_other` lane has a mock-mode case; every other non-fault mock
+  reply is canonical. In live mode the lane catches reasons such as `served_by_mock_in_live_mode`.
+* Timeouts above; HTTP status per route above.
+
+Settled by HQ27 (on `main`): the final envelope is `final.result`; error codes are the canonical
+uppercase set (a stage failure with any other code is `INVALID_PROVIDER_OUTPUT`); decision labels are
+the canonical sets in `backend/common/contracts.py`; summaries, responses and judges require the
+decision; and there are no automatic retries.
 
 ## Known limitations
 
 * Live mode is configured but not verified in this task; HQ06 wires and checks it against WS1.
 * HQ07/HQ08 judges do not exist yet; both judge stages run on the mock in live mode and are flagged.
-* HQ01 canonical schemas are not published; the Check nodes follow section 4 plus WS1's provisional labels.
-* WS3 has not published a judge request contract; the judge mocks expect what n8n sends (`request.v1`
-  plus the decision and the `generation.v1` artifact being judged).
+* The judge mocks follow HQ27's evaluation request schemas (`request.v1` plus the decision and the
+  `generation.v1` artifact being judged); the real HQ33/HQ34 endpoints are not wired yet.
 * Mock generation text is fixture text about order SNX-1234 whatever the ticket says. Only the
   correlation IDs are echoed.
