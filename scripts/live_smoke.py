@@ -1,13 +1,19 @@
 """Bounded, opt-in live smoke test for WS1 (HQ02/HQ03/HQ04).
 
-Runs real tickets through the Jev decision provider using the key in .env, and
-writes sanitized evidence for human review. No API keys are written. Summary and
-response generation are added by HQ03 and HQ04.
+Runs real tickets through decision -> summary -> response using the keys in
+.env, and writes sanitized evidence for human review. No API keys are written.
 
 Usage (from the project root, venv active):
-    python scripts/live_smoke.py --decisions-only              # default dev set: 1 3 18 21 23
-    python scripts/live_smoke.py --decisions-only --ids 4 11   # pick tickets
-    python scripts/live_smoke.py --decisions-only --all        # all 30
+    python scripts/live_smoke.py                 # default dev set: 1 3 18 21 23
+    python scripts/live_smoke.py --ids 4 11 22   # pick tickets
+    python scripts/live_smoke.py --all           # all 30 (costs more)
+    python scripts/live_smoke.py --decisions-only   # Jev only, no OpenAI key needed
+    python scripts/live_smoke.py --allow-refused    # do not fail the run on refused results
+
+Every live result is checked with HQ27's validate_result.
+Exit code: 0 when every result ran and conforms; 1 if any requested ID is unknown (checked before
+any provider is built, so no API call is made), no ticket was exercised, or any result is failed, refused
+(unless --allow-refused) or breaks the HQ27 contract. Evidence is written whenever tickets ran.
 """
 
 from __future__ import annotations
@@ -22,8 +28,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from backend.common.contracts import OperationRequest, Ticket  # noqa: E402
-from backend.config import services_from_env  # noqa: E402
+from backend.common.contracts import GenerationRequest, OperationRequest, Ticket  # noqa: E402
+from backend.common import contract_v1  # noqa: E402
 
 DEFAULT_IDS = ["1", "3", "18", "21", "23"]
 CSV_PATH = ROOT / "fixtures" / "tickets" / "support_ticket_data.csv"
@@ -38,25 +44,39 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ids", nargs="*", default=None)
     ap.add_argument("--all", action="store_true")
-    ap.add_argument("--decisions-only", action="store_true", help="the only mode at this layer (HQ02)")
+    ap.add_argument("--decisions-only", action="store_true")
+    ap.add_argument("--allow-refused", action="store_true", help="refused results do not fail the run")
     args = ap.parse_args()
 
     tickets = load_tickets()
     ids = list(tickets) if args.all else (args.ids or DEFAULT_IDS)
+    # Reject unknown IDs (and an empty selection) before any provider is built, so no API call is made.
+    unknown = unknown_ids(ids, tickets)
+    if unknown or not ids:
+        code, bad = exit_code([], allow_refused=args.allow_refused, unknown=unknown)
+        for item in bad:
+            print(f"NOT OK: {item}")
+        return code
+    from backend.config import services_from_env  # lazy: importing this script loads no .env or provider client
+
     services = services_from_env()
     run_id = datetime.now().strftime("smoke-%Y%m%d-%H%M%S")
     rows = []
 
     for tid in ids:
-        if tid not in tickets:
-            print(f"skip unknown ticket id {tid}")
-            continue
         ticket = Ticket(schema_version="ticket.v1", support_ticket_id=tid, support_ticket_desc=tickets[tid])
         req = OperationRequest(schema_version="request.v1", request_id=f"{run_id}-{tid}", ticket=ticket)
         d = services.decisions.decide(req)
         row = {"ticket_id": tid, "ticket": tickets[tid], "decision": d.model_dump(mode="json")}
+        row["contract"] = conformance("decisions", req, d)
+        # HQ27: generation requests require a usable decision; without one the generation step is skipped.
+        if not args.decisions_only and d.data is not None:
+            g = GenerationRequest(schema_version="request.v1", request_id=req.request_id, ticket=ticket, decision=d.data)
+            s, r = services.summaries.generate(g), services.responses.generate(g)
+            row["summary"], row["response"] = s.model_dump(mode="json"), r.model_dump(mode="json")
+            row["contract"] += conformance("summaries", g, s) + conformance("customer-responses", g, r)
         rows.append(row)
-        print(f"#{tid}: decision={d.status}")
+        print(f"#{tid}: decision={d.status}" + (f" summary={row['summary']['status']} response={row['response']['status']}" if "summary" in row else ""))
 
     out_dir = ROOT / "evidence"
     out_dir.mkdir(exist_ok=True)
@@ -64,7 +84,41 @@ def main() -> int:
     (out_dir / f"{run_id}.md").write_text(render_md(run_id, rows), encoding="utf-8")
     print(f"\nEvidence written to evidence/{run_id}.md and .json")
     print("Fill in the 'Human check' lines in the .md before attaching it to a PR.")
-    return 0
+    code, bad = exit_code(rows, allow_refused=args.allow_refused)
+    for item in bad:
+        print(f"NOT OK: {item}")
+    return code
+
+
+def conformance(operation: str, request, result) -> list[str]:
+    """HQ27 validate_result on a live result; returns the violation (if any) as a short line."""
+    try:
+        contract_v1.validate_result(operation, request.model_dump(mode="json"), result.model_dump(mode="json"))
+        return []
+    except contract_v1.ContractViolation as exc:
+        return [f"{operation}: {exc}"]
+
+
+def unknown_ids(ids: list[str], tickets: dict[str, str]) -> list[str]:
+    """Requested ticket IDs that are not in the dataset (PR #4 round 4: never skipped silently)."""
+    return [tid for tid in ids if tid not in tickets]
+
+
+def exit_code(rows: list[dict], *, allow_refused: bool = False, unknown: list[str] = ()) -> tuple[int, list[str]]:
+    """1 if any requested ID is unknown, no ticket was exercised, or any result failed (or was refused,
+    unless allowed) or broke the HQ27 contract."""
+    bad_status = {"failed"} if allow_refused else {"failed", "refused"}
+    bad = [f"unknown ticket id {tid} (not in the dataset)" for tid in unknown]
+    if not rows:
+        bad.append("no ticket was exercised")
+    for r in rows:
+        bad += [f"ticket {r['ticket_id']} contract violation ({v})" for v in r.get("contract", [])]
+        for kind in ("decision", "summary", "response"):
+            res = r.get(kind)
+            if res and res.get("status") in bad_status:
+                code = (res.get("error") or {}).get("code", "-")
+                bad.append(f"ticket {r['ticket_id']} {kind} {res['status']} ({code})")
+    return (1 if bad else 0), bad
 
 
 def _data(result: dict, key: str, default="-"):
@@ -94,6 +148,7 @@ def render_md(run_id: str, rows: list[dict]) -> str:
                     f"unknowns: {_data(res, 'unknowns')}",
                     f"error: {res['error']}" if res.get("error") else "",
                 ]
+        out += ["", f"Contract (HQ27 validate_result): {'ok' if not r.get('contract') else '; '.join(r['contract'])}"]
         out += ["", "Human check: [ ] accurate  [ ] nothing invented  [ ] concise/empathetic  Notes: ", "", "---", ""]
     return "\n".join(out)
 
