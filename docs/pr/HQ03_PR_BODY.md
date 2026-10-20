@@ -6,6 +6,26 @@ Stacked on PR #3 (HQ28). Merge in order: PR #3 (HQ28) → PR #4 (HQ29) → PR #5
 
 **HQ29: agent summary → `POST /v1/summaries`** (WS1).
 
+## Review fixes (round 7)
+
+Answer to Richard's finding on head `784e8bb` (verdict "Ready with fixes").
+
+| Finding | Fix | Tests |
+|---|---|---|
+| **P2:** `GenerationService.artifact_id` is ambiguous (`backend/generation/base.py`). HQ27 allows `:` in both IDs, so (`support_ticket_id="T:a"`, `request_id="b"`) and (`"T"`, `"a:b"`) both gave `agent_summary:T:a:b`, and evaluations correlate by `artifact_id`. | **Fixed in `a28cb50`.** One helper, `artifact_id(kind, support_ticket_id, request_id)`, percent-encodes each caller ID with `urllib.parse.quote(value, safe="")` before joining: `<kind>:<ticket id>:<request id>`. `:` and `%` are always encoded, so the mapping is injective. Your two pairs now give `agent_summary:T%3Aa:b` and `agent_summary:T:a%3Ab`. | Your collision case verbatim: different `artifact_id`s, and both results pass `validate_result("summaries", …)`. Also: an ID containing `%`; a literal `%3A` vs `:`; unicode (`é`, `漢`, `😀` as UTF-8); a leading-space ID the schema allows plus `/ ? #`; injectivity over 8 tricky pairs; and 50,000-character IDs of reserved characters (150,000 encoded) that still pass `validate_result`. |
+
+**Compatibility:** plain IDs (letters, digits, `-`, `_`, `.`, `~`) come out byte-for-byte unchanged, asserted explicitly (`TKT-001` / `run-001`, `TKT-777` / `run-9`, `1` / `live-p3-1`, the smoke request IDs). FX-07 (`agent_summary:TKT-001:run-001`) is unchanged. Recomputing all 132 saved or fixture `artifact_id`s (the summaries and replies in the 12 `evidence/smoke-*.json` runs, plus FX-07): **0 would change**. Re-grading the 66 saved summaries against `784e8bb`: **0 changes**.
+
+**What I checked before changing it:**
+- **Schema limits.** `artifact_id` in generation.v1 and evaluation.v1 is `{"type": "string", "minLength": 1, "pattern": "\\S"}`, with no maxLength and no format. `request_id` and `support_ticket_id` have the same rule and no maxLength either; the only bound is the 262,144-byte request limit. Encoding can lengthen an ID (up to about 9× for 4-byte characters) but cannot break the schema.
+- **Consumers.**
+  - `contract_v1.py` only checks equality (an evaluation's `artifact_id` equals its request artifact's, line 113). The HQ27 mock and tests only copy or compare the ID.
+  - `main` only carries the type and opaque mock-pack IDs. On their branches, the HQ07 / HQ08 judges only require a non-blank ID and echo it back. The HQ06 orchestrator, its scenario runner and `tests/workflows/run_scenarios.py` (`hq-06-live-wiring`) only compare for equality.
+  - Nothing splits on `:` or parses the ID.
+- **Leo's mock.** The n8n WS1/WS3 mock (`workflows/shopnest-ws1-ws3-mock-endpoints.json` on `hq-05-n8n-mock-workflow` / `hq-06-live-wiring`) builds its **own** mock artifact IDs in the same format (`kind + ':' + tid + ':' + rid`). It never reads or rebuilds WS1's IDs, and plain IDs still match it.
+  - If the mock should mirror this fix, note that JS `encodeURIComponent` leaves `!'()*` unencoded while `quote(safe="")` encodes them.
+- **Same bug class.** No other WS1 identifier joins caller IDs.
+
 ## Review fixes (round 6)
 
 Answers to Richard's two inline findings on head `7b915fb`.
@@ -126,14 +146,14 @@ Model `gpt-4o-mini` (configurable), temperature 0.2, max 300 tokens. The OpenAI 
 
 ## Tests
 
-The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **672 passed, 0 failed** (2 live tests deselected). That's 338 WS1 tests plus HQ27's 334.
+The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **685 passed, 0 failed** (2 live tests deselected). That's 351 WS1 tests plus HQ27's 334.
 
 | WS1 file | Tests |
 |---|---|
 | `test_contracts.py` | 26 |
 | `test_decisions.py` | 85 |
 | `test_http.py` | 27 |
-| `test_summary.py` | 186 |
+| `test_summary.py` | 199 |
 | `test_smoke_script.py` | 14 |
 
 `$env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live` → **2 passed** on head `0f60743` (real Jev and OpenAI, results validated with `validate_result`). Re-run after round 3: 2 passed. Re-run after round 4: 2 passed; `live_smoke.py --ids 999` exits 1 with no API call and no evidence written. Re-run after round 5: 2 passed.
@@ -185,7 +205,12 @@ Review items not fixed in this PR, with the reason. I'll take the open decisions
 | Acceptance gates: model, spend approval, human-reviewed live outputs | Leo | Deferred | Owner approvals, listed under "Unresolved / needs approval". |
 | Tests: negation branches beyond "no" / "without" (`_FREE_AFTER_RE`), decision-hint lines in `describe_decision`, an offline end-to-end `live_smoke.main()` | Leo (non-blocking) | Deferred | Test breadth with no shown defect. |
 | Cleanup: unreachable `d is not None` guard, unused `GenerationService._not_configured_reason` / `model_name`, review-round history in comments | Leo (non-blocking) | Deferred | Refactor only; no behavior change. |
+| Burn as a noun ('second-degree burns') in an injury ticket: a summary that mentions only the fire can still complete. | Richard (round 7) | Follow-up | Verified synthetic edge, no dataset case. Follow-up per Richard (round 7). |
+| Ticket completeness beyond the reported injury | Richard (round 7) | Out of scope | Out of scope for now per Richard. |
+| The n8n WS1/WS3 mock builds its own artifact IDs as `kind:tid:rid` without encoding | Round 7 investigation | Note for Leo | Not a WS1 defect: nothing compares mock IDs with WS1 IDs, and plain IDs match. Mirror the encoding only if the mock should match WS1 for IDs with reserved characters. |
 
 ## Merge readiness
 
-CI: contracts-v1 green locally (672 passed). Live: `pytest -m live` 2 passed after round 5; round 6 changes no prompt, so no new live run. Open items: the two ASK decisions above (safety-concern model flag, harm scope); no open defects. Base: PR #3 is merged into `main` (`e4e9486`); retargeting this PR's base is Richard's call, and this branch has not merged `main`.
+Ready with fixes → fixed. CI: contracts-v1 green locally (685 passed). Live: `pytest -m live` 2 passed after round 5; rounds 6 and 7 change no prompt, so no new live run. Open items: the two ASK decisions above (safety-concern model flag, harm scope) and the follow-ups listed; no open defects. Base: PR #3 is merged into `main` (`e4e9486`); retargeting this PR's base is Richard's call, and this branch has not merged `main`.
+
+Note for PR #5: `backend/generation/base.py` is shared, so merging hq03 into hq04 brings the same `artifact_id` encoding to customer responses.
