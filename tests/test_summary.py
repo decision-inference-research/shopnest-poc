@@ -688,3 +688,65 @@ def test_round6_hazard_only_ticket_keeps_the_hazard_check(text):
     """Ticket 22 style ('scared ... causes an injury') is a hazard ticket: possible-harm wording still surfaces it."""
     result = service(reply(text)).generate(gen_request(SAFETY_TICKET))
     assert not {"summary_omits_safety_concern", "summary_negates_safety_concern"} & set(result.review.reasons)
+
+
+# ------------------------------------------------------------ review fixes round 7 (PR #4, Richard: artifact_id)
+
+from backend.generation.base import artifact_id  # noqa: E402
+
+
+def _summary(tid: str, rid: str):
+    req = gen_request(tid=tid, rid=rid)
+    result = service(reply()).generate(req)  # _Checked runs validate_result("summaries", ...) on every result
+    assert_conforms("summaries", req, result)
+    return result
+
+
+def test_round7_richard_colliding_id_pairs_get_different_artifact_ids():
+    """Richard's PR #4 round-7 case, verbatim: both pairs used to give 'agent_summary:T:a:b'."""
+    a = _summary("T:a", "b").data.artifact_id
+    b = _summary("T", "a:b").data.artifact_id
+    assert a != b
+    assert (a, b) == ("agent_summary:T%3Aa:b", "agent_summary:T:a%3Ab")
+
+
+@pytest.mark.parametrize(
+    "tid, rid, expected",
+    [
+        ("50%", "run-1", "agent_summary:50%25:run-1"),  # '%' is always encoded
+        ("T", "%3A", "agent_summary:T:%253A"),  # a literal '%3A' ...
+        ("T", ":", "agent_summary:T:%3A"),  # ... is not the same as ':'
+        ("Tickét-漢-😀", "run-1", "agent_summary:Tick%C3%A9t-%E6%BC%A2-%F0%9F%98%80:run-1"),  # unicode as UTF-8
+        (" .", "run 1/2?#", "agent_summary:%20.:run%201%2F2%3F%23"),  # schema allows leading spaces; '/', '?', '#'
+    ],
+    ids=["percent", "literal-%3A", "colon", "unicode", "space-and-reserved"],
+)
+def test_round7_reserved_and_unicode_ids_are_encoded_and_schema_valid(tid, rid, expected):
+    assert _summary(tid, rid).data.artifact_id == expected
+
+
+def test_round7_encoding_is_injective_over_tricky_pairs():
+    pairs = [("T:a", "b"), ("T", "a:b"), ("T%3Aa", "b"), ("T", "a%3Ab"), ("T:", "a:b"), ("T::a", "b"), ("%", "%"), ("%25", "%")]
+    ids = [artifact_id("agent_summary", t, r) for t, r in pairs]
+    assert len(set(ids)) == len(pairs)
+
+
+def test_round7_long_ids_stay_schema_valid():
+    """HQ27 sets no maxLength on IDs or artifact_id; a 50,000-character ID of reserved characters (150,000
+    encoded) still passes validate_result."""
+    tid, rid = ":" * 50_000, "%" * 50_000
+    result = _summary(tid, rid)
+    assert result.data.artifact_id == f"agent_summary:{'%3A' * 50_000}:{'%25' * 50_000}"
+
+
+@pytest.mark.parametrize("tid, rid", [("TKT-001", "run-001"), ("TKT-777", "run-9"), ("1", "live-p3-1"), ("A_b.c~9", "smoke-20261019-224357-30")])
+def test_round7_plain_ids_are_byte_for_byte_unchanged(tid, rid):
+    """Backward compatibility: plain IDs (letters, digits, '-', '_', '.', '~') give exactly the old string."""
+    assert artifact_id("agent_summary", tid, rid) == f"agent_summary:{tid}:{rid}"
+    assert _summary(tid, rid).data.artifact_id == f"agent_summary:{tid}:{rid}"
+
+
+def test_round7_fx07_fixture_is_unchanged():
+    fx = load_fixture("FX-07_summary_result.json")
+    assert fx["data"]["artifact_id"] == "agent_summary:TKT-001:run-001"
+    assert artifact_id("agent_summary", "TKT-001", "run-001") == fx["data"]["artifact_id"]

@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
+from urllib.parse import quote
 
 from pydantic import ValidationError
 
@@ -32,6 +33,17 @@ def clean_unknowns(raw: list[str]) -> list[str]:
     """Strip whitespace and drop empty or placeholder entries (case-insensitive, trailing '.' ignored)."""
     cleaned = (u.strip() for u in raw)
     return [u for u in cleaned if u and u.lower().rstrip(".") not in PLACEHOLDER_UNKNOWNS]
+
+
+def artifact_id(kind: str, support_ticket_id: str, request_id: str) -> str:
+    """generation.v1 artifact_id: '<kind>:<ticket id>:<request id>', each caller ID percent-encoded.
+
+    HQ27 allows ':' in both IDs, so a plain join is ambiguous: ('T:a', 'b') and ('T', 'a:b') would both give
+    'agent_summary:T:a:b', and evaluations correlate by artifact_id (PR #4 round 7). quote(safe='') always
+    encodes ':' and '%', so the mapping is injective; plain IDs (letters, digits, '-', '_', '.', '~') come out
+    byte-for-byte unchanged.
+    """
+    return f"{kind}:{quote(support_ticket_id, safe='')}:{quote(request_id, safe='')}"
 
 
 @dataclass(frozen=True)
@@ -82,7 +94,7 @@ class GenerationService:
         return getattr(self.model, "model", None) if self.model else None
 
     def artifact_id(self, req: GenerationRequest) -> str:
-        return f"{self.kind}:{req.ticket.support_ticket_id}:{req.request_id}"
+        return artifact_id(self.kind, req.ticket.support_ticket_id, req.request_id)
 
     def checks(self, req: GenerationRequest, text: str, unknowns: list[str]) -> list[str]:
         return []
