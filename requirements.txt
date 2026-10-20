@@ -1,1 +1,2 @@
-jsonschema>=4.19.0
+fastapi>=0.110
+jsonschema>=4.19.0,<5

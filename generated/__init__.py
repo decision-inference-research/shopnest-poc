@@ -1,1 +1,1 @@
-# package marker for generated
+"""Generated component implementations and their contracts."""
