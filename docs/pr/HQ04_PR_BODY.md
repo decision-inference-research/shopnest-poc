@@ -80,7 +80,7 @@ From Richard's first review of this PR (verdict "Ready with fixes"), using his n
   - 3 to 5 business day auto-reversal when no order was created or confirmed;
   - 5 to 7 business day refund when the order was confirmed and then cancelled or returned;
   - for a duplicate charge, the duplicate is reversed once the team confirms it.
-- States the applicable timeline even when the customer quotes another. No timing promises, never asks for information already given, and gives stop-using advice when safety comes up.
+- States the applicable timeline even when the customer quotes another (response.v2; in response.v3, ticket 21, a confirmed order cancelled for stock, defers to "confirm the available options" and no longer states the 5 to 7 business day refund, see Known limitations / follow-ups). No timing promises, never asks for information already given, and gives stop-using advice when safety comes up.
 - Review reasons:
   - `possible_unsupported_action_claim` (past, present and simple-past completions; since round 3 also team, passive and coordinated claims)
   - `timeline_not_in_supplied_policy`
@@ -152,6 +152,7 @@ This check covers **response.v2 and summary.v2**. I (Adam) reviewed the response
 | other 20 tickets (2, 5 to 9, 12 to 17, 19, 20, 25 to 30) | [x] | [x] | [x] | Soft issues on tickets 2, 14, 15, 20 and 30; see Known limitations. |
 
 - [x] I confirm I reviewed the response drafts for all 30 tickets and the canonical smoke.
+- [x] **response.v3:** I (Adam) reviewed the five response.v3 live replies from `smoke-20261019-224357` (tickets 30, 4, 21, 22 and 11).
 
 ## Unresolved / needs approval
 
@@ -180,8 +181,9 @@ Review items not fixed in this PR, with the reason. I'll take the open decisions
 | Judge dependency: HQ27's `response-grade` scenario expects `completed` for the FX-09 text and relies on the HQ34 judge | Leo (open decision) | Deferred | HQ27 / HQ34 own that scenario. WS1's guard now flags the FX-09 text itself, so the judge is no longer the only gate for it. |
 | One shared exemption helper for every completion pattern; `_SINGLE_RE` redundant with `_DURATION_RE`; `_CLAUSE_BREAK_RE` duplicated in the summary service | Leo (non-blocking) | Partly done | The new actor, passive and coordinated patterns share one exemption helper (round 3). Moving the older patterns onto it and removing the duplicates is refactoring with no shown defect. |
 | Tests: `regrade_evidence.py`'s label shim, `Services(responses=None)` → 503, the out-of-scope and safety guards over HTTP | Leo (non-blocking) | Deferred | Test breadth with no shown defect. (The apology negatives now assert at service level, as part of (a).) |
+| response.v3's eligibility rule is broader than intended: for a confirmed cancelled order (ticket 21) the reply omits the 5 to 7 business day refund timeline | Live v3 smoke | Follow-up | Limit the rule to returns that need an eligibility check. |
 | Proposed-action wording and apology policy | Leo (open decisions) | Decided for this PR | Settled as in (a) and (d) above. The wording of proposed actions stays under "Unresolved / needs approval" for the team. |
 
 ## Merge readiness
 
-CI: contracts-v1 green locally (889 passed). Live: `pytest -m live` 2 passed; response.v3 live smoke on 5 tickets exit 0. Open items: none for this PR; PR #4's two ASK decisions (safety-concern model flag, harm scope) apply to the shared safety gate.
+CI: contracts-v1 green locally (889 passed). Live: `pytest -m live` 2 passed; response.v3 live smoke on 5 tickets exit 0. Open items: no open defects; one follow-up (narrow the response.v3 eligibility rule to returns, ticket 21); PR #4's two ASK decisions (safety-concern model flag, harm scope) apply to the shared safety gate.
