@@ -391,7 +391,7 @@ Most problems come from something not running or not published. Check those two 
 {"support_ticket_id": "TKT-101", "support_ticket_desc": "My order SNX-5521 arrived with a cracked screen."}
 ```
 
-Optional extras: `"request_id": "my-test-1"`, `"mode": "live"`, `"mock_scenario": "decision_refused"`.
+Optional extras: `"request_id": "my-test-1"`, `"mock_scenario": "decision_refused"`. The public webhook rejects `"mode": "live"`; live mode requires an internal workflow trigger.
 
 ### Commands
 

@@ -21,7 +21,7 @@ Per Richard's request, the four HQ31 commits were replayed onto current `main` (
 | Zero automatic retries | The five stage HTTP nodes no longer retry. A transport failure or timeout fails the stage once with a typed error. Pipeline Config `retry_policy`, the tests and the docs say so. |
 | Section 4 aggregate envelope | Kept unchanged. HQ27 now defines it as `final.result`, and every recorded webhook body validates against that schema (`test_webhook_body_is_the_hq27_final_result`). This replaces the earlier "recorded exception" note. |
 
-One mock scenario still breaks HQ27 on purpose: `summary_judge_other_reason` (MOCK-26) sends a passing judge that asks for review, so the `review_other` lane keeps a mock-mode case. It is listed with the other fault injections.
+MOCK-14 and MOCK-26 now verify that conflicting judge verdicts and review flags fail as invalid upstream output. `review_other` remains a live-mode fallback and is not exercised by the mock-only scenario pack.
 
 ## Review of `2996469` (2026-10-20)
 
@@ -41,7 +41,7 @@ Versions: pack `ws2-mock-scenarios.v6`, mock `hq05-mock-pack.v5`, orchestrator `
 | P1: caller-controlled `mock_base_url_overrides` let a webhook caller pick the hosts n8n calls (SSRF) | Overrides are honoured only in mock mode and only for exact base URLs listed in **Pipeline Config** `mock_base_url_override_allowlist` (default: the closed local port MOCK-16 needs). Anything else, including another path on an allowed host, is rejected with 400 `INVALID_INPUT` before any stage is called. New MOCK-22; offline test checks the allowlist holds only loopback URLs. |
 | P2: mocks returned fixtures without validating requests | The mock endpoints now validate every request like WS1 before serving a fixture: `request.v1`/`ticket.v1` versions and fields, the forwarded `decision.v1` (fields, labels, no extra keys) and, for the judges, the `generation.v1` artifact (kind, ticket correlation). A violation gets WS1's reply: HTTP 422, `invalid_request` failure envelope. New mock-mode hook `mock_request_fault` breaks one outbound request on purpose: MOCK-23 (summary request without `support_ticket_desc`) and MOCK-24 (response judge sent a null artifact) both end in `review_stage_failure`. `test_mock_contract_parity.py` runs the mock's code with Node.js and checks it accepts and rejects the same 22 requests as WS1's pydantic models. |
 | P2: runner embedded a second copy of the pack | The runner now embeds `tests/workflows/scenarios.json` verbatim. `tests/workflows/sync_runner_pack.py` writes the copy (`--check` reports drift) and `test_runner_embeds_the_scenario_pack_verbatim` asserts exact equality. Both runners pass every other input key through the same way. |
-| Coverage: no runtime case for `review_decision_flagged` or `review_other` | MOCK-25 (borderline decision) and MOCK-26 (judge passes the rubric but asks for review) add them; the pack now covers all 11 routes and the test requires that. |
+| Coverage: no runtime case for `review_decision_flagged` or `review_other` | MOCK-25 (borderline decision) adds `review_decision_flagged`; `review_other` is reachable only in live mode when a mock stage contributes an otherwise unclassified review reason. |
 
 Second review (2026-10-19):
 
@@ -62,9 +62,9 @@ The two review tables above describe the branch before the rebase. The HQ27 alig
 
 * One HTTP node per stage: full response, never throws on status codes, error output for transport failures, no automatic retries (HQ27 `automatic_retries: 0`).
 * One Check node per stage validates the envelope (canonical error codes), request/ticket/artifact correlation and data shape (canonical labels). Bad replies become typed failures (`INVALID_PROVIDER_OUTPUT`, `PROVIDER_TIMEOUT`, `PROVIDER_UNAVAILABLE`).
-* Judge verdicts are recomputed from scores and flags; a conflicting verdict is overridden and flagged.
+* Judge verdicts must match the scores and critical flags. Conflicting verdicts and review flags are rejected; completed evaluations may require review when their verdict is `needs_review`.
 * Skipped stages are recorded as `skipped` with null data; every review reason survives aggregation, prefixed with its stage.
-* `mode` switch in **Pipeline Config** (default `mock`), per-ticket override with `"mode"`. Live base URLs and per-stage live/mock sources are already in the config, so HQ32 only changes configuration.
+* **Pipeline Config** `mode` (default `mock`) controls internal workflow runs. The public webhook is pinned to mock mode and rejects per-request `"mode": "live"`. Live base URLs and per-stage sources are configured here; HQ32 adds the internal authenticated trigger.
 * Mock-mode test hooks (`mock_scenario`, allowlisted `mock_base_url_overrides`, `mock_request_fault`); live mode ignores all three.
 
 Runbook: `workflows/README.md`. Step-by-step testing guide for someone new to n8n: `workflows/TESTING_GUIDE.md` (Tests 1–5, mock mode).
@@ -77,10 +77,10 @@ Runbook: `workflows/README.md`. Step-by-step testing guide for someone new to n8
 
 | Command | Result |
 |---|---|
-| n8n: **Mock Scenario Runner → Execute** (local n8n 2.43.7, with the structural `final.result` check) | **29 / 29 passed** (pack `ws2-mock-scenarios.v6`, execution 1301) |
-| `uv run --locked python tests/workflows/run_scenarios.py --out tests/workflows/runs/mock-scenarios-run.json` (same pack through the published webhook, each body validated against `final.result`) | **29 / 29 passed**, all 11 routes |
+| Offline replay of all 29 scenarios through the mock endpoint, five stage checks and final aggregation | **29 / 29 passed**; no n8n or provider calls |
+| n8n Scenario Runner and published-webhook run (execution 1301) | **29 / 29 passed on the pre-feedback baseline; not rerun against this candidate** |
 | `python scripts/build_contract_baseline.py --check` | baseline matches source |
-| `pytest -q -p no:cacheprovider` (the CI test command; run locally with Python 3.11 in an existing virtualenv, not `uv`; CI runs it on push) | **514 passed**, 1 live test deselected (491 from `main` + 23 workflow checks) |
+| `pytest -q -p no:cacheprovider` (the CI test command) | **514 passed, 1 live test deselected on the pre-feedback baseline; not rerun against this candidate** |
 | `python3 tests/workflows/sync_runner_pack.py --check` | runner export embeds the current pack |
 | Deploy check: `n8n import:workflow` of the three exports over the existing workflows, publish, export again | only the reviewed nodes changed; deployed code identical to the exports |
 
@@ -91,7 +91,7 @@ Evidence: `tests/workflows/runs/mock-scenarios-run.json` (every request, final r
 ## Unresolved / needs approval
 
 * Intake node (webhook plus manual demo and Execute Workflow triggers) and the separate mock-endpoint workflow as the mock host.
-* MOCK-26 keeps one deliberately non-conformant judge reply so `review_other` has a mock-mode case (alternative: drop the lane from the mock pack and cover it only in live mode).
+* `review_other` is covered only in live mode; the mock-only pack rejects nonconformant evaluation replies.
 * Timeouts: n8n ceilings (mock 3 s; live 30 s decision, 45 s generation/judges) over HQ27's 20/30 s operation deadlines, as documented in `workflows/README.md`.
 * HTTP status per route (table in `workflows/README.md`).
 * HQ31 acceptance gate still open: Data Table source-ticket intake. The workflow logs results to a Data Table but does not yet read source tickets from one.

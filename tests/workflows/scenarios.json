@@ -338,7 +338,7 @@
     },
     {
       "id": "MOCK-14",
-      "title": "Conflicting judge verdict: says pass with a score of 2",
+      "title": "Conflicting judge verdict is rejected as invalid upstream output",
       "input": {
         "use_base": true,
         "mock_scenario": "judge_verdict_conflict"
@@ -346,17 +346,16 @@
       "expect": {
         "status": "needs_review",
         "http_status": 200,
-        "route": "review_quality_flagged",
+        "route": "review_stage_failure",
         "stage_statuses": {
           "decision": "completed",
           "agent_summary": "completed",
           "customer_response": "completed",
-          "summary_evaluation": "completed",
+          "summary_evaluation": "failed",
           "response_evaluation": "completed"
         },
         "reasons_include": [
-          "summary_evaluation:judge_verdict_conflict:judge=pass,computed=needs_review",
-          "summary_evaluation:verdict_needs_review"
+          "summary_evaluation:invalid_upstream_output"
         ],
         "error_code": null
       }
@@ -660,7 +659,7 @@
     },
     {
       "id": "MOCK-26",
-      "title": "Summary judge passes the rubric but still asks for review, for a reason outside the other lanes (deliberately non-conformant judge reply)",
+      "title": "Evaluation review flag conflicts with its pass verdict and is rejected",
       "input": {
         "use_base": true,
         "mock_scenario": "summary_judge_other_reason"
@@ -668,16 +667,16 @@
       "expect": {
         "status": "needs_review",
         "http_status": 200,
-        "route": "review_other",
+        "route": "review_stage_failure",
         "stage_statuses": {
           "decision": "completed",
           "agent_summary": "completed",
           "customer_response": "completed",
-          "summary_evaluation": "needs_review",
+          "summary_evaluation": "failed",
           "response_evaluation": "completed"
         },
         "reasons_include": [
-          "summary_evaluation:judge_low_confidence"
+          "summary_evaluation:invalid_upstream_output"
         ],
         "error_code": null
       }

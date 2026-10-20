@@ -31,7 +31,6 @@ ROUTES = [
     "review_decision_flagged",
     "review_quality_flagged",
     "review_stage_failure",
-    "review_other",
     "rejected_invalid_input",
     "agent_handling_required",
     "dependency_timeout",
@@ -204,6 +203,7 @@ def test_mock_endpoints_cover_all_five_operations():
 def test_scenario_pack_covers_every_route_and_the_mandatory_cases():
     pack = load(SCENARIOS)
     routes = {s["expect"]["route"] for s in pack["scenarios"]}
+    # review_other is reachable for mock-served stages in live mode, not this mock-only pack.
     assert routes == set(ROUTES)
     scenarios = {s["input"].get("mock_scenario") for s in pack["scenarios"]}
     for required in ("success", "incomplete_ticket", "summary_judge_low", "response_judge_critical", "decision_refused",

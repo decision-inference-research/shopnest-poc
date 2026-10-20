@@ -116,3 +116,30 @@ def test_all_five_stage_checks_reject_review_flag_loss_and_open_contracts():
         for rejected in results[i + 1:i + 5]:
             assert rejected["status"] == "failed", (cases[i]["stage"], rejected)
             assert rejected["result"]["error"]["code"] == "INVALID_PROVIDER_OUTPUT"
+
+
+@pytest.mark.parametrize("stage", ["summary_evaluation", "response_evaluation"])
+def test_evaluation_checks_accept_review_required_completion_and_reject_mismatches(stage):
+    valid = make_case(stage)
+    valid_data = valid["response"]["body"]["data"]
+    valid_data["scores"][next(iter(valid_data["scores"]))] = 2
+    valid_data["verdict"] = "needs_review"
+    valid["response"]["body"]["review"] = {
+        "required": True,
+        "reasons": ["Low score requires review."],
+    }
+
+    score_verdict_mismatch = copy.deepcopy(valid)
+    score_verdict_mismatch["response"]["body"]["data"]["verdict"] = "pass"
+    score_verdict_mismatch["response"]["body"]["review"] = {"required": False, "reasons": []}
+
+    review_verdict_mismatch = copy.deepcopy(valid)
+    review_verdict_mismatch["response"]["body"]["review"] = {"required": False, "reasons": []}
+
+    results = run_checks([valid, score_verdict_mismatch, review_verdict_mismatch])
+    assert results[0]["status"] == "completed"
+    assert results[0]["verdict"] == "needs_review"
+    assert results[0]["result"]["review"]["required"] is True
+    for rejected in results[1:]:
+        assert rejected["status"] == "failed", (stage, rejected)
+        assert rejected["result"]["error"]["code"] == "INVALID_PROVIDER_OUTPUT"

@@ -43,8 +43,7 @@ POST /v1/evaluations/summary ─► Check  Skip judge     POST /v1/evaluations/r
   request/ticket/artifact correlation, the data family (`decision.v1`, `generation.v1`,
   `evaluation.v1`) and the decision label sets. Malformed, mismatched, empty or contract-breaking
   replies become typed failures; nothing from them is used.
-* Judge verdicts are recomputed from scores and flags (pass = every score ≥ 3 and no critical
-  flags). A contradictory judge verdict is overridden and recorded as `judge_verdict_conflict`.
+* Judge verdicts must match the scores and critical flags. Conflicting verdicts and review flags are rejected as invalid upstream output; a completed evaluation may still require review when its verdict is `needs_review`.
 * Summary and response branches run independently. A judge runs only on a usable artifact;
   otherwise it is recorded as `skipped`, never as a pass.
 
@@ -174,9 +173,7 @@ The n8n runner cannot read repo files, so after editing `tests/workflows/scenari
 
 * Intake: webhook (plus manual demo and Execute Workflow triggers). Numeric IDs are rejected, not coerced.
 * Mock hosting: a separate n8n mock-endpoint workflow, so switching to live only changes base URLs.
-* Mock scenario `summary_judge_other_reason` (MOCK-26) deliberately breaks HQ27 (a passing judge that
-  still asks for review) so the `review_other` lane has a mock-mode case; every other non-fault mock
-  reply is canonical. In live mode the lane catches reasons such as `served_by_mock_in_live_mode`.
+* `review_other` is a live-mode fallback for review signals outside the dedicated lanes, including stages served by mocks during a live run. The mock-only scenario pack rejects noncanonical judge replies, so it does not exercise this lane.
 * Timeouts above; HTTP status per route above.
 
 Settled by HQ27 (on `main`): the final envelope is `final.result`; error codes are the canonical
