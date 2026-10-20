@@ -94,6 +94,13 @@ def test_fixture_inputs_and_injected_failures_use_shared_contracts():
 
         validate("ticket", fixture["ticket"])
         validate("decision", fixture["decision"])
+        if fixture["id"] == "FX-01-NORMAL":
+            positive_summary = fixture["positive_summary"]["text"].lower()
+            for detail in ("sn-90812", "paris", "two days", "requests a status check"):
+                assert detail in positive_summary
+            grade = fixture["expected_evaluation"]["summary"]["positive"]
+            assert grade["scores"]["coverage"] == 4
+            assert grade["verdict"] == "pass"
         if fixture["id"] == "FX-04-INCOMPLETE":
             positive_summary = fixture["positive_summary"]["text"].lower()
             assert "broken" in positive_summary
@@ -161,6 +168,25 @@ def test_published_hq27_scenarios_replay_through_shared_workflow_runner():
         assert result["stage_statuses"] == scenario["stage_statuses"]
         assert result["http_status"] == expected["http_status"]
         assert result["route"] == expected["route"]
+        if scenario["id"] == "success":
+            assert result["final"]["status"] == "completed"
+            assert result["final"]["error"] is None
+            assert result["final"]["review"] == {"required": False, "reasons": []}
+            assert set(result["stage_statuses"].values()) == {"completed"}
+            for target in ("summary_evaluation", "response_evaluation"):
+                assert result["final"]["data"][target]["verdict"] == "pass"
+            assert result["route"] == "draft_ready_for_agent"
+            assert result["http_status"] == 200
+        if scenario["id"] == "correlation-mismatch":
+            assert result["records"]["agent_summary"]["result"]["error"]["code"] == "INVALID_PROVIDER_OUTPUT"
+            assert result["final"]["status"] == "failed"
+            assert result["final"]["error"]["code"] == "INVALID_PROVIDER_OUTPUT"
+            assert result["final"]["review"]["required"] is True
+            assert result["stage_statuses"]["agent_summary"] == "failed"
+            assert result["stage_statuses"]["summary_evaluation"] == "skipped"
+            assert result["stage_statuses"]["response_evaluation"] == "completed"
+            assert result["route"] == "review_technical_failure"
+            assert result["http_status"] == 502
         if scenario["id"] == "malformed-transport":
             malformed_judge = scenario["stages"]["response_evaluation"]
             assert malformed_judge["operation"] == "response-evaluation"
@@ -200,6 +226,8 @@ def test_published_hq27_scenarios_replay_through_shared_workflow_runner():
     assert paths
     scenarios = {path.stem: load_json(path) for path in paths}
     assert {
+        "success",
+        "correlation-mismatch",
         "incomplete",
         "decision-refusal",
         "decision-timeout",

@@ -86,7 +86,7 @@
               "id": "shopnest-fixture-judge",
               "version": "1.0.0"
             },
-            "rationale": "Grounded summary and response align with the ticket and do not claim unsupported actions or outcomes.",
+            "rationale": "Preserves the reported order, destination, two-day delay, and request for a status check without claiming verification.",
             "rubric_version": "summary-rubric.v1",
             "schema_version": "evaluation.v1",
             "scores": {
@@ -162,7 +162,7 @@
         "prompt_version": "summary-rubric.v1",
         "schema_version": "generation.v1",
         "source_ticket_id": "TKT-FX-01",
-        "text": "Customer reports order SN-90812 bound for Paris is delayed by two days.",
+        "text": "Customer reports order SN-90812 bound for Paris is delayed by two days and requests a status check.",
         "unknowns": []
       },
       "source_reference": "fixture_set://FX-01-NORMAL",
