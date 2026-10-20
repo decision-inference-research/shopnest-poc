@@ -6,6 +6,17 @@ Stacked on PR #3 (HQ28). Merge in order: PR #3 (HQ28) → PR #4 (HQ29) → PR #5
 
 **HQ29: agent summary → `POST /v1/summaries`** (WS1).
 
+## Review fixes (round 6)
+
+Answers to Richard's two inline findings on head `7b915fb`.
+
+| Finding | Fix | Tests |
+|---|---|---|
+| **P1:** an injury ticket's summary passes with generic or possible-harm wording (`backend/summary/service.py`, `_INJURY_MENTION_RE`) | **Fixed in `ae87a82`.** When the ticket reports an actual injury, only the injury itself counts as a mention: an injury description (`INJURY_TERMS`, e.g. "broken wrist"), or burned / scalded / bleeding / fractured / sprained / bruised / stitches / hospitalized / hurt / injured / injury. The generic words harm, medical and doctor are gone, and a mention right after possible-harm wording ("risk of injury", "danger of injury", "potential injury", "could / may / might cause injury") no longer counts. Hazard-only tickets (ticket 22, "scared … causes an injury") keep the existing hazard check unchanged. | Service level, clean decision. Your fixture verbatim (ticket "The heater caught fire and burned my daughter badly; she was in the hospital." + summary "The heater is a risk of harm.") → `summary_omits_safety_concern` / `needs_review`. Also flagged: "risk of injury", "could cause injury", "Customer may need medical attention", "Customer mentions a doctor", "potential injury hazard", "might cause burns", "danger of injury". Still pass: "burned the customer's daughter", "daughter was hospitalized with burns", "daughter was injured", "left the customer's daughter with burns". On a ticket 22-style hazard ticket, "may be a risk to use" and "could cause injury" still pass. |
+| **P2:** a bare `--ids` falls back to the default live set (`scripts/live_smoke.py`) | **Fixed in `b664c4f`.** `DEFAULT_IDS` is used only when `--ids` is absent. An explicitly empty `--ids` prints `NOT OK: no ticket ids given` and exits 1 **before `services_from_env()`**, so no `.env` load and no API call. | `tests/test_smoke_script.py`: a clean-interpreter run of `main()` with `--ids` and nothing after exits 1 without importing `backend.config`, the Jev client or `dotenv`. Checked by hand: `uv run --locked python scripts/live_smoke.py --ids` exits 1 and writes no evidence. |
+
+**False-positive check (offline, no API calls):** all 66 saved live summaries (the 61 earlier ones plus the 5 from the Oct 19 v3 smoke, 12 `evidence/smoke-*.json` runs) were re-graded with the previous head `7b915fb` and the new head: **0 changes**. No prompt changed, so no new live run.
+
 ## Review fixes (round 5)
 
 Answers to Richard's review of head `b0211d3` and Leo's review of head `750f37c`, in that order.
@@ -115,15 +126,15 @@ Model `gpt-4o-mini` (configurable), temperature 0.2, max 300 tokens. The OpenAI 
 
 ## Tests
 
-The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **657 passed, 0 failed** (2 live tests deselected). That's 323 WS1 tests plus HQ27's 334.
+The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **672 passed, 0 failed** (2 live tests deselected). That's 338 WS1 tests plus HQ27's 334.
 
 | WS1 file | Tests |
 |---|---|
 | `test_contracts.py` | 26 |
 | `test_decisions.py` | 85 |
 | `test_http.py` | 27 |
-| `test_summary.py` | 172 |
-| `test_smoke_script.py` | 13 |
+| `test_summary.py` | 186 |
+| `test_smoke_script.py` | 14 |
 
 `$env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live` → **2 passed** on head `0f60743` (real Jev and OpenAI, results validated with `validate_result`). Re-run after round 3: 2 passed. Re-run after round 4: 2 passed; `live_smoke.py --ids 999` exits 1 with no API call and no evidence written. Re-run after round 5: 2 passed.
 
@@ -177,4 +188,4 @@ Review items not fixed in this PR, with the reason. I'll take the open decisions
 
 ## Merge readiness
 
-CI: contracts-v1 green locally (657 passed). Live: `pytest -m live` 2 passed; live smoke exit 0. Open items: the two ASK decisions above (safety-concern model flag, harm scope); no open defects.
+CI: contracts-v1 green locally (672 passed). Live: `pytest -m live` 2 passed after round 5; round 6 changes no prompt, so no new live run. Open items: the two ASK decisions above (safety-concern model flag, harm scope); no open defects. Base: PR #3 is merged into `main` (`e4e9486`); retargeting this PR's base is Richard's call, and this branch has not merged `main`.
