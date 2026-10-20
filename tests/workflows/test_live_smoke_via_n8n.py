@@ -166,7 +166,9 @@ def test_via_n8n_never_builds_the_in_process_providers(monkeypatch, tmp_path):
     def refuse(*args, **kwargs):
         raise urllib.error.URLError(ConnectionRefusedError(61, "Connection refused"))
 
-    monkeypatch.setattr(live_smoke.Services, "from_env", staticmethod(no_services))
+    import backend.config
+
+    monkeypatch.setattr(backend.config, "services_from_env", no_services)
     monkeypatch.setattr(live_smoke.urllib.request, "urlopen", refuse)
     out = tmp_path / "run.json"
     monkeypatch.setattr(sys, "argv", ["live_smoke.py", "--via-n8n", URL, "--ids", "1", "--out", str(out)])
