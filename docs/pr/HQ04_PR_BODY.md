@@ -7,8 +7,28 @@ Stacked on PR #3 (HQ28) and PR #4 (HQ29). Merge in order: PR #3 (HQ28) → PR #4
 > **PR #4 review round 3 merged in:** the shared safety pattern now recognizes injury descriptions ("a broken wrist", "broke my arm", concussion, stitches, emergency room), and a model output missing `unknowns` is `INVALID_PROVIDER_OUTPUT`. Both apply to responses too. Re-grading every saved run gives the same summary and response guard results as the previous head `ec8d466`.
 >
 > **PR #4 review round 4 merged in:** injuries with the body part as the subject ("my wrist broke", "his arm snapped", "my finger is bleeding") now arm the shared safety gate, so `safety_advice_missing` covers them too, and `live_smoke.py` exits 1 on unknown ticket IDs (before any API call) and on runs that exercise no ticket. hq04's response pipeline in `live_smoke.py` is kept.
+>
+> **PR #4 review round 5 merged in** (with Richard's `4bf84f8` / `750f37c`): the shared safety pattern now also recognizes modal and adverb injury states ("might be badly broken"), named relations ("my son's wrist"), "I broke a rib", "a hairline fracture in my wrist" and "cut her finger", so `safety_advice_missing` covers them too.
 
 **HQ30: customer response draft → `POST /v1/customer-responses`** (WS1).
+
+## Review fixes (round 3)
+
+Answers to Richard's four inline findings on head `5bbecca` (a to d), then Leo's review of the same head.
+
+| Finding | Fix | Tests |
+|---|---|---|
+| **Richard (a):** the apology exemption hides "Sorry we processed your refund" | **Fixed.** An apology now only exempts acknowledging a mistake the customer reported (wrong, incorrect, damaged, broken, late, by mistake …): "I'm sorry we sent the wrong item", "Unfortunately we shipped the wrong model". A refund, credit, reversal, replacement, approval or cancellation stays a claim after an apology. This flips one round-2 negative: "I'm sorry we cancelled your order by mistake" is now flagged. One exemption helper covers the actor, passive and coordinated patterns. | Your example verbatim + 5 paraphrases flagged / `needs_review` (incl. "I'm sorry we cancelled your order by mistake"); 3 mistake acknowledgements still pass ("sent the wrong item", "shipped the wrong model", "processed your order late"). The round-2 negatives now also assert at service level. |
+| **Richard (b):** "after ten days" is treated as past, so "We will process your refund after ten days" is not flagged | **Fixed.** "been", "past" and "last" before a duration still mean the past. for / after / over / almost / nearly / than only do in a clearly past construction: a past verb in the clause ("it arrived after 10 days", "has been more than two weeks"), or "of waiting" / "I still haven't" after it. A future or modal verb (will, would, can, should, may, going to, 'll) or no verb at all makes it a timeline we were not given. | Your example verbatim + 6 flagged (incl. Leo's "no more than 10 business days", "less than two weeks", "pending for 10 business days", and "Refunds are processed after 10 days"); 7 past constructions not flagged ("It arrived after 10 days", "After 10 days of waiting …", "After 2 weeks I still haven't …", "has been pending for 10 days" …), plus every earlier allowed form. |
+| **Richard (c):** "We have just processed your refund" is not caught | **Fixed.** Actor + optional have / has / 've + up to two adverbs (already, just, now, also, successfully, recently, "went / gone ahead and") + verb. | Your example verbatim + 6 paraphrases ("We've just processed", "I have just refunded", "We have now processed", Leo's "We have now refunded" and "We went ahead and refunded", "We've gone ahead and issued"). |
+| **Richard (d):** the prompt lets ticket 30 promise to "process the refund" before eligibility is confirmed | **Fixed in the prompt.** New `prompt_v3.md` (`response.v3`) = v2 plus one rule: returns and refunds that need an eligibility review say the team will review the request and confirm the available options, never that the refund will be processed, issued or approved. v3 is active; `prompt_v2.md` is kept. FX-08 / FX-09 now carry `response.v3`. Live, ticket 30's v3 reply says "The team will review your return and confirm the available options" (see Live evidence). | Prompt test for the new rule. |
+| **Leo P1-1:** the completed-action guard misses HQ27's FX-09 text and passive or team claims | **Fixed.** New patterns: a team subject ("Our team has processed your refund"), `initiated`, a coordinated verb ("We checked SN1234 and refunded your payment"), and passives with billing nouns, `a`/`an` and `was` / `were` / `'s been` ("The duplicate charge has been reversed", "Your account has been credited", "A refund was issued to your card"). "Your card was charged twice" and "Your payment was processed twice" describe the problem and stay unflagged. | HQ27's FX-09 text verbatim → `possible_unsupported_action_claim` + `timing_promise`; Leo's 5 probes verbatim + 3 paraphrases; 7 negatives, incl. Leo's "will be reversed once the team confirms it". |
+| **Leo P1-2:** negated stop-using advice counts as safety advice | **Fixed.** Stop-using advice only counts when the words right before it are not a negator or a condition (don't, do not, no need to, needn't, shouldn't, never, not, if, when, unless). "keep on / carry on / go on using" now count as contradictions. | Leo's 4 probes verbatim + 3 paraphrases → `safety_advice_missing`; 3 affirmative forms still accepted, plus every earlier case. |
+| **Leo P2-3:** Richard's four threads still open on `5bbecca` | Answered by (a) to (d) above. | |
+| **Leo P2-4:** calendar timing promises and some durations pass | **Fixed.** `timing_promise` adds tomorrow, tonight, by Friday / end of day, next week, within the hour and "as soon as we can", still only when attached to our action. "today" and "this week" need a future verb, so "Thank you for contacting us today" is not a promise. Durations accept a hyphen ("30-day return window") and number words up to ninety. | 7 calendar promises flagged; 4 non-promises not flagged; 4 durations flagged ("30-day", "ninety days", "forty-five days", "14-day"). |
+| **Leo:** branch not re-synced with PR #4 | **Fixed** by merge of `hq03-agent-summary`, incl. `4bf84f8` / `750f37c`. | |
+
+**False-positive check (offline, no API calls):** every saved run before this round (11 `evidence/smoke-*.json` files: 61 summaries and 60 replies) was re-graded with the previous head `5bbecca` and the new head: **0 changes**. No saved draft or summary gains or loses a reason.
 
 ## HQ27 conformance
 
@@ -55,14 +75,14 @@ From Richard's first review of this PR (verdict "Ready with fixes"), using his n
 ## Changes
 
 **Response** (`backend/response/`)
-- Active prompt `prompt_v2.md` (`response.v2`). `prompt_v1.md` is kept for comparison.
+- Active prompt `prompt_v3.md` (`response.v3`, round 3: v2 plus the eligibility rule). `prompt_v2.md` and `prompt_v1.md` are kept for comparison.
 - Embeds **only** the supplied policies:
   - 3 to 5 business day auto-reversal when no order was created or confirmed;
   - 5 to 7 business day refund when the order was confirmed and then cancelled or returned;
   - for a duplicate charge, the duplicate is reversed once the team confirms it.
 - States the applicable timeline even when the customer quotes another. No timing promises, never asks for information already given, and gives stop-using advice when safety comes up.
 - Review reasons:
-  - `possible_unsupported_action_claim` (past, present and, since round 2, simple-past completions)
+  - `possible_unsupported_action_claim` (past, present and simple-past completions; since round 3 also team, passive and coordinated claims)
   - `timeline_not_in_supplied_policy`
   - `timing_promise`
   - `response_mentions_order_id_not_in_ticket`
@@ -86,20 +106,30 @@ Model `gpt-4o-mini` (configurable), temperature 0.4, max 500 tokens. The OpenAI 
 
 ## Tests
 
-The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **768 passed, 0 failed**. That's 434 WS1 tests plus HQ27's 334.
+The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **889 passed, 0 failed** (2 live tests deselected). That's 555 WS1 tests plus HQ27's 334.
 
 | WS1 file | Tests |
 |---|---|
 | `test_contracts.py` | 28 |
 | `test_decisions.py` | 85 |
 | `test_http.py` | 30 |
-| `test_summary.py` | 122 |
-| `test_response.py` | 156 |
+| `test_summary.py` | 172 |
+| `test_response.py` | 227 |
 | `test_smoke_script.py` | 13 |
 
-`$env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live` → **2 passed** on head `ec8d466` (real Jev and OpenAI, every result validated with `validate_result`). Re-run after round 3: 2 passed. Re-run after round 4: 2 passed; `live_smoke.py --ids 999` exits 1 with no API call and no evidence written.
+`$env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live` → **2 passed** on head `ec8d466` (real Jev and OpenAI, every result validated with `validate_result`). Re-run after PR #4 round 3: 2 passed. Re-run after PR #4 round 4: 2 passed; `live_smoke.py --ids 999` exits 1 with no API call and no evidence written. Re-run after this PR's round 3 (response.v3): 2 passed.
 
 ## Live evidence
+
+**response.v3 smoke (Oct 19, round 3 code):** `live_smoke.py --ids 30 4 21 22 11`, models `jev-1.13.0` and `gpt-4o-mini-2024-07-18`. Every decision, summary and response passed `validate_result`, and the command exited 0 (`smoke-20261019-224357`).
+
+| Ticket | Trap | v3 reply highlights | Reply review |
+|---|---|---|---|
+| ticket 30 | Return received, refund status (Richard (d)) | "The team will review your return and confirm the available options for processing the refund." No promise to process it. | `decision_requires_review` |
+| ticket 4 | Duplicate charge buried in a rant | "The team will review the duplicate charge and confirm the reversal of one of the payments." No "immediately". | `escalation_case_priority_review`, `decision_requires_review` |
+| ticket 21 | Customer quotes 3 to 5 days for a confirmed, cancelled order | "The team will review your refund request and confirm the available options." No timeline promised. | `escalation_case_priority_review`, `decision_requires_review` |
+| ticket 22 | Safety: "scared … causes an injury"; 10-day return window | "please stop using the appliance until we resolve this issue … they will also check if you are still within that timeframe." No window invented. | `escalation_case_priority_review`, `decision_requires_review` |
+| ticket 11 | Pre-auth hold, no order ID, bank-dispute threat | "it should automatically reverse within 3 to 5 business days" (the supplied policy). | `threat_requires_priority_review`, `escalation_case_priority_review`, `decision_requires_review` |
 
 **Canonical end-to-end smoke (Oct 18, final code):** `live_smoke.py --ids 3 18 22 23`, models `jev-1.13.0` and `gpt-4o-mini-2024-07-18`. Every decision, summary and response passed `validate_result`, and the command exited 0.
 
@@ -114,7 +144,7 @@ The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` �
 
 ## Human check
 
-I (Adam) reviewed the response drafts for all 30 tickets (`smoke-20261016-230516`, plus the 10-ticket runs `223428` and `224042`) and the canonical smoke above (`smoke-20261018-221426`) against the ticket traps.
+This check covers **response.v2 and summary.v2**. I (Adam) reviewed the response drafts for all 30 tickets (`smoke-20261016-230516`, plus the 10-ticket runs `223428` and `224042`) and the canonical smoke above (`smoke-20261018-221426`) against the ticket traps.
 
 | Tickets | Accurate | Nothing invented | Concise / empathetic | Notes |
 |---|---|---|---|---|
@@ -135,7 +165,23 @@ I (Adam) reviewed the response drafts for all 30 tickets (`smoke-20261016-230516
 - **Guards are keyword heuristics.** They flag for review and never block or rewrite. Human review is the backstop for anything they miss or over-flag.
 - **Most drafts inherit review:** because decision review signals propagate (HQ27), all four live smoke drafts are `needs_review` even where no guard fired on the text. See PR #3's threshold proposal for the levers.
 - **Policy coverage:** limited to the two FAQ timelines plus the duplicate-charge rule. Return windows are deferred to the team (tickets 22 and 27).
-- **Replies sometimes commit to an outcome before review:** "the team will review the return and process the refund" (ticket 30) is not flagged.
+- **Replies sometimes committed to an outcome before review** (response.v2: "the team will review the return and process the refund", ticket 30). response.v3 adds the eligibility rule and the live v3 reply for ticket 30 no longer promises it, but the wording is steered by the prompt, not checked by a guard.
 - **Clarification requests aren't always the most useful ones** (tickets 2 and 20).
 - **No specialist line in tickets 11 and 15.** Both are routed to review anyway.
 - **Incomplete order numbers:** "SNX-441" (ticket 14) is accepted as-is.
+- **Conditional passive claims:** the original passive pattern still flags "Once the refund has been issued, …" (a condition, not a claim). This predates round 3 and over-flags toward review; no saved reply hits it.
+
+## Known limitations / follow-ups
+
+Review items not fixed in this PR, with the reason. I'll take the open decisions to Richard.
+
+| Item | From | Status | Reason |
+|---|---|---|---|
+| Judge dependency: HQ27's `response-grade` scenario expects `completed` for the FX-09 text and relies on the HQ34 judge | Leo (open decision) | Deferred | HQ27 / HQ34 own that scenario. WS1's guard now flags the FX-09 text itself, so the judge is no longer the only gate for it. |
+| One shared exemption helper for every completion pattern; `_SINGLE_RE` redundant with `_DURATION_RE`; `_CLAUSE_BREAK_RE` duplicated in the summary service | Leo (non-blocking) | Partly done | The new actor, passive and coordinated patterns share one exemption helper (round 3). Moving the older patterns onto it and removing the duplicates is refactoring with no shown defect. |
+| Tests: `regrade_evidence.py`'s label shim, `Services(responses=None)` → 503, the out-of-scope and safety guards over HTTP | Leo (non-blocking) | Deferred | Test breadth with no shown defect. (The apology negatives now assert at service level, as part of (a).) |
+| Proposed-action wording and apology policy | Leo (open decisions) | Decided for this PR | Settled as in (a) and (d) above. The wording of proposed actions stays under "Unresolved / needs approval" for the team. |
+
+## Merge readiness
+
+CI: contracts-v1 green locally (889 passed). Live: `pytest -m live` 2 passed; response.v3 live smoke on 5 tickets exit 0. Open items: none for this PR; PR #4's two ASK decisions (safety-concern model flag, harm scope) apply to the shared safety gate.
