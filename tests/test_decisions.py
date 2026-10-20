@@ -409,3 +409,34 @@ def test_fallback_rejects_missing_list_field(field):
 def test_fallback_keeps_valid_list_fields():
     result = run_fallback(json_response(openai_body(fallback_content(missing_information=["order number", "  "]))))
     assert result.data.missing_information == ["order number"]
+
+
+@pytest.mark.parametrize("field", ["escalation_recommended", "out_of_scope"])
+@pytest.mark.parametrize("value", [None, "true", 1], ids=["null", "string", "integer"])
+def test_fallback_rejects_malformed_signal_fields(field, value):
+    result = run_fallback(json_response(openai_body(fallback_content(**{field: value}))))
+    assert result.status == "failed" and result.data is None
+    assert result.error.code == "INVALID_PROVIDER_OUTPUT"
+    assert result.error.message == FIXED_MESSAGES["INVALID_PROVIDER_OUTPUT"]
+    assert contract_v1.http_status(result.model_dump(mode="json")) == 502
+
+
+@pytest.mark.parametrize("field", ["escalation_recommended", "out_of_scope"])
+def test_fallback_rejects_missing_signal_field(field):
+    content = fallback_content()
+    del content[field]
+    result = run_fallback(json_response(openai_body(content)))
+    assert result.status == "failed" and result.data is None
+    assert result.error.code == "INVALID_PROVIDER_OUTPUT"
+
+
+@pytest.mark.parametrize(
+    "field, reason",
+    [("escalation_recommended", ESCALATION_REASON), ("out_of_scope", OUT_OF_SCOPE_REASON)],
+)
+@pytest.mark.parametrize("value", [False, True])
+def test_fallback_preserves_boolean_signal_routing(field, reason, value):
+    result = run_fallback(json_response(openai_body(fallback_content(**{field: value}))))
+    assert result.status == ("needs_review" if value else "completed")
+    assert result.data.uncertainty_reasons == ([reason] if value else [])
+    assert result.review.reasons == ([field] if value else [])
