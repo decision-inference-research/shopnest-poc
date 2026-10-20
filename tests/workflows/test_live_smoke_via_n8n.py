@@ -11,7 +11,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 PHASE3 = Path(__file__).resolve().parent / "runs" / "hq06-live-phase3.json"
-URL = "http://127.0.0.1:5678/webhook/shopnest/tickets"
+URL = "http://127.0.0.1:5678/webhook/shopnest/tickets-live"
 
 spec = importlib.util.spec_from_file_location("live_smoke", ROOT / "scripts" / "live_smoke.py")
 live_smoke = importlib.util.module_from_spec(spec)
@@ -169,6 +169,7 @@ def test_via_n8n_never_builds_the_in_process_providers(monkeypatch, tmp_path):
     import backend.config
 
     monkeypatch.setattr(backend.config, "services_from_env", no_services)
+    monkeypatch.setattr(live_smoke, "n8n_live_key", lambda: "test-live-key")
     monkeypatch.setattr(live_smoke.urllib.request, "urlopen", refuse)
     out = tmp_path / "run.json"
     monkeypatch.setattr(sys, "argv", ["live_smoke.py", "--via-n8n", URL, "--ids", "1", "--out", str(out)])
@@ -178,6 +179,29 @@ def test_via_n8n_never_builds_the_in_process_providers(monkeypatch, tmp_path):
 
 def never_send(*args, **kwargs):
     raise AssertionError("an unknown ticket id must not be sent")
+
+
+def test_via_n8n_without_a_live_key_sends_nothing(monkeypatch, tmp_path):
+    monkeypatch.setattr(live_smoke, "n8n_live_key", lambda: None)
+    monkeypatch.setattr(live_smoke.urllib.request, "urlopen", never_send)
+    out = tmp_path / "run.json"
+    monkeypatch.setattr(sys, "argv", ["live_smoke.py", "--via-n8n", URL, "--ids", "1", "--out", str(out)])
+    assert live_smoke.main() == 1
+    assert not out.exists()
+
+
+def test_the_live_key_goes_in_the_header_and_never_into_the_log(monkeypatch, tmp_path):
+    seen = []
+
+    def refuse(req, timeout):
+        seen.append(req.get_header("X-shopnest-live-key"))
+        raise urllib.error.URLError(ConnectionRefusedError(61, "Connection refused"))
+
+    monkeypatch.setattr(live_smoke.urllib.request, "urlopen", refuse)
+    out = tmp_path / "run.json"
+    assert live_smoke.run_via_n8n(URL, ["1"], {"1": "a ticket"}, str(out), timeout=1, live_key="test-live-key") == 1
+    assert seen == ["test-live-key"]
+    assert "test-live-key" not in out.read_text(encoding="utf-8")
 
 
 def test_unknown_ticket_id_fails_the_run_without_sending_anything(monkeypatch, tmp_path):

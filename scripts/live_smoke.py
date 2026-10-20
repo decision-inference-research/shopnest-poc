@@ -3,7 +3,9 @@
 Runs real tickets through decision -> summary -> response using the keys in
 .env, and writes sanitized evidence for human review. No API keys are written.
 With --via-n8n the same tickets go through the n8n orchestrator in live mode
-instead; n8n calls the WS1 host (uvicorn backend.app:app), which spends the credits.
+instead; n8n calls the WS1 host (uvicorn backend.app:app), which spends the credits. They go to
+the live webhook (/webhook/shopnest/tickets-live) with SHOPNEST_N8N_LIVE_KEY from .env in the
+X-ShopNest-Live-Key header; n8n refuses live runs without it.
 
 Usage (from the project root, venv active):
     python scripts/live_smoke.py                 # default dev set: 1 3 18 21 23
@@ -25,6 +27,7 @@ import argparse
 import csv
 import http.client
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -40,7 +43,10 @@ from backend.common import contract_v1  # noqa: E402
 
 DEFAULT_IDS = ["1", "3", "18", "21", "23"]
 CSV_PATH = ROOT / "fixtures" / "tickets" / "support_ticket_data.csv"
-N8N_URL = "http://localhost:5678/webhook/shopnest/tickets"
+N8N_URL = "http://localhost:5678/webhook/shopnest/tickets-live"
+# n8n checks this header against its "ShopNest live intake key" credential before the workflow runs.
+LIVE_KEY_HEADER = "X-ShopNest-Live-Key"
+LIVE_KEY_ENV = "SHOPNEST_N8N_LIVE_KEY"
 WS1_STAGES = {"decision": "provider", "agent_summary": "generator", "customer_response": "generator"}
 HTTP_FOR_STATUS = {"completed": 200, "needs_review": 200, "refused": 422}
 
@@ -71,7 +77,17 @@ def main() -> int:
     # Reject unknown IDs before any provider is built, so no API call is made.
     unknown = unknown_ids(ids, tickets)
     if args.via_n8n:
+<<<<<<< HEAD
         return run_via_n8n(args.via_n8n, ids, tickets, args.out, args.timeout)
+=======
+        live_key = n8n_live_key()
+        if not live_key:
+            print(f"NOT OK: set {LIVE_KEY_ENV} in .env to the n8n live intake key; nothing sent")
+            return 1
+        return run_via_n8n(args.via_n8n, ids, tickets, args.out, args.timeout, live_key=live_key)
+    # Reject unknown IDs (and an empty selection) before any provider is built, so no API call is made.
+    unknown = unknown_ids(ids, tickets)
+>>>>>>> 07e8950 (HQ32: gate live mode behind an authenticated live webhook; rebase onto HQ31 + main)
     if unknown or not ids:
         code, bad = exit_code([], allow_refused=args.allow_refused, unknown=unknown)
         for item in bad:
@@ -178,8 +194,19 @@ def render_md(run_id: str, rows: list[dict]) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _post_json(url: str, payload: dict, timeout: float) -> tuple[int, dict[str, str], bytes]:
-    req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"}, method="POST")
+def n8n_live_key() -> str | None:
+    """The live intake key from the environment or .env (never printed or logged)."""
+    from dotenv import load_dotenv  # lazy, like services_from_env: importing this script loads no .env
+
+    load_dotenv(ROOT / ".env")
+    return os.environ.get(LIVE_KEY_ENV, "").strip() or None
+
+
+def _post_json(url: str, payload: dict, timeout: float, live_key: str | None = None) -> tuple[int, dict[str, str], bytes]:
+    headers = {"Content-Type": "application/json"}
+    if live_key:
+        headers[LIVE_KEY_HEADER] = live_key
+    req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers=headers, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return resp.status, {k.lower(): v for k, v in resp.headers.items()}, resp.read()
@@ -237,8 +264,9 @@ def _obj(value) -> dict:
     return value if isinstance(value, dict) else {}
 
 
-def run_via_n8n(url: str, ids: list[str], tickets: dict[str, str], out: str | None, timeout: float) -> int:
-    """Send each ticket with "mode": "live", check the reply, and always write the run log.
+def run_via_n8n(url: str, ids: list[str], tickets: dict[str, str], out: str | None, timeout: float,
+                live_key: str | None = None) -> int:
+    """Send each ticket with "mode": "live" and the live intake key, check the reply, and always write the run log.
 
     A ticket fails when its id is not in the dataset, the transport fails (refused, timeout,
     reset), the reply is not JSON, the run failed, or the reply does not prove a live run with
@@ -257,7 +285,7 @@ def run_via_n8n(url: str, ids: list[str], tickets: dict[str, str], out: str | No
         started = time.monotonic()
         code, headers, result, transport_error = None, {}, None, None
         try:
-            code, headers, raw = _post_json(url, payload, timeout)
+            code, headers, raw = _post_json(url, payload, timeout, live_key)
             try:
                 result = json.loads(raw or b"null")
             except ValueError:

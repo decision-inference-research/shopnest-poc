@@ -2,9 +2,24 @@ Refs decision-inference-research/HQ#32
 
 Parent: decision-inference-research/HQ#10 (HQ10). Requirements: decision-inference-research/HQ#17 (HQ17), decision-inference-research/HQ#18 (HQ18), decision-inference-research/HQ#21 (HQ21), decision-inference-research/HQ#22 (HQ22), decision-inference-research/HQ#26 (HQ26).
 
-Stacked on HQ31 (`hq-05-n8n-mock-workflow`), so this diff is only the HQ32 work. Merge order: WS1 → HQ31 → HQ32.
+Stacked on HQ31 (`hq-05-n8n-mock-workflow`), so this diff is only the HQ32 work. Merge order: WS1 → HQ31 → HQ32. WS1 (PR #4 and PR #5, via #17) is merged to `main`; HQ31 now includes that `main`, and this branch is rebased onto the HQ31 head.
 
-**HQ32: live endpoints wired into the n8n workflow.** No workflow redesign: the HQ31 orchestrator switches to live through **Pipeline Config** (`mode: live`, or `"mode":"live"` per ticket) and calls the WS1 FastAPI host at `host.docker.internal:8000`. Orchestration stays in n8n.
+**HQ32: live endpoints wired into the n8n workflow.** No workflow redesign: live tickets enter the HQ31 orchestrator on an authenticated live webhook (`POST /webhook/shopnest/tickets-live`, n8n Header Auth) and call the WS1 FastAPI host at `host.docker.internal:8000`. The public webhook stays mock only. Orchestration stays in n8n.
+
+## Rebase and third review (2026-10-20)
+
+PR 7 now sits on the current HQ31 head (`main` plus HQ31), with only its own commits replayed. Three of the four findings came from the old base: the diff against `2996469` still carried the pre-HQ27 WS1 stack and the pre-alignment workflow. PR 7's own commits never touched `backend/common/contracts.py` or the retry settings. After the rebase the diff holds only HQ32 files.
+
+| Finding | Fix |
+|---|---|
+| #1 P1: the public webhook could switch on paid live calls | The public `shopnest/tickets` webhook is mock only. It rejects `"mode":"live"` with HTTP 400 `rejected_invalid_input` before any stage is called. Live tickets use a second webhook, `shopnest/tickets-live`, with n8n Header Auth: n8n checks `X-ShopNest-Live-Key` against the **ShopNest live intake key** credential and answers 403 before the workflow runs. The intake reads the mode from which trigger ran (`$('Live Ticket Intake (Header Auth)').isExecuted`), never from a header or body field. `config.mode` now applies only to the editor-only triggers (demo button, Scenario Runner). The export carries the credential's id and name, never the key. `scripts/live_smoke.py --via-n8n` sends `SHOPNEST_N8N_LIVE_KEY` from `.env` (never logged) and sends nothing without it. Orchestrator `ws2-orchestrator.v5`. |
+| #2 P2: decision label sets changed | Base drift, not an HQ32 change: the rebase puts `contracts.py` back to `main`'s HQ27 canonical labels, so PR 7 no longer changes any labels. The fake-model WS1 server now returns HQ27 labels too (`delivery_issue` / `status_update` / `check_order_status`; `unknown` for vague tickets). |
+| #3 P2: the 16,384-character cap was removed | Base drift: `main` keeps the HQ27 cap in the shared contract, and the HQ31 intake enforces it (MOCK-28, `test_intake_enforces_the_hq27_ticket_length_limit`). |
+| #4 P2: five POST stages retried automatically | Base drift: HQ31 removed `retryOnFail`/`maxTries` from all five stages (`test_no_automatic_retries_per_hq27_policy`), and the README documents the live timeouts as caller-side ceilings over the HQ27 deadlines (your 2026-10-20 comment). |
+
+Tests: `tests/workflows/test_intake_live_gate.py` runs the intake Code node under Node.js. A public caller asking for live, or claiming the live webhook through a header or body field, stays mock. The live webhook runs the WS1 stages live, and the editor-only triggers follow `config.mode`. `test_live_mode_needs_the_authenticated_live_webhook` checks both webhooks, the Header Auth setting and the wiring. Both test files fail on the previous workflow (5 failures). `test_live_smoke_via_n8n.py` adds tests for the missing-key and header-but-never-logged cases.
+
+Local n8n check (fake-model WS1 server, no credits): public webhook with `"mode":"live"` → 400, every stage `skipped`. Live webhook with no key or a wrong key → 403 `Authorization data is wrong!`. Live webhook with the key → `scripts/live_smoke.py --via-n8n --ids 1 3` returned 2 tickets, 0 failed, exit 0, both bodies valid HQ27 `final.result`, and the key does not appear in the run log.
 
 ## Review changes (2026-10-18)
 
@@ -49,6 +64,8 @@ A stage served by the mock in a live run always adds a review reason, so no live
 
 ## Live evidence with real models (Oct 18, 2026)
 
+These runs predate the HQ27 alignment and the live webhook: they show pre-HQ27 labels and were sent with `"mode":"live"` on the public webhook, which is now refused. They remain the real-model evidence; rerun them with `scripts/live_smoke.py --via-n8n` when the judges ship.
+
 Local n8n 2.43.7 → WS1 backend on the host with real `TYPESAFE_API_KEY` and `OPENAI_API_KEY`. 12 live tickets, **0 failed**, every request/ticket/artifact ID preserved, real component versions recorded in the run log. Phase 3 was sent by the earlier runner with the same requests; the new checks pass all 10 recorded results.
 
 | Run | Ticket | Jev decision | Route | Notes |
@@ -80,7 +97,7 @@ Cost: about $0.01 for the 12 tickets (measured about $0.0005–$0.001 per ticket
 | live-nokey-01/02 | Real WS1, no keys | failed, HTTP 503 | `dependency_unavailable` | `provider_not_configured`; four downstream stages `skipped` |
 | live-nokey-03 | Live mode, whitespace description | failed, HTTP 400 | `rejected_invalid_input` | No stage called |
 | live-stub-01/02/03 | Real WS1 code, faked providers | needs_review, 200 | `review_other` / `review_incomplete_ticket` / `review_quality_flagged` | WS1 mapping and guards run for real |
-| live-down-01 | WS1 stopped | failed, HTTP 503 | `dependency_unavailable` | `ECONNREFUSED`, retried once (bounded), typed `PROVIDER_UNAVAILABLE` |
+| live-down-01 | WS1 stopped | failed, HTTP 503 | `dependency_unavailable` | `ECONNREFUSED`, typed `PROVIDER_UNAVAILABLE` (recorded when one retry was configured; HQ27 now sets zero) |
 
 Independent endpoint smoke before wiring: `GET /healthz` from the host and from inside the n8n container both returned 200.
 
@@ -88,10 +105,12 @@ Independent endpoint smoke before wiring: `GET /healthz` from the host and from 
 
 | Command | Result |
 |---|---|
-| `.venv/bin/python -m pytest` | **214 passed, 2 skipped** with the HQ31 review changes merged in (23 offline tests for the n8n live run; skips are WS1's opt-in live tests) |
-| `scripts/live_smoke.py --via-n8n http://127.0.0.1:9/webhook/shopnest/tickets --ids 1 3` (closed port) | 2 tickets recorded as `no reply: URLError: [Errno 61] Connection refused`, log written, exit 1 |
-| `scripts/live_smoke.py --via-n8n --ids 1 3` (local n8n, fake-model WS1 server) | 2 tickets, **0 failed**, exit 0 |
-| Mock regression: `python3 tests/workflows/run_scenarios.py` | **27 / 27 passed** on the HQ31 base, including judge timeout, conflicting verdict/score, 504 no-body, transport errors, malformed outbound requests and an unknown mock behaviour name |
+| `pytest -q -p no:cacheprovider` (rebased on HQ31 + `main`) | **980 passed, 2 deselected** (25 offline tests for the n8n live run, 7 for the live-mode gate) |
+| `scripts/build_contract_baseline.py --check` | HQ01 generated baseline matches source |
+| `scripts/live_smoke.py --via-n8n http://127.0.0.1:9/webhook/shopnest/tickets-live --ids 1 3` (closed port) | 2 tickets recorded as `no reply: URLError: [Errno 61] Connection refused`, log written, exit 1 |
+| `scripts/live_smoke.py --via-n8n --ids 1 3` (local n8n live webhook with the key, fake-model WS1 server) | 2 tickets, **0 failed**, exit 0 (2026-10-20) |
+| Live webhook without or with a wrong `X-ShopNest-Live-Key`; public webhook with `"mode":"live"` | 403 and 403, nothing runs; 400 `rejected_invalid_input`, every stage skipped |
+| Mock regression: `uv run --locked python tests/workflows/run_scenarios.py` | **29 / 29 passed** (pack v6) through the public webhook after the live-gate change; n8n Scenario Runner execution 1539: **29 / 29** |
 | Phase 3, 10 trap tickets with real models (earlier runner, same requests) | 10 tickets, **0 failed** |
 
 ## Acceptance status
@@ -104,8 +123,8 @@ Independent endpoint smoke before wiring: `GET /healthz` from the host and from 
 ## Unresolved / needs approval
 
 * Judge endpoint location: config assumes the WS1 host (`host.docker.internal:8000`) for `/v1/evaluations/*`; change `live_base_urls` if WS3 runs elsewhere.
-* Approved runtime: rerun on the shared n8n server or the course lab (HQ36/HQ37). `host.docker.internal` is a Docker Desktop name, so live base URLs must point at a WS1 host reachable from that server. Keep the default `mode` on `mock` there: the webhook has no auth, and a live default would let anyone spend the API credits.
+* Approved runtime: rerun on the shared n8n server or the course lab (HQ36/HQ37). `host.docker.internal` is a Docker Desktop name, so live base URLs must point at a WS1 host reachable from that server. That server needs its own **ShopNest live intake key** credential; until it exists, its live webhook stays closed (403).
 * Full 30-ticket live run (`scripts/live_smoke.py --via-n8n --all`, about $0.03) deferred until judges or the shared runtime are ready.
-* Live timeouts (30 s decision, 45 s generation/judges) and the retry budget (2 tries, transport failures only).
+* Live intake key handling: one shared Header Auth key per n8n server, kept in `.env` for `scripts/live_smoke.py`. Rotation and who holds it on the shared server need a decision.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

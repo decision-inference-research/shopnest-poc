@@ -18,6 +18,9 @@ RUNNER = WORKFLOWS / "shopnest-hq05-scenario-runner.json"
 SCENARIOS = Path(__file__).resolve().parent / "scenarios.json"
 RUN_LOG = Path(__file__).resolve().parent / "runs" / "mock-scenarios-run.json"
 
+PUBLIC_WEBHOOK = "Ticket Intake (Webhook)"
+LIVE_WEBHOOK = "Live Ticket Intake (Header Auth)"
+
 OPERATIONS = {
     "decision": "/v1/decisions",
     "agent_summary": "/v1/summaries",
@@ -70,7 +73,10 @@ def test_export_is_sanitized(path):
     text = path.read_text(encoding="utf-8")
     assert wf["active"] is False and wf["pinData"] == {}
     assert "id" not in wf and "shared" not in wf and "versionId" not in wf
-    assert not any(n.get("credentials") for n in wf["nodes"])
+    # The only credential is the live webhook's Header Auth reference: an id and a name, no secret.
+    creds = {n["name"]: n["credentials"] for n in wf["nodes"] if n.get("credentials")}
+    assert creds == ({LIVE_WEBHOOK: {"httpHeaderAuth": {"id": "ShopNestLiveKey1", "name": "ShopNest live intake key"}}}
+                     if path == ORCHESTRATOR else {})
     for secret_marker in ("Bearer ", "apiKey", "api_key", "password", "TYPESAFE_API_KEY=", "OPENAI_API_KEY="):
         assert secret_marker not in text
 
@@ -88,6 +94,22 @@ def test_orchestrator_defaults_to_mock_and_names_every_live_endpoint():
         "summary_evaluation": "mock",
         "response_evaluation": "mock",
     }
+
+
+def test_live_mode_needs_the_authenticated_live_webhook():
+    wf = load(ORCHESTRATOR)
+    nodes = nodes_by_name(wf)
+    webhooks = {n["name"]: n["parameters"] for n in wf["nodes"] if n["type"] == "n8n-nodes-base.webhook"}
+    assert set(webhooks) == {PUBLIC_WEBHOOK, LIVE_WEBHOOK}
+    public, live = webhooks[PUBLIC_WEBHOOK], webhooks[LIVE_WEBHOOK]
+    assert public["path"] == "shopnest/tickets" and public.get("authentication", "none") == "none"
+    assert live["path"] == "shopnest/tickets-live" and live["authentication"] == "headerAuth"
+    assert public["responseMode"] == live["responseMode"] == "responseNode"
+    for name in (PUBLIC_WEBHOOK, LIVE_WEBHOOK):
+        assert wf["connections"][name]["main"] == [[{"node": "Pipeline Config", "type": "main", "index": 0}]]
+    # The intake asks n8n which trigger ran; it never trusts a header or body field for this.
+    assert "$('" + LIVE_WEBHOOK + "').isExecuted" in code(wf, "Validate & Normalize Intake")
+    assert nodes[LIVE_WEBHOOK]["webhookId"] != nodes[PUBLIC_WEBHOOK]["webhookId"]
 
 
 def test_no_automatic_retries_per_hq27_policy():

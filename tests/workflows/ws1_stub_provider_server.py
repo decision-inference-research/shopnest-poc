@@ -13,7 +13,7 @@ Run (from the repo root, with the WS1 venv):
 Ticket text picks the faked behaviour:
     "not working" / fewer than 6 words  -> Jev: unclear, clarification needed
     "STUB:refund-claim"                 -> OpenAI draft claims a refund was processed (guard fires)
-    anything else                       -> Jev: delivery_delay / investigate_shipment
+    anything else                       -> Jev: delivery_issue / status_update / check_order_status
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ from backend.app import create_app  # noqa: E402
 from backend.common.openai_chat import OpenAIChatModel  # noqa: E402
 from backend.config import Services  # noqa: E402
 from backend.decisions.jev import JevConfig, JevDecisionProvider  # noqa: E402
-from backend.decisions.questions import MISSING_INFO_QUESTIONS  # noqa: E402
+from backend.decisions.questions import MISSING_INFO_QUESTIONS, SIGNAL_QUESTIONS  # noqa: E402
 from backend.decisions.service import DecisionService  # noqa: E402
 from backend.generation.base import GenerationSettings  # noqa: E402
 from backend.response.service import ResponseService  # noqa: E402
@@ -62,10 +62,11 @@ def jev_handler(request: httpx.Request) -> httpx.Response:
     vague = _is_vague(_ticket_text(payload))
     nouls = {"needs_clarification": 0.92 if vague else 0.05}
     nouls.update({k: (0.9 if vague else 0.05) for k in MISSING_INFO_QUESTIONS})
+    nouls.update({k: 0.05 for k in SIGNAL_QUESTIONS})
     answers = {
-        "issue_type": _choice("unclear" if vague else "delivery_delay", 0.9),
-        "customer_intent": _choice("unclear" if vague else "delivery_or_status_update", 0.9),
-        "next_action": _choice("request_clarification" if vague else "investigate_shipment", 0.9),
+        "issue_type": _choice("unknown" if vague else "delivery_issue", 0.9),
+        "customer_intent": _choice("unknown" if vague else "status_update", 0.9),
+        "next_action": _choice("request_clarification" if vague else "check_order_status", 0.9),
     }
     answers.update({k: {"type": "noul", "noul": v} for k, v in nouls.items()})
     return httpx.Response(200, json={"model": JEV_MODEL, "answers": answers, "usage": {"input_tokens": 0, "output_tokens": 0}})
