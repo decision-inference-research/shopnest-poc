@@ -4,6 +4,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from jsonschema import Draft202012Validator
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,56 +28,11 @@ def validate(branch, title, body, **kwargs):
     return check(branch, title, body, **(defaults | kwargs))
 
 
-def json_equal(left, right):
-    """Compare JSON values, keeping booleans distinct from numbers."""
-    if isinstance(left, bool) or isinstance(right, bool):
-        return isinstance(left, bool) and isinstance(right, bool) and left == right
-    if isinstance(left, (int, float)) and isinstance(right, (int, float)):
-        return left == right
-    if isinstance(left, dict) and isinstance(right, dict):
-        return left.keys() == right.keys() and all(json_equal(left[key], right[key]) for key in left)
-    if isinstance(left, list) and isinstance(right, list):
-        return len(left) == len(right) and all(json_equal(a, b) for a, b in zip(left, right))
-    return type(left) is type(right) and left == right
-
-
-def conforms_to_schema(value, schema):
-    """Apply the JSON Schema keywords used by the checked-in policy schema."""
-    if "type" in schema:
-        expected = {"object": dict, "array": list}.get(schema["type"])
-        if expected is None or not isinstance(value, expected):
-            return False
-    if "const" in schema and not json_equal(value, schema["const"]):
-        return False
-    if "enum" in schema and not any(json_equal(value, item) for item in schema["enum"]):
-        return False
-    if isinstance(value, dict):
-        if any(name not in value for name in schema.get("required", [])):
-            return False
-        properties = schema.get("properties", {})
-        if schema.get("additionalProperties") is False and any(name not in properties for name in value):
-            return False
-        return all(
-            name not in properties or conforms_to_schema(item, properties[name])
-            for name, item in value.items()
-        )
-    if isinstance(value, list):
-        if len(value) < schema.get("minItems", 0):
-            return False
-        if schema.get("uniqueItems") and any(
-            json_equal(item, earlier)
-            for index, item in enumerate(value)
-            for earlier in value[:index]
-        ):
-            return False
-        return all(conforms_to_schema(item, schema["items"]) for item in value) if "items" in schema else True
-    return True
-
-
 def test_policy_matches_closed_schema_and_has_no_repository_override_fields():
     policy = load_policy()
     schema = json.loads((POLICY_PATH.parent / "git-governance-policy.schema.json").read_text(encoding="utf-8"))
-    assert conforms_to_schema(policy, schema)
+    validator = Draft202012Validator(schema)
+    assert validator.is_valid(policy)
     invalid_policies = []
     invalid = json.loads(json.dumps(policy))
     invalid["primary_issue_reference"]["required"] = False
@@ -93,7 +49,7 @@ def test_policy_matches_closed_schema_and_has_no_repository_override_fields():
     invalid = json.loads(json.dumps(policy))
     invalid["branch_per_pull_request"] = 1
     invalid_policies.append(invalid)
-    assert all(not conforms_to_schema(candidate, schema) for candidate in invalid_policies)
+    assert all(not validator.is_valid(candidate) for candidate in invalid_policies)
     assert "repositories" not in policy
     assert policy["policy_exceptions"]["repository_overrides"] is False
 
@@ -268,7 +224,13 @@ def test_cli_reports_unavailable_when_required_context_is_missing(capsys):
     ("contents", "filename"),
     [
         ("{", "malformed-open-prs.json"),
-        ('{"pull_requests": []}', "non-array-open-prs.json"),
+        ("[]", "bare-array-open-prs.json"),
+        ("null", "non-object-open-prs.json"),
+        ('{"pull_requests": []}', "missing-complete-open-prs.json"),
+        ('{"complete": false, "pull_requests": []}', "false-complete-open-prs.json"),
+        ('{"complete": true, "pull_requests": "bad"}', "invalid-pull-requests.json"),
+        ('{"complete": true, "pull_requests": [], "extra": true}', "extra-field-open-prs.json"),
+        ('{"complete": true}', "missing-pull-requests.json"),
     ],
 )
 def test_cli_reports_unavailable_when_open_pr_json_is_invalid(capsys, contents, filename):
@@ -301,3 +263,28 @@ def test_cli_reports_unavailable_when_open_pr_input_is_missing(capsys):
     ])
     assert result == 2
     assert "unavailable" in capsys.readouterr().err
+
+
+def test_cli_reports_policy_failure_for_duplicate_branch_in_complete_set(capsys):
+    open_prs = ROOT / "tests/governance" / f".{uuid4().hex}-duplicate-branch.json"
+    open_prs.write_text(json.dumps({
+        "complete": True,
+        "pull_requests": [{
+            "number": 12,
+            "head_repo": "decision-inference-research/shopnest-poc",
+            "head_ref": "docs/git-governance",
+        }],
+    }), encoding="utf-8")
+    try:
+        result = main([
+            "--branch", "docs/git-governance",
+            "--title", "HQ43: Document governance",
+            "--body", "Refs decision-inference-research/HQ#43",
+            "--pr-number", "101",
+            "--head-repo", "decision-inference-research/shopnest-poc",
+            "--open-prs-json", str(open_prs),
+        ])
+    finally:
+        open_prs.unlink()
+    assert result == 1
+    assert "already used" in capsys.readouterr().err

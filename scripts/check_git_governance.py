@@ -98,15 +98,20 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         open_prs = json.loads(Path(args.open_prs_json).read_text(encoding="utf-8"))
-        if not isinstance(open_prs, list):
-            raise ValueError("open PR data must be a JSON array")
+        if (
+            not isinstance(open_prs, dict)
+            or set(open_prs) != {"complete", "pull_requests"}
+            or open_prs.get("complete") is not True
+            or not isinstance(open_prs.get("pull_requests"), list)
+        ):
+            raise ValueError("open PR data must be a complete envelope with a pull_requests array")
         errors = validate(
             args.branch,
             args.title,
             args.body,
             current_pr_number=int(args.pr_number),
             current_head_repo=args.head_repo,
-            open_pull_requests=open_prs,
+            open_pull_requests=open_prs["pull_requests"],
         )
     except (OSError, json.JSONDecodeError, ValueError) as error:
         print(f"Governance check unavailable: cannot read pull request metadata ({error}).", file=sys.stderr)

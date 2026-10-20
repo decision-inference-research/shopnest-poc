@@ -32,7 +32,7 @@ There are no repository-specific policy profiles or local overrides. A repositor
 
 ## Deterministic checks
 
-The validator checks branch format, exactly one primary issue reference across the PR title and body, branch uniqueness among open PRs, and forbidden closing keywords. The CI adapter supplies PR metadata and the open-PR head refs with read-only access, fetching every API page before providing the head refs. A partial or unavailable open-PR list must be reported as unavailable or failed and must not be treated as complete or yield a pass. If other required context or access is unavailable, report the check as unavailable or failed; never report it as a pass. Do not call external issue APIs to validate whether a referenced issue exists.
+The validator checks branch format, exactly one primary issue reference across the PR title and body, branch uniqueness among open PRs, and forbidden closing keywords. Its open-PR input is a closed JSON object with exactly `complete: true` and a `pull_requests` array. An explicitly complete empty array is valid; missing or false completeness, malformed input, and partial or unavailable data return unavailable and never pass. `complete: true` is a trusted caller attestation: the validator cannot verify that collection is complete. The CI adapter must fetch every API page before setting it and must report collection errors as unavailable or failed. If other required context or access is unavailable, report the check as unavailable or failed; never report it as a pass. Do not call external issue APIs to validate whether a referenced issue exists.
 
 ## Agent procedure
 
