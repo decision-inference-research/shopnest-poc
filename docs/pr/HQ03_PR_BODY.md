@@ -6,6 +6,20 @@ Stacked on PR #3 (HQ28). Merge in order: PR #3 (HQ28) → PR #4 (HQ29) → PR #5
 
 **HQ29: agent summary → `POST /v1/summaries`** (WS1).
 
+## Review fixes (round 5)
+
+Answers to Richard's review of head `b0211d3` and Leo's review of head `750f37c`, in that order.
+
+| Finding | Fix | Tests |
+|---|---|---|
+| **Richard:** modal wording for a possible injury is not detected ("my wrist might be broken") | **Fixed by Richard** in `4bf84f8` (the body-part pattern accepts may / might / could before be / have been injury states), with tests in `750f37c`. Kept as is; Leo's round below folds it into one rule. | Richard's 4 modal phrasings, 4 negatives ("My phone might be broken", "My hand mixer might be broken", "My wrist strap may be fractured", "My wrist could break") and the summary omission outcome. |
+| **Leo P1:** the safety gate fails open on common injury phrasings (`backend/common/grounding.py`) | **Fixed.** The two body-part branches are now one rule: possessive, **including a named relation** ("my son's", "my daughter's") + body part + optional auxiliary or modal (is / was / has been / may / might / could (have) (been) …) + **up to two adverbs** ("might be badly broken") + one shared participle set (adds cracked, split, burned, scalded …). New branches: article and number objects ("I broke a rib", "fractured two toes"), the noun ("a hairline fracture in my wrist", "my wrist fracture"), and cut / cracked / split as hurt verbs ("she cut her finger", "cracked my head"). Only a participle counts, so "my wrist could break" (possible future harm) still does not, and object words after a body part ("wrist strap") still block. | Leo's 9 probes verbatim + 6 paraphrases arm the gate; 8 new object negatives ("My son's laptop is broken", "My daughter's phone screen cracked", "My son's toy arm snapped off", "I broke a plate", "hairline fracture in the casing", "I cut the cardboard open", "We split the order", "My hand was holding the broken lid") plus every earlier negative. Service level: each of Leo's 9 probes with a summary that omits it is `summary_omits_safety_concern` / `needs_review` on a clean decision. |
+| **Leo P2:** a hazard word satisfies the gate while the injury is dropped (`backend/summary/service.py`) | **Fixed.** The vocabulary is split. A ticket that reports someone was **actually hurt** (an injury description, injured, hospital, bleeding, scalded, electrocuted, "burned my daughter", "was hurt") now needs an injury mention in the summary; "caught fire", "fire hazard" or "safety concern" alone no longer clears it, and "no injuries reported" is `summary_negates_safety_concern`. A ticket that only reports a hazard or a fear of harm (ticket 22, "scared … causes an injury") keeps the existing check, so "raises a safety concern" still passes there. | Leo's heater example verbatim → `summary_omits_safety_concern` / `needs_review`; 3 hazard-only summaries of the injury ticket flagged; 3 summaries that name the injury pass; a negated injury mention is flagged; ticket 22's wording stays a hazard ticket. |
+
+**False-positive check (offline, no API calls):** all 61 saved live summaries in the 11 earlier `evidence/smoke-*.json` runs were re-graded with the previous head `750f37c` and the new head: **0 changes**. Ticket 22 is still the only dataset ticket that arms the safety gate, and no dataset ticket reports an actual injury.
+
+**Live:** `live_smoke.py --ids 30 4 21 22 11` on PR #5's head (which contains this branch) exited 0. Every decision and summary passed `validate_result`; the summaries carry only `decision_requires_review` (plus `threat_requires_priority_review` on ticket 11). `pytest -m live` on this head: 2 passed.
+
 ## Review fixes (round 4)
 
 Answers to Richard's round-4 review, in his order.
@@ -101,17 +115,17 @@ Model `gpt-4o-mini` (configurable), temperature 0.2, max 300 tokens. The OpenAI 
 
 ## Tests
 
-The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **607 passed, 0 failed**. That's 273 WS1 tests plus HQ27's 334.
+The `contracts-v1` check, run locally as the workflow does: `uv sync --locked` ✅, baseline `--check` ✅, `pytest` **657 passed, 0 failed** (2 live tests deselected). That's 323 WS1 tests plus HQ27's 334.
 
 | WS1 file | Tests |
 |---|---|
 | `test_contracts.py` | 26 |
 | `test_decisions.py` | 85 |
 | `test_http.py` | 27 |
-| `test_summary.py` | 122 |
+| `test_summary.py` | 172 |
 | `test_smoke_script.py` | 13 |
 
-`$env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live` → **2 passed** on head `0f60743` (real Jev and OpenAI, results validated with `validate_result`). Re-run after round 3: 2 passed. Re-run after round 4: 2 passed; `live_smoke.py --ids 999` exits 1 with no API call and no evidence written.
+`$env:RUN_LIVE="1"; uv run --locked --extra dev pytest -m live` → **2 passed** on head `0f60743` (real Jev and OpenAI, results validated with `validate_result`). Re-run after round 3: 2 passed. Re-run after round 4: 2 passed; `live_smoke.py --ids 999` exits 1 with no API call and no evidence written. Re-run after round 5: 2 passed.
 
 ## Live evidence
 
@@ -148,3 +162,19 @@ I (Adam) reviewed the live summaries for all 30 tickets (`smoke-20261016-230516`
 - **Most summaries inherit review:** because any decision review signal propagates, most real summaries are `needs_review` (26 of 30 decisions need review today; see the PR #3 threshold proposal).
 - **Summary wording varies run to run:** ticket 21 and ticket 22 each changed between runs. The guards catch those phrasings, not every variation.
 - **Safety-mention check is lexical:** a ticket safety or injury term in the summary passes without checking that it refers to this product, generic wording only counts in the hazard phrasings listed in round 3, and negation is detected only within three words in the same clause. Injury detection covers common phrasings, not every way to describe an injury.
+
+## Known limitations / follow-ups
+
+Review items not fixed in this PR, with the reason. I'll take the open decisions to Richard.
+
+| Item | From | Status | Reason |
+|---|---|---|---|
+| Fail-closed backstop: add a required `safety_concern` boolean to the summary output and arm the gate on regex **or** model flag | Leo (open decision) | **ASK** | Changes the summary model output schema and the detection approach; a design decision for the team, not a defect fix. |
+| Harm scope: ingestion ("my toddler swallowed a magnet / battery"), allergic reaction, rash | Leo (open decision) | **ASK** | Whether these belong in HQ29's safety concern is a scope decision. |
+| Acceptance gates: model, spend approval, human-reviewed live outputs | Leo | Deferred | Owner approvals, listed under "Unresolved / needs approval". |
+| Tests: negation branches beyond "no" / "without" (`_FREE_AFTER_RE`), decision-hint lines in `describe_decision`, an offline end-to-end `live_smoke.main()` | Leo (non-blocking) | Deferred | Test breadth with no shown defect. |
+| Cleanup: unreachable `d is not None` guard, unused `GenerationService._not_configured_reason` / `model_name`, review-round history in comments | Leo (non-blocking) | Deferred | Refactor only; no behavior change. |
+
+## Merge readiness
+
+CI: contracts-v1 green locally (657 passed). Live: `pytest -m live` 2 passed; live smoke exit 0. Open items: the two ASK decisions above (safety-concern model flag, harm scope); no open defects.
