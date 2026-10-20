@@ -51,33 +51,65 @@ COMPLETED_ACTION_PATTERNS = [
 ]
 _COMPLETED_RE = [re.compile(p, re.IGNORECASE) for p in COMPLETED_ACTION_PATTERNS]
 
-# Simple-past completions (PR #5 round 2): "We processed your refund", "I refunded the charge", "We already
-# credited your account". sent / shipped / dispatched only count when the object is a replacement, refund,
-# credit or new item, so "I'm sorry we sent the wrong item" and "the blender we sent arrived cracked" (what the
-# customer reported) are not claims.
-_SIMPLE_PAST_RE = re.compile(
-    r"\b(?:we|i)\s+(?:already\s+|just\s+)?"
-    r"(?:(?:processed|refunded|reversed|released|credited|cancell?ed|approved|issued|arranged|updated)\b"
-    r"|(?:sent|shipped|dispatched)\s+(?:you\s+)?(?:(?:a|an|the|your)\s+)?(?:new\s+\w+|replacement\b|refund\b|credit\b))",
+# Completed claims with an actor, a passive subject or a coordinated verb (PR #5 rounds 2 and 3):
+# - actor: "We processed your refund", "We have just processed", "we've now refunded", "We went ahead and
+#   refunded", "Our team has processed your refund", "I have initiated a refund";
+# - passive: "The duplicate charge has been reversed", "Your account has been credited", "A refund was issued";
+# - coordinated: "We checked SN1234 and refunded your payment" (HQ27's FX-09 text).
+# sent / shipped / dispatched only count when the object is a replacement, refund, credit or new item, so
+# "the blender we sent arrived cracked" (what the customer reported) is not a claim.
+_ACTOR = r"(?:we|i|(?:our|the)\s+(?:\w+\s+)?team)"
+_PERFECT = r"(?:\s+(?:have|has)|['’]ve)?"
+_CLAIM_ADVERBS = r"(?:\s+(?:already|just|now|also|successfully|recently|since|(?:went|gone)\s+ahead\s+and)){0,2}"
+_MONEY_VERB = r"refunded|reversed|credited|released|voided|reimbursed|cancell?ed|approved"
+_ACTION_VERB = rf"{_MONEY_VERB}|processed|issued|initiated|completed|arranged|updated"
+_SENT = r"(?:sent|shipped|dispatched)\s+(?:you\s+)?(?:(?:a|an|the|your)\s+)?(?:new\s+\w+|replacement\b|refund\b|credit\b)"
+_ACTOR_CLAIM_RE = re.compile(rf"\b{_ACTOR}{_PERFECT}{_CLAIM_ADVERBS}\s+(?:(?:{_ACTION_VERB})\b|{_SENT})", re.IGNORECASE)
+_COORDINATED_CLAIM_RE = re.compile(
+    rf"\b{_ACTOR}{_PERFECT}\s+\w+ed\b[^.,;!?\n]{{0,60}}?\band(?:\s+(?:already|then|also))?\s+(?:(?:{_ACTION_VERB})\b|{_SENT})",
     re.IGNORECASE,
 )
-# Same exemptions as the other completion patterns: a condition or check right before the subject
-# ("once we processed", "we will confirm that we refunded"), or an apology in the same clause.
+_REFUND_NOUN = r"refunds?|reversals?|replacements?|credits?|reimbursements?|return\s+labels?|exchanges?"
+_BILLING_NOUN = r"charges?|payments?|accounts?|cards?|holds?|funds|money|amounts?"
+_SUBJECT = r"\b(?:the|your|a|an|this|that|our)\s+(?:\w+\s+)?"
+_PASSIVE_CLAIM_RE = re.compile(
+    rf"{_SUBJECT}(?:{_REFUND_NOUN}|{_BILLING_NOUN})(?:\s+(?:has|have)|['’]s)(?:\s+(?:already|now|just|also))?\s+been\s+"
+    rf"(?:{_ACTION_VERB}|sent|shipped|dispatched)\b"
+    rf"|{_SUBJECT}(?:{_REFUND_NOUN})\s+(?:was|were)\s+(?:already\s+|just\s+)?(?:{_ACTION_VERB}|sent|shipped|dispatched)\b"
+    # "Your card was charged twice" describes the problem; only money moved back to the customer is a claim.
+    rf"|{_SUBJECT}(?:{_BILLING_NOUN})\s+(?:was|were)\s+(?:already\s+|just\s+)?(?:{_MONEY_VERB})\b",
+    re.IGNORECASE,
+)
+# Exemptions: a condition or check right before the claim ("once we processed", "we will confirm that the
+# refund has been issued"). An apology only exempts acknowledging a mistake the customer reported ("I'm sorry
+# we sent the wrong item"); a refund, credit, reversal, replacement, approval or cancellation stays a claim
+# after an apology ("Sorry we processed your refund", PR #5 round 3, Richard (a)).
 _PAST_CONDITION_BEFORE_RE = re.compile(
     r"\b(?:once|when|if|after|as\s+soon\s+as|until|before|whether|ensure|confirm|check|sure)(?:\s+that)?\s*$", re.IGNORECASE
 )
 _APOLOGY_RE = re.compile(r"\b(?:sorry|apologi[sz]e|apologies|regret|unfortunately)\b", re.IGNORECASE)
+_MISTAKE_RE = re.compile(r"\b(?:wrong|incorrect|damaged|broken|defective|late|delayed|by\s+mistake|in\s+error|mistakenly|accidentally)\b", re.IGNORECASE)
+_MONEY_CLAIM_RE = re.compile(rf"\b(?:{_MONEY_VERB}|refunds?|credits?|reversals?|reimburs\w*|replacements?|money\s+back)\b", re.IGNORECASE)
 _CLAUSE_BREAK_RE = re.compile(r"[.,;!?\n]")
 
 
-def _simple_past_claims(text: str) -> list[str]:
-    claims = []
-    for m in _SIMPLE_PAST_RE.finditer(text):
-        clause_before = _CLAUSE_BREAK_RE.split(text[: m.start()])[-1]
-        if _PAST_CONDITION_BEFORE_RE.search(clause_before) or _APOLOGY_RE.search(clause_before):
-            continue
-        claims.append(m.group(0))
-    return claims
+def _exempt_claim(text: str, start: int, end: int) -> bool:
+    clause_before = _CLAUSE_BREAK_RE.split(text[:start])[-1]
+    if _PAST_CONDITION_BEFORE_RE.search(clause_before):
+        return True
+    if not _APOLOGY_RE.search(clause_before):
+        return False
+    claim_clause = text[start:end] + _CLAUSE_BREAK_RE.split(text[end:])[0]
+    return bool(_MISTAKE_RE.search(claim_clause)) and not _MONEY_CLAIM_RE.search(claim_clause)
+
+
+def _claims_with_exemptions(text: str) -> list[str]:
+    return [
+        m.group(0)
+        for rx in (_ACTOR_CLAIM_RE, _COORDINATED_CLAIM_RE, _PASSIVE_CLAIM_RE)
+        for m in rx.finditer(text)
+        if not _exempt_claim(text, m.start(), m.end())
+    ]
 
 # Timelines allowed by the supplied policy: 3-5 and 5-7 business days (digits or words).
 ALLOWED_RANGES = {(3, 5), (5, 7)}
@@ -87,13 +119,44 @@ _RANGE_RE = re.compile(rf"\b{_N}\s*(?:-|–|to)\s*{_N}\s+business\s+days?\b", re
 _SINGLE_RE = re.compile(r"\b(?:within|in)\s+(\d+)\s+(?:business\s+)?(?:days?|hours?)\b", re.IGNORECASE)
 # Any other duration is a timeline we were not given ("takes 10 days", "within a week", "2 weeks").
 # Durations that describe the past ("it has been 14 days", "seven days past the estimate") are not promises.
+# "30-day return window" and "within ninety days" count too (PR #5 round 3, Leo P2-4).
 _DURATION_RE = re.compile(
-    r"\b(?:\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|fifteen|twenty|thirty"
-    r"|a\s+few|a\s+couple\s+of|several)\s+(?:business\s+|working\s+|calendar\s+)?(?:days?|weeks?|hours?|months?)\b"
+    r"\b(?:\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen"
+    r"|seventeen|eighteen|nineteen|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:-(?:one|two|three|four|five|six|seven|eight|nine))?"
+    r"|a\s+few|a\s+couple\s+of|several)(?:\s+|-)(?:(?:business|working|calendar)(?:\s+|-))?(?:days?|weeks?|hours?|months?)\b"
     r"(?!\s+(?:ago|past|late|overdue|since|old|now)\b)",
     re.IGNORECASE,
 )
-_PAST_CONTEXT_RE = re.compile(r"\b(?:been|for|after|past|last|over|almost|nearly|than)\s+$", re.IGNORECASE)
+# "been 14 days", "the past two weeks" always describe the past. for / after / over / almost / nearly / than
+# only do in a clearly past construction (PR #5 round 3, Richard (b)): "it arrived after 10 days", "after 10
+# days of waiting", "after 2 weeks I still haven't", "it has been more than two weeks". With a future or modal
+# verb ("We will process your refund after ten days") or none at all ("no more than 10 business days") the
+# duration is a timeline we were not given.
+_ALWAYS_PAST_BEFORE_RE = re.compile(r"\b(?:been|past|last)\s+$", re.IGNORECASE)
+_MAYBE_PAST_BEFORE_RE = re.compile(r"\b(?:for|after|over|almost|nearly|than)\s+$", re.IGNORECASE)
+_FUTURE_RE = re.compile(
+    r"\b(?:will|would|can|could|should|shall|may|might|must|going\s+to|expect\w*)\b|['’]ll\b", re.IGNORECASE
+)
+_PAST_MARKER_RE = re.compile(
+    r"\b(?:has|have|had|was|were|been|did|didn['’]t|haven['’]t|hasn['’]t|hadn['’]t|wasn['’]t|weren['’]t|still|ago"
+    r"|came|took|went|got|left|sent|spent|paid|bought|waited)\b"
+    r"|(?<!\bis )(?<!\bare )(?<!\bbe )(?<!\bget )(?<!\bgets )\b\w+ed\b",
+    re.IGNORECASE,
+)
+_PAST_AFTER_RE = re.compile(r"^\s*(?:of\s+(?:waiting|no|nothing)|without\b)", re.IGNORECASE)
+
+
+def _describes_past(text: str, start: int, end: int) -> bool:
+    before = text[:start]
+    if _ALWAYS_PAST_BEFORE_RE.search(before[-20:]):
+        return True
+    if not _MAYBE_PAST_BEFORE_RE.search(before[-20:]):
+        return False
+    clause_before = re.split(r"[.,;!?\n]", before)[-1]
+    clause_after = re.split(r"[.,;!?\n]", text[end:])[0]
+    if _FUTURE_RE.search(clause_before):
+        return False
+    return bool(_PAST_MARKER_RE.search(clause_before) or _PAST_AFTER_RE.search(clause_after) or _PAST_MARKER_RE.search(clause_after))
 
 
 def _as_int(token: str) -> int:
@@ -116,24 +179,33 @@ _STOP_USING_RE = re.compile(
 )
 _CONTRADICTED_ADVICE_RE = re.compile(
     r"\b(?:do\s+not|don['’]t|doesn['’]t|won['’]t|no)\s+(?:need|have)\s+to\s+stop\b"
-    r"|(?<!not )(?<!n't )(?<!n’t )\b(?:keep|continue)\s+(?:using|to\s+use)\b"
+    r"|(?<!not )(?<!n't )(?<!n’t )\b(?:keep|continue)\s+(?:on\s+)?(?:using|to\s+use)\b"
+    r"|(?<!not )(?<!n't )(?<!n’t )\b(?:carry|go)\s+on\s+using\b"
     r"|\b(?:it\s+is|it['’]s)\s+(?:still\s+|perfectly\s+)?safe\s+to\s+(?:keep\s+)?us(?:e|ing)\b",
     re.IGNORECASE,
 )
 
 # Timing promises the agent cannot back up (live: ticket 14 "as soon as possible"). "as soon as we have them"
 # is a condition, not a promise, so a bare "soon" only counts when it is not followed by "as".
+# Calendar promises count too (PR #5 round 3, Leo P2-4): "arrive tomorrow", "by Friday", "next week", "within the
+# hour", "as soon as we can". "today" only with a future verb, so "thank you for contacting us today" is not one.
+_DAY = r"(?:mon|tues|wednes|thurs|fri|satur|sun)day"
 _TIMING_PROMISE_RE = re.compile(
-    r"\b(?:shortly|as\s+soon\s+as\s+possible|soon(?!\s+as\b)|asap|immediately|right\s+away|in\s+no\s+time)\b",
+    r"\b(?:shortly|as\s+soon\s+as\s+possible|soon(?!\s+as\b)|asap|immediately|right\s+away|in\s+no\s+time"
+    r"|as\s+soon\s+as\s+(?:we|i|the\s+team)\s+(?:can|could|are\s+able|possibly\s+can)|as\s+quickly\s+as\s+(?:possible|we\s+can)"
+    rf"|tomorrow|tonight|later\s+today|today|this\s+week|next\s+(?:week|business\s+day|{_DAY})"
+    rf"|by\s+(?:the\s+)?(?:end\s+of\s+(?:the\s+)?(?:day|week)|{_DAY}|the\s+weekend|eod)"
+    r"|within\s+(?:the\s+(?:next\s+)?|an\s+)hour|in\s+an\s+hour)\b",
     re.IGNORECASE,
 )
+_NEEDS_FUTURE = {"today", "this week"}
 
 
 # A timing word is only a promise when it is attached to something we do. In an instruction to the
 # customer ("please stop using the blender right away", live: ticket 22) it is advice, not a promise.
 _OUR_ACTION_RE = re.compile(
     r"\b(?:we|we['’](?:ll|re)|i|i['’]ll|our|us|the\s+team|team|you['’]ll\s+(?:receive|get|hear)|you\s+will\s+(?:receive|get|hear)"
-    r"|hear\s+back|expect|update|refund|ship|reverse|process|send|deliver|contact|reach\s+out|resolve"
+    r"|hear\s+back|expect|update|refund|ship|reverse|process|send|deliver|contact|reach\s+out|resolve|arriv\w*"
     r"|will\s+be\s+(?:sorted|resolved|fixed|handled|done|processed|shipped|sent|refunded|reversed|delivered|updated))\b",
     re.IGNORECASE,
 )
@@ -148,6 +220,8 @@ def timing_promises(text: str) -> list[str]:
     found = []
     for m in _TIMING_PROMISE_RE.finditer(text):
         clause = re.split(r"[.;!?\n]", text[: m.start()])[-1]
+        if m.group(0).lower() in _NEEDS_FUTURE and not _FUTURE_RE.search(clause):
+            continue
         ours = [a.end() for a in _OUR_ACTION_RE.finditer(clause)]
         instructions = [i.end() for i in _CUSTOMER_INSTRUCTION_RE.finditer(clause)]
         # Flag only when our action is the closest thing the timing word attaches to.
@@ -160,12 +234,28 @@ def asks_for_order_number(text: str) -> bool:
     return bool(_ASKS_ORDER_NUMBER_RE.search(text))
 
 
+# Stop-using advice only counts when it is not negated or made conditional right before it (PR #5 round 3,
+# Leo P1-2): "Please don't stop using the heater", "There is no need to avoid using it", "You needn't stop using
+# it", "You do not need to discontinue using it", "only if it smokes stop using it" are not advice.
+_ADVICE_NEGATED_BEFORE_RE = re.compile(
+    r"\b(?:(?:do|does|did)\s+not|don['’]t|doesn['’]t|didn['’]t|never|not|no|needn['’]t|shouldn['’]t|should\s+not"
+    r"|won['’]t|if|when|unless|whether)(?:\s+(?:need|needs|have|has)\s+to)?(?:\s+(?:need|have)\s+to)?\s*$",
+    re.IGNORECASE,
+)
+
+
 def has_affirmative_safety_advice(text: str) -> bool:
-    return bool(_STOP_USING_RE.search(text)) and not _CONTRADICTED_ADVICE_RE.search(text)
+    if _CONTRADICTED_ADVICE_RE.search(text):
+        return False
+    for m in _STOP_USING_RE.finditer(text):
+        clause_before = _CLAUSE_BREAK_RE.split(text[: m.start()])[-1]
+        if not _ADVICE_NEGATED_BEFORE_RE.search(clause_before):
+            return True
+    return False
 
 
 def completed_action_claims(text: str) -> list[str]:
-    return [m.group(0) for rx in _COMPLETED_RE for m in rx.finditer(text)] + _simple_past_claims(text)
+    return [m.group(0) for rx in _COMPLETED_RE for m in rx.finditer(text)] + _claims_with_exemptions(text)
 
 
 def off_policy_timelines(text: str) -> list[str]:
@@ -178,15 +268,15 @@ def off_policy_timelines(text: str) -> list[str]:
             bad.append(m.group(0))
     bad += [m.group(0) for m in _SINGLE_RE.finditer(masked)]
     for m in _DURATION_RE.finditer(masked):
-        if not _PAST_CONTEXT_RE.search(masked[max(0, m.start() - 20) : m.start()]):
+        if not _describes_past(masked, m.start(), m.end()):
             bad.append(m.group(0))
     return bad
 
 
 class ResponseService(GenerationService):
     kind = "customer_response"
-    prompt_version = "response.v2"
-    system_prompt = load_prompt(__file__, "prompt_v2.md")
+    prompt_version = "response.v3"  # v2 plus the eligibility rule (PR #5 round 3, Richard (d)); v2 is kept
+    system_prompt = load_prompt(__file__, "prompt_v3.md")
     schema_name = "customer_response"
     schema = SCHEMA
     text_field = "response"

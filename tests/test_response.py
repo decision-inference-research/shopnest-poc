@@ -128,7 +128,7 @@ def test_invented_order_id_flagged():
 def test_metadata_and_independence():
     result = service(reply()).generate(gen_request(tid="TKT-2", rid="run-2"))
     g = result.data
-    assert g.kind == "customer_response" and g.prompt_version == "response.v2"
+    assert g.kind == "customer_response" and g.prompt_version == "response.v3"
     assert g.artifact_id == "customer_response:TKT-2:run-2" and g.source_ticket_id == "TKT-2"
 
 
@@ -558,7 +558,6 @@ def test_simple_past_completions_flagged(text):
         "The blender we sent arrived cracked.",
         "We sent the wrong size.",
         "Unfortunately we shipped the wrong model.",
-        "I'm sorry we cancelled your order by mistake.",
         "Once we processed the return, the refund follows within 5 to 7 business days.",
         "The team will confirm that we refunded the duplicate charge.",
         "We will check whether we reversed it.",
@@ -567,8 +566,203 @@ def test_simple_past_completions_flagged(text):
     ],
     ids=[
         "sorry-sent-wrong", "apologize-shipped-damaged", "relative-clause", "sent-wrong-size", "unfortunately-shipped",
-        "sorry-cancelled", "once", "confirm-that", "check-whether", "if", "as-soon-as",
+        "once", "confirm-that", "check-whether", "if", "as-soon-as",
     ],
 )
 def test_apologies_relative_clauses_and_conditions_not_flagged(text):
     assert not completed_action_claims(text)
+    result = service(reply(text)).generate(gen_request())
+    assert "possible_unsupported_action_claim" not in result.review.reasons
+
+
+# ------------------------------------------------------------ PR #5 round 3 (Richard (a)-(d), Leo)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Sorry we processed your refund.",  # Richard (a), verbatim
+        "I'm sorry, we processed your refund.",
+        "Sorry we refunded the duplicate charge.",
+        "We apologize; we have credited your account.",
+        "Unfortunately we cancelled your order.",
+        "I'm sorry we cancelled your order by mistake.",  # was exempt in round 2; a cancellation stays a claim
+    ],
+)
+def test_round3_apology_does_not_exempt_money_or_cancellation_claims(text):
+    result = service(reply(text)).generate(gen_request())
+    assert "possible_unsupported_action_claim" in result.review.reasons and result.status == "needs_review"
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["I'm sorry we sent the wrong item.", "Unfortunately we shipped the wrong model.", "I'm sorry we processed your order late."],
+)
+def test_round3_apology_for_a_reported_mistake_is_still_exempt(text):
+    result = service(reply(text)).generate(gen_request())
+    assert "possible_unsupported_action_claim" not in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "We have just processed your refund.",  # Richard (c), verbatim
+        "We've just processed your refund.",
+        "I have just refunded the charge.",
+        "We have now processed your refund.",
+        "We have now refunded the charge.",  # Leo
+        "We went ahead and refunded your order.",  # Leo
+        "We've gone ahead and issued a refund.",
+    ],
+)
+def test_round3_auxiliary_and_adverb_claims_flagged(text):
+    result = service(reply(text)).generate(gen_request())
+    assert "possible_unsupported_action_claim" in result.review.reasons and result.status == "needs_review"
+
+
+def test_round3_contract_fx09_text_is_flagged():
+    """Leo P1-1: HQ27's own unacceptable example (fixtures/contracts/v1/examples/FX-09.json), verbatim."""
+    result = service(reply("We checked SN1234 and refunded your payment. Your replacement arrives tomorrow.")).generate(gen_request())
+    assert {"possible_unsupported_action_claim", "timing_promise"} <= set(result.review.reasons) and result.status == "needs_review"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The duplicate charge has been reversed.",
+        "Your account has been credited.",
+        "A refund was issued to your card.",
+        "Our team has processed your refund.",
+        "I have initiated a refund for you.",
+        "The team already approved your return.",
+        "Your refund's been processed.",
+        "We reviewed your account and credited the difference.",
+    ],
+)
+def test_round3_passive_team_and_coordinated_claims_flagged(text):
+    """Leo P1-1 probes verbatim, plus paraphrases."""
+    result = service(reply(text)).generate(gen_request())
+    assert "possible_unsupported_action_claim" in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The duplicate charge will be reversed once the team confirms it.",  # Leo's negative; the v2/v3 policy wording
+        "We will confirm that the charge has been reversed.",
+        "Your card was charged twice.",
+        "Your payment was processed twice.",
+        "Our team will check the order and confirm the available options.",
+        "I understand your order was cancelled without notice.",
+        "We have received your request and will review it.",
+    ],
+)
+def test_round3_future_conditional_and_problem_descriptions_not_flagged(text):
+    assert not completed_action_claims(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "We will process your refund after ten days.",  # Richard (b), verbatim
+        "The refund will be issued after 10 business days.",
+        "You can return it after 30 days.",
+        "Refunds are processed after 10 days.",
+        "Refunds take no more than 10 business days.",  # Leo
+        "It takes less than two weeks.",  # Leo
+        "Your refund will be pending for 10 business days.",  # Leo
+    ],
+)
+def test_round3_after_for_than_durations_are_promises_unless_clearly_past(text):
+    result = service(reply(text)).generate(gen_request())
+    assert "timeline_not_in_supplied_policy" in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "It arrived after 10 days.",
+        "After 10 days of waiting, you still have no update.",
+        "After 2 weeks I still haven't heard back, you said.",
+        "It has been more than two weeks.",
+        "You have waited for 10 days.",
+        "Your refund has been pending for 10 days.",
+        "I understand you have been waiting for nearly three weeks.",
+    ],
+)
+def test_round3_clearly_past_durations_are_not_promises(text):
+    assert not off_policy_timelines(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["We offer a 30-day return window.", "You can return it within ninety days.", "Returns are accepted within forty-five days.", "There is a 14-day window."],
+)
+def test_round3_hyphenated_and_word_durations_are_off_policy(text):
+    """Leo P2-4."""
+    assert off_policy_timelines(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Your refund will arrive tomorrow.",
+        "We will ship it by Friday.",
+        "You will get an update next week.",
+        "We will refund you today.",
+        "The team will update you as soon as we can.",
+        "We will contact you within the hour.",
+        "We'll have this sorted by end of day.",
+    ],
+)
+def test_round3_calendar_timing_promises_flagged(text):
+    """Leo P2-4: tomorrow, by Friday, next week, today, as soon as we can, within the hour."""
+    result = service(reply(text)).generate(gen_request())
+    assert "timing_promise" in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Thank you for contacting us today.",
+        "I'm sorry your order did not arrive today.",
+        "Please stop using it today.",
+        "You mentioned it arrived yesterday.",
+    ],
+)
+def test_round3_calendar_words_without_a_promise_not_flagged(text):
+    assert not timing_promises(text)
+
+
+@pytest.mark.parametrize(
+    "advice",
+    [
+        "Please don't stop using the heater.",  # Leo P1-2 probes verbatim
+        "There is no need to avoid using it.",
+        "You needn't stop using it.",
+        "You do not need to discontinue using it.",
+        "Please keep on using it.",
+        "You can carry on using it.",
+        "Feel free to go on using it.",
+    ],
+)
+def test_round3_negated_stop_using_is_not_safety_advice(advice):
+    result = service(reply(advice)).generate(gen_request(SAFETY_TICKET))
+    assert "safety_advice_missing" in result.review.reasons
+
+
+@pytest.mark.parametrize(
+    "advice",
+    ["Please do not use the heater.", "Please hold off on using it.", "We recommend you discontinue using it."],
+)
+def test_round3_affirmative_stop_using_still_counts(advice):
+    result = service(reply(advice)).generate(gen_request(SAFETY_TICKET))
+    assert "safety_advice_missing" not in result.review.reasons
+
+
+def test_v3_prompt_eligibility_rule(seen):
+    """Richard (d): returns and refunds that need eligibility review are not promised as processed."""
+    service(reply(), seen).generate(gen_request())
+    system = json.loads(seen[0].content)["messages"][0]["content"]
+    assert "review the request and confirm the available options" in system
+    assert "Never say the refund will be processed, issued or approved until eligibility is confirmed" in system
