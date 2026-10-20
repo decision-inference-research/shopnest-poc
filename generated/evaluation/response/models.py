@@ -7,6 +7,9 @@ from jsonschema import Draft202012Validator, ValidationError
 
 _BUNDLE_SCHEMA = json.loads(Path(__file__).with_name("contracts").joinpath("bundle.schema.json").read_text())
 _POLICY = json.loads(Path(__file__).with_name("contracts").joinpath("policy.json").read_text())
+OPERATION_DEADLINE_SECONDS = _POLICY["operation_deadline_seconds"]
+MAX_REQUEST_BYTES = _POLICY["max_request_bytes"]
+OVERSIZED_BODY_HTTP_STATUS = _POLICY["oversized_body_http_status"]
 _REQUEST_VALIDATOR = Draft202012Validator({**_BUNDLE_SCHEMA, "$ref": "#/$defs/response-evaluation.request"})
 _RESULT_VALIDATOR = Draft202012Validator({**_BUNDLE_SCHEMA, "$ref": "#/$defs/response-evaluation.result"})
 HTTP_ERROR_STATUSES = _POLICY["http_errors"]

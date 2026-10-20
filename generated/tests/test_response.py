@@ -1,6 +1,10 @@
 import json
+import time
 
 import pytest
+from fastapi.testclient import TestClient
+from generated.evaluation.response import api as response_api
+from generated.evaluation.response.app import create_app
 from generated.evaluation.response.models import ResponseEvaluationContract
 from generated.evaluation.response.evaluator import ResponseEvaluator
 
@@ -63,6 +67,7 @@ def test_response_evaluator_artifact_mismatch():
     res = evaluator.evaluate_response_api(bad_payload)
     assert res["status"] == "failed"
     assert res["error"]["code"] == "INVALID_INPUT"
+    assert res["support_ticket_id"] == "TKT-VALID"
     assert res["review"]["required"] is True
 
 
@@ -89,3 +94,44 @@ def test_successful_response_judge_preserves_artifact_id_and_validates_result():
     assert result["data"]["artifact_id"] == "reply-valid"
     assert set(result["data"]["scores"]) == {"grounding", "empathy", "clarity", "next_step"}
     assert set(result["data"]["judge"]) == {"id", "version"}
+
+
+def test_invalid_input_without_ticket_id_returns_null_ticket_id():
+    result = ResponseEvaluator().evaluate_response_api({"schema_version": "request.v1"})
+
+    assert result["error"]["code"] == "INVALID_INPUT"
+    assert result["support_ticket_id"] is None
+    ResponseEvaluationContract.validate_result(result)
+
+
+def test_response_endpoint_maps_provider_deadline_to_typed_timeout(monkeypatch):
+    class SlowJudgeClient:
+        def generate(self, prompt, payload):
+            time.sleep(0.05)
+            return json.dumps({
+                "scores": {"grounding": 4, "empathy": 4, "clarity": 4, "next_step": 4},
+                "critical_flags": [],
+                "rationale": "Valid, grounded response.",
+            })
+
+    monkeypatch.setitem(response_api.OPERATION_DEADLINE_SECONDS, "response-evaluation", 0.01)
+    with TestClient(create_app(SlowJudgeClient())) as client:
+        response = client.post("/v1/evaluations/response", json=valid_request())
+
+    assert response.status_code == 504
+    assert response.json()["error"]["code"] == "PROVIDER_TIMEOUT"
+    assert response.json()["support_ticket_id"] == "TKT-VALID"
+
+
+def test_response_endpoint_rejects_oversized_body_before_json_parse(monkeypatch):
+    class NeverCalledClient:
+        def generate(self, prompt, payload):
+            raise AssertionError("oversized request must not reach the judge")
+
+    monkeypatch.setattr(response_api, "MAX_REQUEST_BYTES", 8)
+    with TestClient(create_app(NeverCalledClient())) as client:
+        response = client.post("/v1/evaluations/response", content=b"not valid json")
+
+    assert response.status_code == response_api.OVERSIZED_BODY_HTTP_STATUS == 413
+    assert response.json()["error"]["code"] == "INVALID_INPUT"
+    assert response.json()["support_ticket_id"] is None

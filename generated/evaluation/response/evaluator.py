@@ -193,10 +193,11 @@ class ResponseEvaluator:
     def _fail(self, req_id: str, msg: str, tkt_id: str = None, reasons: list = None, code: str = "INTERNAL_ERROR") -> dict:
         if code not in ERROR_CODES:
             code = "INTERNAL_ERROR"
+        valid_ticket_id = isinstance(tkt_id, str) and bool(tkt_id.strip())
         result = {
             "schema_version": "result.v1",
             "request_id": req_id,
-            "support_ticket_id": tkt_id if isinstance(tkt_id, str) and tkt_id.strip() else "UNKNOWN",
+            "support_ticket_id": tkt_id if valid_ticket_id else None,
             "status": "refused" if code == "PROVIDER_REFUSED" else "failed",
             "data": None,
             "error": {"code": code, "message": ERROR_MESSAGES[code], "retryable": code in {"PROVIDER_TIMEOUT", "PROVIDER_UNAVAILABLE"}},
@@ -206,9 +207,10 @@ class ResponseEvaluator:
             ResponseEvaluationContract.validate_result(result)
         except ValueError:
             result["request_id"] = "unknown-id"
-            result["support_ticket_id"] = "UNKNOWN"
+            result["support_ticket_id"] = tkt_id if valid_ticket_id else None
             result["status"] = "failed"
-            result["error"] = {"code": "INTERNAL_ERROR", "message": ERROR_MESSAGES["INTERNAL_ERROR"], "retryable": False}
-            result["review"] = {"required": True, "reasons": ["INTERNAL_ERROR"]}
+            fallback_code = "INTERNAL_ERROR" if valid_ticket_id else "INVALID_INPUT"
+            result["error"] = {"code": fallback_code, "message": ERROR_MESSAGES[fallback_code], "retryable": False}
+            result["review"] = {"required": True, "reasons": [fallback_code]}
             ResponseEvaluationContract.validate_result(result)
         return result
