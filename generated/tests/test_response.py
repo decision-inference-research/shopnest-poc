@@ -12,9 +12,19 @@ from generated.evaluation.response.evaluator import ResponseEvaluator
 class FakeJudgeClient:
     def __init__(self, result):
         self.result = result
+        self.calls = []
 
     def generate(self, prompt, payload):
+        self.calls.append((prompt, payload))
         return json.dumps(self.result)
+
+
+class RaisingJudgeClient:
+    def __init__(self, error):
+        self.error = error
+
+    def generate(self, prompt, payload):
+        raise self.error
 
 
 def valid_request():
@@ -81,6 +91,19 @@ def test_response_evaluator_no_judge_client_fails_closed():
     assert res["review"]["required"] is True
 
 
+@pytest.mark.parametrize("code,message,expected,retryable", [
+    ("connection_error", "[Errno 111] Connection refused", "PROVIDER_UNAVAILABLE", True),
+    ("refused", "Judge declined the request", "PROVIDER_REFUSED", False),
+])
+def test_response_transport_refusal_collision_is_classified_correctly(code, message, expected, retryable):
+    error = RuntimeError(message)
+    error.code = code
+    result = ResponseEvaluator(RaisingJudgeClient(error)).evaluate_response_api(valid_request())
+
+    assert result["error"]["code"] == expected
+    assert result["error"]["retryable"] is retryable
+
+
 def test_successful_response_judge_preserves_artifact_id_and_validates_result():
     judge = FakeJudgeClient({
         "scores": {"grounding": 4, "empathy": 4, "clarity": 3, "next_step": 4},
@@ -94,6 +117,24 @@ def test_successful_response_judge_preserves_artifact_id_and_validates_result():
     assert result["data"]["artifact_id"] == "reply-valid"
     assert set(result["data"]["scores"]) == {"grounding", "empathy", "clarity", "next_step"}
     assert set(result["data"]["judge"]) == {"id", "version"}
+
+
+def test_configured_judge_success_through_response_http_endpoint():
+    judge = FakeJudgeClient({
+        "scores": {"grounding": 4, "empathy": 4, "clarity": 3, "next_step": 4},
+        "critical_flags": [],
+        "rationale": "The response is grounded, empathetic, clear, and gives an appropriate next step.",
+    })
+    with TestClient(create_app(llm_client=judge)) as client:
+        response = client.post("/v1/evaluations/response", json=valid_request())
+
+    assert response.status_code == 200
+    result = response.json()
+    ResponseEvaluationContract.validate_result(result)
+    assert result["status"] == "completed"
+    assert result["data"]["artifact_id"] == "reply-valid"
+    assert result["error"] is None
+    assert len(judge.calls) == 1
 
 
 def test_invalid_input_without_ticket_id_returns_null_ticket_id():

@@ -73,7 +73,10 @@ class ResponseEvaluator:
             except Exception as e:
                 diagnostic = getattr(e, "message", None) or str(e)
 
-                if self._is_refusal(getattr(e, "code", None), diagnostic):
+                # Raised exceptions can be transport failures too; their
+                # messages may say "Connection refused". Only an explicit
+                # refusal code can classify an exception as a judge refusal.
+                if self._is_refusal(getattr(e, "code", None), ""):
                     return self._fail(request_id, diagnostic, support_ticket_id, reasons=["PROVIDER_REFUSED"], code="PROVIDER_REFUSED")
                 error_code = self._transport_error_code(getattr(e, "code", None), diagnostic)
                 return self._fail(request_id, diagnostic, support_ticket_id, reasons=[error_code], code=error_code)
