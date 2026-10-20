@@ -210,8 +210,7 @@ def test_unknown_provider_error_code_is_not_passed_through():
 
 @pytest.mark.parametrize("code", ["INVALID_INPUT", "UNSUPPORTED_VERSION"])
 def test_provider_cannot_return_caller_request_error_codes(code):
-    evaluator = SummaryEvaluator(ErrorJudgeClient({"code": code, "message": "provider failed"}))
-    result = evaluator.evaluate_summary_api(valid_request())
+    result = evaluator(ErrorJudgeClient({"code": code, "message": "provider failed"}))._evaluate_validated_request(valid_request())
 
     assert result["error"]["code"] == "PROVIDER_UNAVAILABLE"
     assert result["error"]["retryable"] is True
