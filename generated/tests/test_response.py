@@ -4,6 +4,7 @@ import time
 
 import pytest
 from fastapi.testclient import TestClient
+from generated.app import create_app as create_serving_app
 from generated.evaluation.response import api as response_api
 from generated.evaluation.response.app import create_app
 from generated.evaluation.response.models import ResponseEvaluationContract
@@ -177,6 +178,24 @@ def test_configured_judge_success_through_response_http_endpoint():
     assert len(judge.calls) == 1
 
 
+def test_configured_judge_success_through_exported_serving_app():
+    judge = FakeJudgeClient({
+        "scores": {"grounding": 4, "empathy": 4, "clarity": 3, "next_step": 4},
+        "critical_flags": [],
+        "rationale": "The response is grounded, empathetic, clear, and gives an appropriate next step.",
+    })
+    with TestClient(create_serving_app(llm_client=judge)) as client:
+        response = client.post("/v1/evaluations/response", json=valid_request())
+
+    assert response.status_code == 200
+    result = response.json()
+    ResponseEvaluationContract.validate_result(result)
+    assert result["status"] == "completed"
+    assert result["data"]["artifact_id"] == "reply-valid"
+    assert result["error"] is None
+    assert len(judge.calls) == 1
+
+
 def test_response_endpoint_maps_explicit_provider_refusal():
     error = RuntimeError("The judge declined the request.")
     error.code = "refused"
@@ -196,6 +215,25 @@ def test_response_endpoint_maps_provider_error_envelope():
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "PROVIDER_UNAVAILABLE"
     assert response.json()["error"]["retryable"] is True
+
+
+def test_response_endpoint_maps_executor_unavailable_to_typed_failure():
+    judge = FakeJudgeClient({})
+    app = create_app(judge)
+    app.state.provider_executor.shutdown(wait=True)
+
+    with TestClient(app) as client:
+        malformed = client.post("/v1/evaluations/response", json={})
+        response = client.post("/v1/evaluations/response", json=valid_request())
+
+    assert malformed.status_code == 400
+    assert malformed.json()["error"]["code"] == "INVALID_INPUT"
+    assert malformed.json()["support_ticket_id"] is None
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "PROVIDER_UNAVAILABLE"
+    assert response.json()["error"]["retryable"] is True
+    assert response.json()["support_ticket_id"] == "TKT-VALID"
+    assert judge.calls == []
 
 
 def test_response_endpoint_maps_malformed_judge_output():
@@ -258,6 +296,7 @@ def test_response_endpoint_bounds_workers_after_provider_timeout(monkeypatch):
         try:
             first = client.post("/v1/evaluations/response", json=valid_request())
             assert started.is_set()
+            malformed = client.post("/v1/evaluations/response", json={})
             second = client.post("/v1/evaluations/response", json=valid_request())
         finally:
             # Let the timed-out worker finish before the app executor shuts down.
@@ -265,6 +304,9 @@ def test_response_endpoint_bounds_workers_after_provider_timeout(monkeypatch):
 
     assert first.status_code == 504
     assert first.json()["error"]["code"] == "PROVIDER_TIMEOUT"
+    assert malformed.status_code == 400
+    assert malformed.json()["error"]["code"] == "INVALID_INPUT"
+    assert malformed.json()["support_ticket_id"] is None
     assert second.status_code == 503
     assert second.json()["error"]["code"] == "PROVIDER_UNAVAILABLE"
     assert second.json()["error"]["retryable"] is True

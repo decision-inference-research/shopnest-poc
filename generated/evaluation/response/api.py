@@ -43,12 +43,23 @@ async def post_evaluation_response(request: Request):
         return JSONResponse(status_code=400, content=result)
 
     evaluator = ResponseEvaluator(getattr(request.app.state, "llm_client", None))
+    request_id = evaluator._request_id(payload)
+    ticket = payload.get("ticket") if isinstance(payload, dict) else None
+    ticket_id = ticket.get("support_ticket_id") if isinstance(ticket, dict) else None
+    try:
+        ResponseEvaluationContract.validate_request(payload)
+    except ValueError:
+        version = payload.get("schema_version") if isinstance(payload, dict) else None
+        code = "UNSUPPORTED_VERSION" if version is not None and version != "request.v1" else "INVALID_INPUT"
+        result = evaluator._fail(request_id, "Request validation failed", ticket_id, code=code)
+        return JSONResponse(status_code=HTTP_ERROR_STATUSES[code], content=result)
+
     capacity = request.app.state.provider_capacity
     if not capacity.acquire(blocking=False):
         result = evaluator._fail(
-            evaluator._request_id(payload),
+            request_id,
             "Judge provider capacity is exhausted",
-            payload["ticket"]["support_ticket_id"],
+            ticket_id,
             reasons=["PROVIDER_UNAVAILABLE"],
             code="PROVIDER_UNAVAILABLE",
         )
@@ -60,9 +71,9 @@ async def post_evaluation_response(request: Request):
     except RuntimeError:
         capacity.release()
         result = evaluator._fail(
-            evaluator._request_id(payload),
+            request_id,
             "Judge provider is unavailable",
-            payload["ticket"]["support_ticket_id"],
+            ticket_id,
             reasons=["PROVIDER_UNAVAILABLE"],
             code="PROVIDER_UNAVAILABLE",
         )
