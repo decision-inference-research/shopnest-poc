@@ -162,11 +162,15 @@ def test_unknown_label_routes_to_review(field):
     "noul, reason, review",
     [("escalation_recommended", ESCALATION_REASON, "escalation_recommended"), ("out_of_scope", OUT_OF_SCOPE_REASON, "out_of_scope")],
 )
-def test_signal_nouls_add_fixed_reason_and_review(noul, reason, review):
-    result = run(json_response(jev_body(action="route_to_agent", nouls={noul: 0.9})))
-    assert reason in result.data.uncertainty_reasons
-    assert result.status == "needs_review" and review in result.review.reasons
-    assert "decision_uncertain" not in result.review.reasons  # the fixed signal is not generic uncertainty
+@pytest.mark.parametrize("p, borderline, positive", [(0.35, False, False), (0.49, True, False), (0.50, True, True), (0.65, False, True), (0.9, False, True)])
+def test_signal_nouls_add_fixed_reason_and_review(noul, reason, review, p, borderline, positive):
+    result = run(json_response(jev_body(action="route_to_agent", nouls={noul: p})))
+    assert (reason in result.data.uncertainty_reasons) is positive
+    assert (review in result.review.reasons) is positive
+    assert ("decision_uncertain" in result.review.reasons) is borderline
+    assert any(f"borderline check '{noul}'" in r for r in result.data.uncertainty_reasons) is borderline
+    assert result.status == ("needs_review" if borderline or positive else "completed")
+    assert result.review.required is (borderline or positive)
 
 
 def test_fallback_signals_add_fixed_reasons():
