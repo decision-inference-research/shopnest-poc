@@ -347,6 +347,8 @@ SAFETY_TICKET = "Blender SNX-6644 grinds and I am scared it causes an injury."
         "Please stop using it if you like, but you can keep using it until the replacement arrives.",
         "You can continue using the blender for now.",
         "Feel free to continue to use it. Please avoid using it only if it smokes.",
+        "Please stop using it only if it sparks again.",
+        "If it sparks again, please stop using it.",
         "It's still safe to use, so please don't use it roughly.",
     ],
 )
