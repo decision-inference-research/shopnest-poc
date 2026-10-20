@@ -21,7 +21,7 @@ from ..common.grounding import (
 )
 from ..generation.base import GenerationService, load_prompt
 
-MAX_WORDS = 150  # same limit the prompt states; anything longer is flagged for review, not rejected
+MAX_WORDS = 150  # the prompt's strict limit: drafts must contain fewer than 150 words
 
 SCHEMA = {
     "type": "object",
@@ -299,7 +299,7 @@ class ResponseService(GenerationService):
             reasons.append("safety_advice_missing")
         if mentions_threat(ticket_text):
             reasons.append("threat_requires_priority_review")
-        if word_count(text) > MAX_WORDS:
+        if word_count(text) >= MAX_WORDS:
             reasons.append("response_exceeds_length_guidance")
         # The canonical labels cannot say "escalate" or "not ShopNest"; the decision carries them as
         # fixed uncertainty reasons (backend.common.grounding), which these guards match exactly.

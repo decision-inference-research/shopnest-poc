@@ -444,13 +444,13 @@ def _words(n: int) -> str:
     return " ".join(["word"] * n)
 
 
-def test_response_at_150_words_is_not_flagged():
-    result = service(reply(_words(150))).generate(gen_request())
+def test_response_at_149_words_is_not_flagged():
+    result = service(reply(_words(149))).generate(gen_request())
     assert "response_exceeds_length_guidance" not in result.review.reasons
 
 
-def test_response_at_151_words_is_flagged():
-    result = service(reply(_words(151))).generate(gen_request())
+def test_response_at_150_words_is_flagged():
+    result = service(reply(_words(150))).generate(gen_request())
     assert "response_exceeds_length_guidance" in result.review.reasons and result.status == "needs_review"
 
 
