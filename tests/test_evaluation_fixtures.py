@@ -161,7 +161,7 @@ def test_published_hq27_scenarios_replay_through_shared_workflow_runner():
         assert result["stage_statuses"] == scenario["stage_statuses"]
         assert result["http_status"] == expected["http_status"]
         assert result["route"] == expected["route"]
-        if scenario["id"] == "judge-malformed-json":
+        if scenario["id"] == "malformed-transport":
             malformed_judge = scenario["stages"]["response_evaluation"]
             assert malformed_judge["operation"] == "response-evaluation"
             assert malformed_judge["transport_fault"] == "malformed-json"
@@ -206,7 +206,7 @@ def test_published_hq27_scenarios_replay_through_shared_workflow_runner():
         "summary-grade",
         "response-grade",
         "judge-timeout",
-        "judge-malformed-json",
+        "malformed-transport",
     } <= scenarios.keys()
     for name in ("summary-grade", "response-grade", "judge-timeout"):
         assert scenarios[name]["stages"]["summary_evaluation"]["request"] is not None

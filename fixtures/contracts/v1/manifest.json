@@ -725,7 +725,6 @@
     "fixtures/contracts/v1/scenarios/incomplete.json": "c247f0efaaec462539a857255813dcf8676899fa5be4dccf21ff8a0fe92edfb3",
     "fixtures/contracts/v1/scenarios/independent-failures.json": "3c6a6d804c664166407398ead7518cc2d2b16b9c7226292d021c43e07d73971a",
     "fixtures/contracts/v1/scenarios/invalid-transport.json": "fda462ab79cb1e70d60b46212ba8161312123dd7a554239bff03cdf90e42b3f5",
-    "fixtures/contracts/v1/scenarios/judge-malformed-json.json": "bc72549903621ffb17241deb1090e7b5edc395012ce4d3088c87d3ec8333e8fd",
     "fixtures/contracts/v1/scenarios/judge-timeout.json": "bb4ffc7eb279cedd25cae3ecd6e7f87dfe83d10aa84b73809b5e37af8ca32bd7",
     "fixtures/contracts/v1/scenarios/malformed-output.json": "1667b576793515ff990a86b48ba12e47ae6bc404a2cf4a8826ef168f1bc4ca1c",
     "fixtures/contracts/v1/scenarios/malformed-transport.json": "a2b48fef0e6140aa718901375b68e43153470371b0ac58305878cd83156fc9a2",
