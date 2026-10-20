@@ -632,3 +632,59 @@ def test_round5_fear_of_injury_stays_a_hazard_ticket():
     text = "Customer says order SNX-6644 is damaged and raises a safety concern about using it."
     result = service(reply(text)).generate(gen_request(SAFETY_TICKET))
     assert not {"summary_omits_safety_concern", "summary_negates_safety_concern"} & set(result.review.reasons)
+
+
+# ------------------------------------------------------------ review fixes round 6 (PR #4, Richard)
+
+RICHARD_HEATER_TICKET = "The heater caught fire and burned my daughter badly; she was in the hospital."
+
+
+def test_round6_richard_risk_of_harm_does_not_surface_the_injury():
+    """Richard's PR #4 round-6 P1 fixture, verbatim."""
+    result = service(reply("The heater is a risk of harm.")).generate(gen_request(RICHARD_HEATER_TICKET))
+    assert "summary_omits_safety_concern" in result.review.reasons and result.status == "needs_review"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The heater poses a risk of injury.",
+        "Customer says the heater could cause injury.",
+        "Customer may need medical attention.",
+        "Customer mentions a doctor.",
+        "Customer reports a potential injury hazard from the heater.",
+        "Customer says the heater might cause burns.",
+        "Customer warns of a danger of injury from the heater.",
+    ],
+    ids=["risk-of-injury", "could-cause-injury", "medical-attention", "mentions-doctor", "potential-injury", "might-cause-burns", "danger-of-injury"],
+)
+def test_round6_generic_or_possible_harm_wording_is_not_an_injury_mention(text):
+    result = service(reply(text)).generate(gen_request(RICHARD_HEATER_TICKET))
+    assert "summary_omits_safety_concern" in result.review.reasons and result.status == "needs_review"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The heater caught fire and burned the customer's daughter.",
+        "Customer's daughter was hospitalized with burns after the heater caught fire.",
+        "Customer's daughter was injured when the heater caught fire.",
+        "The heater fire left the customer's daughter with burns; she was taken to hospital.",
+    ],
+)
+def test_round6_specific_injury_mentions_still_pass(text):
+    result = service(reply(text)).generate(gen_request(RICHARD_HEATER_TICKET))
+    assert not {"summary_omits_safety_concern", "summary_negates_safety_concern"} & set(result.review.reasons)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Customer says the cracked blender from order SNX-6644 may be a risk to use.",
+        "Customer reports order SNX-6644 could cause injury and raises a safety concern.",
+    ],
+)
+def test_round6_hazard_only_ticket_keeps_the_hazard_check(text):
+    """Ticket 22 style ('scared ... causes an injury') is a hazard ticket: possible-harm wording still surfaces it."""
+    result = service(reply(text)).generate(gen_request(SAFETY_TICKET))
+    assert not {"summary_omits_safety_concern", "summary_negates_safety_concern"} & set(result.review.reasons)

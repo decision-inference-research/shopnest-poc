@@ -32,10 +32,19 @@ _GENERIC_SAFETY = (
     r"|(?:a|the)\s+(?:potential\s+|serious\s+|real\s+)?(?:hazard|danger)(?=\s*(?:[.,;!?\n]|$))"
 )
 _SAFETY_MENTION_RE = re.compile(rf"\b(?:{SAFETY_TERMS}|{_GENERIC_SAFETY})\b", re.IGNORECASE)
-# When the ticket reports that someone was hurt, the summary must say so: a hazard word ("caught fire") or a
-# generic "safety concern" does not surface an injury (PR #4 round 5, Leo P2).
+# When the ticket reports that someone was hurt, the summary must name the injury: a hazard word ("caught
+# fire") or a generic "safety concern" does not surface it (PR #4 round 5, Leo P2), and neither do generic
+# words (harm, medical, doctor) or possible harm ("risk of injury", "could cause injury") (PR #4 round 6, P1).
 _INJURY_MENTION_RE = re.compile(
-    rf"\b(?:{INJURY_TERMS}|injur\w*|hurt\w*|harm\w*|wound\w*|medical|doctor|burn(?:ed|t|s)|bruis\w*|fractur\w*|sprain\w*|stitches)\b",
+    rf"\b(?:{INJURY_TERMS}|injur(?:ed|y|ies|ing)|hurt|burn(?:ed|t|s)(?!\s+out)|scald\w*|bleed\w*|bled|fractur\w*|sprain\w*"
+    r"|bruis\w*|stitches|hospitali[sz]\w*|wounded|wounds)\b",
+    re.IGNORECASE,
+)
+# A mention right after possible-harm wording describes a risk, not the injury: "risk of injury", "danger of
+# injury", "potential injury", "could / may / might cause injury", "fears it could hurt someone".
+_POSSIBLE_HARM_BEFORE_RE = re.compile(
+    r"\b(?:risks?|danger|chance|potential|possible|possibly|could|may|might|can|would|cause|causes|causing|lead\s+to"
+    r"|fear\w*|afraid|worried)\b(?:\W+\w+){0,2}?\W*$",
     re.IGNORECASE,
 )
 # A mention that is negated ("no safety issue", "without injury", "risk-free return") does not surface it:
@@ -48,6 +57,8 @@ _CLAUSE_BREAK_RE = re.compile(r"[.,;!?\n]")
 def safety_mention(text: str, pattern: re.Pattern[str] = _SAFETY_MENTION_RE) -> str:
     """'none' (no mention), 'negated' (every mention negated) or 'affirmed'."""
     mentions = list(pattern.finditer(text))
+    if pattern is _INJURY_MENTION_RE:  # possible harm does not surface an actual injury
+        mentions = [m for m in mentions if not _POSSIBLE_HARM_BEFORE_RE.search(_CLAUSE_BREAK_RE.split(text[: m.start()])[-1])]
     if not mentions:
         return "none"
     for m in mentions:
