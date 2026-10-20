@@ -47,7 +47,10 @@ class SummaryEvaluator:
             except Exception as e:
                 message = getattr(e, "message", None) or str(e)
 
-                if self._is_refusal(getattr(e, "code", None), message):
+                # Exception messages describe transport failures as often as
+                # judge decisions (for example, "Connection refused"). Only
+                # an explicit refusal code can classify a raised exception.
+                if self._is_refusal(getattr(e, "code", None), ""):
                     return self._fail(request_id, message, ticket_id, reasons=["PROVIDER_REFUSED"], status="refused", code="PROVIDER_REFUSED")
                 error_code = self._transport_error_code(getattr(e, "code", None), message)
                 return self._fail(request_id, message, ticket_id, reasons=[error_code], code=error_code)
@@ -107,9 +110,10 @@ class SummaryEvaluator:
                 )
             if self._is_refusal(supplied_code, message):
                 return self._fail(request_id, message, ticket_id, reasons=["PROVIDER_REFUSED"], status="refused", code="PROVIDER_REFUSED")
-            # Provider error payloads are not trusted as contract error objects.
-            # Only preserve a code after checking it against the published enum.
-            code = supplied_code if isinstance(supplied_code, str) and supplied_code in ERROR_CODES else "PROVIDER_UNAVAILABLE"
+            # Provider error payloads cannot report caller-side request errors
+            # (or component-internal errors) for a request already validated here.
+            provider_codes = {"PROVIDER_TIMEOUT", "PROVIDER_UNAVAILABLE", "INVALID_PROVIDER_OUTPUT"}
+            code = supplied_code if supplied_code in provider_codes else "PROVIDER_UNAVAILABLE"
             return self._fail(request_id, message, ticket_id, reasons=[code], code=code)
 
         try:

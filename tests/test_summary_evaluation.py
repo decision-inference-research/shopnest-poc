@@ -208,6 +208,15 @@ def test_unknown_provider_error_code_is_not_passed_through():
     assert result["error"]["code"] == "PROVIDER_UNAVAILABLE"
 
 
+@pytest.mark.parametrize("code", ["INVALID_INPUT", "UNSUPPORTED_VERSION"])
+def test_provider_cannot_return_caller_request_error_codes(code):
+    evaluator = SummaryEvaluator(ErrorJudgeClient({"code": code, "message": "provider failed"}))
+    result = evaluator.evaluate_summary_api(valid_request())
+
+    assert result["error"]["code"] == "PROVIDER_UNAVAILABLE"
+    assert result["error"]["retryable"] is True
+
+
 def test_provider_error_details_are_not_exposed_in_response():
     secret = "private-stack-detail-and-token"
     result = evaluator(RaisingJudgeClient(RuntimeError(secret)))._evaluate_validated_request(valid_request())
@@ -218,6 +227,7 @@ def test_provider_error_details_are_not_exposed_in_response():
 @pytest.mark.parametrize("code,message,expected", [
     ("timeout", "request timed out", "PROVIDER_TIMEOUT"),
     ("connection_error", "connection lost", "PROVIDER_UNAVAILABLE"),
+    ("connection_error", "[Errno 111] Connection refused", "PROVIDER_UNAVAILABLE"),
     ("refused", "request refused", "PROVIDER_REFUSED"),
 ])
 def test_transport_failures_use_contract_error_codes(code, message, expected):
@@ -225,6 +235,7 @@ def test_transport_failures_use_contract_error_codes(code, message, expected):
     error.code = code
     result = evaluator(RaisingJudgeClient(error))._evaluate_validated_request(valid_request())
     assert result["error"]["code"] == expected
+    assert result["error"]["retryable"] is (expected in {"PROVIDER_TIMEOUT", "PROVIDER_UNAVAILABLE"})
 
 
 @pytest.mark.parametrize("scores", [
@@ -232,5 +243,14 @@ def test_transport_failures_use_contract_error_codes(code, message, expected):
     {"accuracy": 3, "coverage": 3, "concision": 3, "uncertainty": 3, "extra": "bad"},
 ])
 def test_score_contract_rejects_booleans_and_extra_dimensions(scores):
+    with pytest.raises(ValueError):
+        SummaryEvaluationContract.validate_evaluation_scores(scores)
+
+
+@pytest.mark.parametrize("value", [-1, 5, 1.5, "3"])
+def test_score_contract_rejects_out_of_range_and_non_integer_values(value):
+    scores = {"accuracy": 3, "coverage": 3, "concision": 3, "uncertainty": 3}
+    scores["accuracy"] = value
+
     with pytest.raises(ValueError):
         SummaryEvaluationContract.validate_evaluation_scores(scores)
