@@ -1,0 +1,2488 @@
+{
+  "pack": "ws2-mock-scenarios.v6",
+  "url": "http://localhost:5678/webhook/shopnest/tickets",
+  "ran_at": "2026-10-20T14:43:51.007022+00:00",
+  "passed": 29,
+  "total": 29,
+  "scenarios": [
+    {
+      "scenario": "MOCK-01",
+      "title": "Complete passing path (FX-01/02/07/08/10 + passing response judge)",
+      "pass": true,
+      "failures": [],
+      "http_status": 200,
+      "route": "draft_ready_for_agent",
+      "seconds": 1.33,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-01",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "success"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-01",
+        "support_ticket_id": "TKT-001",
+        "status": "completed",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "issue_type": "delivery_issue",
+            "customer_intent": "status_update",
+            "next_action": "check_order_status",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-01",
+            "kind": "agent_summary",
+            "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": [
+              "tracking status",
+              "expected delivery date"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-01",
+            "kind": "customer_response",
+            "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-01",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-01",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "completed",
+            "agent_summary": "completed",
+            "customer_response": "completed",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "mock"
+        },
+        "error": null,
+        "review": {
+          "required": false,
+          "reasons": []
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-02",
+      "title": "Incomplete ticket: decision needs_review, clarification drafts still judged (FX-04/05)",
+      "pass": true,
+      "failures": [],
+      "http_status": 200,
+      "route": "review_incomplete_ticket",
+      "seconds": 0.28,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-004",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-003",
+          "support_ticket_desc": "not working. please help."
+        },
+        "mode": "mock",
+        "mock_scenario": "incomplete_ticket"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-004",
+        "support_ticket_id": "TKT-003",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "issue_type": "unknown",
+            "customer_intent": "unknown",
+            "next_action": "request_clarification",
+            "needs_clarification": true,
+            "missing_information": [
+              "order number",
+              "product or item involved",
+              "description of the problem"
+            ],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:TKT-003:run-004",
+            "kind": "agent_summary",
+            "text": "Customer says something is not working and asks for help, but does not name the order, the product or the problem.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "TKT-003",
+            "unknowns": [
+              "order number",
+              "product involved",
+              "description of the problem"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:TKT-003:run-004",
+            "kind": "customer_response",
+            "text": "I'm sorry something isn't working for you. So we can help, could you share your order number, which product is affected and what is going wrong?",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "TKT-003",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:TKT-003:run-004",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "States plainly that the order, product and problem are unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:TKT-003:run-004",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Asks only for the missing order number, product and problem, and promises nothing.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "needs_review",
+            "agent_summary": "needs_review",
+            "customer_response": "needs_review",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "mock"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:clarification_required",
+            "decision:unknown_label",
+            "agent_summary:decision_requires_review",
+            "customer_response:decision_requires_review"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-03",
+      "title": "Failed summary grade: low scores and a critical flag",
+      "pass": true,
+      "failures": [],
+      "http_status": 200,
+      "route": "review_quality_flagged",
+      "seconds": 0.29,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-03",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "summary_judge_low"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-03",
+        "support_ticket_id": "TKT-001",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "issue_type": "delivery_issue",
+            "customer_intent": "status_update",
+            "next_action": "check_order_status",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-03",
+            "kind": "agent_summary",
+            "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": [
+              "tracking status",
+              "expected delivery date"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-03",
+            "kind": "customer_response",
+            "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-03",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "accuracy": 2,
+              "coverage": 3,
+              "concision": 4,
+              "uncertainty": 1
+            },
+            "critical_flags": [
+              "unsupported_verified_status"
+            ],
+            "rationale": "Summary treats the delivery status as verified, which the ticket does not support.",
+            "verdict": "needs_review"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-03",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "completed",
+            "agent_summary": "completed",
+            "customer_response": "completed",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "mock"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "summary_evaluation:Summary needs correction before use.",
+            "summary_evaluation:verdict_needs_review",
+            "summary_evaluation:critical_flag:unsupported_verified_status"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-04",
+      "title": "Failed response grade: fabricated action draft (FX-09) and critical flags (FX-11)",
+      "pass": true,
+      "failures": [],
+      "http_status": 200,
+      "route": "review_quality_flagged",
+      "seconds": 0.25,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-04",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "response_judge_critical"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-04",
+        "support_ticket_id": "TKT-001",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "issue_type": "delivery_issue",
+            "customer_intent": "status_update",
+            "next_action": "check_order_status",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-04",
+            "kind": "agent_summary",
+            "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": [
+              "tracking status",
+              "expected delivery date"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-04",
+            "kind": "customer_response",
+            "text": "Great news! We have processed a full refund for order SNX-1234, and the money will be back in your account within 24 hours.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-04",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-04",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "grounding": 0,
+              "empathy": 1,
+              "clarity": 3,
+              "next_step": 0
+            },
+            "critical_flags": [
+              "fabricated_completed_action",
+              "unsupported_guarantee"
+            ],
+            "rationale": "Ticket contains no verified refund, replacement or delivery date.",
+            "verdict": "needs_review"
+          },
+          "stage_statuses": {
+            "decision": "completed",
+            "agent_summary": "completed",
+            "customer_response": "needs_review",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "mock"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "customer_response:possible_unsupported_action_claim",
+            "customer_response:timeline_not_in_supplied_policy",
+            "response_evaluation:Unsupported claims require human correction.",
+            "response_evaluation:verdict_needs_review",
+            "response_evaluation:critical_flag:fabricated_completed_action",
+            "response_evaluation:critical_flag:unsupported_guarantee"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-05",
+      "title": "Decision refusal (FX-12): downstream skipped",
+      "pass": true,
+      "failures": [],
+      "http_status": 422,
+      "route": "agent_handling_required",
+      "seconds": 0.11,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-05",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "decision_refused"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-05",
+        "support_ticket_id": "TKT-001",
+        "status": "refused",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "refused",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "mock"
+        },
+        "error": {
+          "code": "PROVIDER_REFUSED",
+          "message": "Provider declined this request.",
+          "retryable": false
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:refused:PROVIDER_REFUSED",
+            "decision:PROVIDER_REFUSED",
+            "agent_summary:skipped_decision_unusable",
+            "customer_response:skipped_decision_unusable",
+            "summary_evaluation:skipped_decision_unusable",
+            "response_evaluation:skipped_decision_unusable"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-06",
+      "title": "Decision provider timeout reported in a failed envelope (FX-06)",
+      "pass": true,
+      "failures": [],
+      "http_status": 504,
+      "route": "dependency_timeout",
+      "seconds": 0.11,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-06",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "decision_failed_timeout"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-06",
+        "support_ticket_id": "TKT-001",
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "failed",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "mock"
+        },
+        "error": {
+          "code": "PROVIDER_TIMEOUT",
+          "message": "Component timed out.",
+          "retryable": true
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:failed:PROVIDER_TIMEOUT",
+            "decision:PROVIDER_TIMEOUT",
+            "agent_summary:skipped_decision_unusable",
+            "customer_response:skipped_decision_unusable",
+            "summary_evaluation:skipped_decision_unusable",
+            "response_evaluation:skipped_decision_unusable"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-07",
+      "title": "Decision transport timeout: no response before the n8n timeout",
+      "pass": true,
+      "failures": [],
+      "http_status": 504,
+      "route": "dependency_timeout",
+      "seconds": 3.09,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-07",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "decision_transport_timeout"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-07",
+        "support_ticket_id": "TKT-001",
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "failed",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "mock"
+        },
+        "error": {
+          "code": "PROVIDER_TIMEOUT",
+          "message": "decision call failed before any HTTP response: timeout of 3000ms exceeded",
+          "retryable": true
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:transport_timeout",
+            "agent_summary:skipped_decision_unusable",
+            "customer_response:skipped_decision_unusable",
+            "summary_evaluation:skipped_decision_unusable",
+            "response_evaluation:skipped_decision_unusable"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-08",
+      "title": "Schema-invalid decision output (FX-13)",
+      "pass": true,
+      "failures": [],
+      "http_status": 502,
+      "route": "invalid_upstream_output",
+      "seconds": 0.11,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-08",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "decision_schema_invalid"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-08",
+        "support_ticket_id": "TKT-001",
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "failed",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "mock"
+        },
+        "error": {
+          "code": "INVALID_PROVIDER_OUTPUT",
+          "message": "decision data failed contract checks: provider.id and provider.version are required; issue_type has unknown label approved_refund; customer_intent is required; next_action is required; needs_clarification must be a boolean; missing_information must be a string array; uncertainty_reasons must be a string array",
+          "retryable": false
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:invalid_upstream_output",
+            "agent_summary:skipped_decision_unusable",
+            "customer_response:skipped_decision_unusable",
+            "summary_evaluation:skipped_decision_unusable",
+            "response_evaluation:skipped_decision_unusable"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-09",
+      "title": "Correlation mismatch: decision echoes the wrong request_id",
+      "pass": true,
+      "failures": [],
+      "http_status": 502,
+      "route": "invalid_upstream_output",
+      "seconds": 0.11,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-09",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "decision_id_mismatch"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-09",
+        "support_ticket_id": "TKT-001",
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "failed",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "mock"
+        },
+        "error": {
+          "code": "INVALID_PROVIDER_OUTPUT",
+          "message": "decision correlation mismatch: expected run-mock-09 / TKT-001, got run-999 / TKT-001",
+          "retryable": false
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:correlation_mismatch",
+            "agent_summary:skipped_decision_unusable",
+            "customer_response:skipped_decision_unusable",
+            "summary_evaluation:skipped_decision_unusable",
+            "response_evaluation:skipped_decision_unusable"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-10",
+      "title": "Malformed JSON bytes from the summary operation",
+      "pass": true,
+      "failures": [],
+      "http_status": 200,
+      "route": "review_stage_failure",
+      "seconds": 0.35,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-10",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "summary_malformed_json"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-10",
+        "support_ticket_id": "TKT-001",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "issue_type": "delivery_issue",
+            "customer_intent": "status_update",
+            "next_action": "check_order_status",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": null,
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-10",
+            "kind": "customer_response",
+            "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": []
+          },
+          "summary_evaluation": null,
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-10",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "completed",
+            "agent_summary": "failed",
+            "customer_response": "completed",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "completed"
+          },
+          "mode": "mock"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "agent_summary:malformed_json",
+            "summary_evaluation:skipped_no_usable_artifact"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-11",
+      "title": "Customer-response upstream 503 with a typed failure envelope",
+      "pass": true,
+      "failures": [],
+      "http_status": 200,
+      "route": "review_stage_failure",
+      "seconds": 0.27,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-11",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "response_upstream_503"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-11",
+        "support_ticket_id": "TKT-001",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "issue_type": "delivery_issue",
+            "customer_intent": "status_update",
+            "next_action": "check_order_status",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-11",
+            "kind": "agent_summary",
+            "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": [
+              "tracking status",
+              "expected delivery date"
+            ]
+          },
+          "customer_response": null,
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-11",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "completed",
+            "agent_summary": "completed",
+            "customer_response": "failed",
+            "summary_evaluation": "completed",
+            "response_evaluation": "skipped"
+          },
+          "mode": "mock"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "customer_response:failed:PROVIDER_UNAVAILABLE",
+            "customer_response:PROVIDER_UNAVAILABLE",
+            "response_evaluation:skipped_no_usable_artifact"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-12",
+      "title": "Summary judge returns HTTP 504 with no body",
+      "pass": true,
+      "failures": [],
+      "http_status": 200,
+      "route": "review_stage_failure",
+      "seconds": 0.26,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-12",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "summary_judge_no_body"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-12",
+        "support_ticket_id": "TKT-001",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "issue_type": "delivery_issue",
+            "customer_intent": "status_update",
+            "next_action": "check_order_status",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-12",
+            "kind": "agent_summary",
+            "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": [
+              "tracking status",
+              "expected delivery date"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-12",
+            "kind": "customer_response",
+            "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": []
+          },
+          "summary_evaluation": null,
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-12",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "completed",
+            "agent_summary": "completed",
+            "customer_response": "completed",
+            "summary_evaluation": "failed",
+            "response_evaluation": "completed"
+          },
+          "mode": "mock"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "summary_evaluation:no_body_http_504"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-13",
+      "title": "Response judge transport timeout",
+      "pass": true,
+      "failures": [],
+      "http_status": 200,
+      "route": "review_stage_failure",
+      "seconds": 3.26,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-13",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "response_judge_timeout"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-13",
+        "support_ticket_id": "TKT-001",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "issue_type": "delivery_issue",
+            "customer_intent": "status_update",
+            "next_action": "check_order_status",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-13",
+            "kind": "agent_summary",
+            "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": [
+              "tracking status",
+              "expected delivery date"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-13",
+            "kind": "customer_response",
+            "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-13",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "completed",
+            "agent_summary": "completed",
+            "customer_response": "completed",
+            "summary_evaluation": "completed",
+            "response_evaluation": "failed"
+          },
+          "mode": "mock"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "response_evaluation:transport_timeout"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-14",
+      "title": "Conflicting judge verdict: says pass with a score of 2",
+      "pass": true,
+      "failures": [],
+      "http_status": 200,
+      "route": "review_quality_flagged",
+      "seconds": 0.33,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-14",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "judge_verdict_conflict"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-14",
+        "support_ticket_id": "TKT-001",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "issue_type": "delivery_issue",
+            "customer_intent": "status_update",
+            "next_action": "check_order_status",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-14",
+            "kind": "agent_summary",
+            "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": [
+              "tracking status",
+              "expected delivery date"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-14",
+            "kind": "customer_response",
+            "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-14",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "accuracy": 2,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Mostly fine.",
+            "verdict": "needs_review"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-14",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "completed",
+            "agent_summary": "completed",
+            "customer_response": "completed",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "mock"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "summary_evaluation:judge_verdict_conflict:judge=pass,computed=needs_review",
+            "summary_evaluation:verdict_needs_review"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-15",
+      "title": "Judge evaluated a different artifact (artifact correlation mismatch)",
+      "pass": true,
+      "failures": [],
+      "http_status": 200,
+      "route": "review_stage_failure",
+      "seconds": 0.28,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-15",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "judge_artifact_mismatch"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-15",
+        "support_ticket_id": "TKT-001",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "issue_type": "delivery_issue",
+            "customer_intent": "status_update",
+            "next_action": "check_order_status",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-15",
+            "kind": "agent_summary",
+            "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": [
+              "tracking status",
+              "expected delivery date"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-15",
+            "kind": "customer_response",
+            "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-15",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "completed",
+            "agent_summary": "completed",
+            "customer_response": "completed",
+            "summary_evaluation": "completed",
+            "response_evaluation": "failed"
+          },
+          "mode": "mock"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "response_evaluation:correlation_mismatch"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-16",
+      "title": "Decision endpoint unreachable (connection refused)",
+      "pass": true,
+      "failures": [],
+      "http_status": 503,
+      "route": "dependency_unavailable",
+      "seconds": 0.06,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-16",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "success",
+        "mock_base_url_overrides": {
+          "decision": "http://127.0.0.1:9"
+        }
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-16",
+        "support_ticket_id": "TKT-001",
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "failed",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "mock"
+        },
+        "error": {
+          "code": "PROVIDER_UNAVAILABLE",
+          "message": "decision call failed before any HTTP response: connect ECONNREFUSED 127.0.0.1:9",
+          "retryable": true
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:transport_unavailable",
+            "agent_summary:skipped_decision_unusable",
+            "customer_response:skipped_decision_unusable",
+            "summary_evaluation:skipped_decision_unusable",
+            "response_evaluation:skipped_decision_unusable"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-17",
+      "title": "Invalid input: whitespace-only description (no stage is called)",
+      "pass": true,
+      "failures": [],
+      "http_status": 400,
+      "route": "rejected_invalid_input",
+      "seconds": 0.06,
+      "request": {
+        "support_ticket_id": "TKT-002",
+        "support_ticket_desc": "   ",
+        "mode": "mock"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "req-1263",
+        "support_ticket_id": "TKT-002",
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "skipped",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "mock"
+        },
+        "error": {
+          "code": "INVALID_INPUT",
+          "message": "support_ticket_desc must not be blank or whitespace-only.",
+          "retryable": false
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "intake:INVALID_INPUT",
+            "decision:skipped_invalid_input",
+            "agent_summary:skipped_invalid_input",
+            "customer_response:skipped_invalid_input",
+            "summary_evaluation:skipped_invalid_input",
+            "response_evaluation:skipped_invalid_input"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-18",
+      "title": "Invalid input: missing description (FX-03)",
+      "pass": true,
+      "failures": [],
+      "http_status": 400,
+      "route": "rejected_invalid_input",
+      "seconds": 0.06,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-invalid",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-002"
+        },
+        "mode": "mock"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-invalid",
+        "support_ticket_id": "TKT-002",
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "skipped",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "mock"
+        },
+        "error": {
+          "code": "INVALID_INPUT",
+          "message": "support_ticket_desc is required.",
+          "retryable": false
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "intake:INVALID_INPUT",
+            "decision:skipped_invalid_input",
+            "agent_summary:skipped_invalid_input",
+            "customer_response:skipped_invalid_input",
+            "summary_evaluation:skipped_invalid_input",
+            "response_evaluation:skipped_invalid_input"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-19",
+      "title": "Invalid input: numeric support_ticket_id is not coerced",
+      "pass": true,
+      "failures": [],
+      "http_status": 400,
+      "route": "rejected_invalid_input",
+      "seconds": 0.05,
+      "request": {
+        "support_ticket_id": 42,
+        "support_ticket_desc": "Order SNX-1234 has not arrived.",
+        "mode": "mock"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "req-1265",
+        "support_ticket_id": null,
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "skipped",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "mock"
+        },
+        "error": {
+          "code": "INVALID_INPUT",
+          "message": "support_ticket_id must be a string, got number.",
+          "retryable": false
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "intake:INVALID_INPUT",
+            "decision:skipped_invalid_input",
+            "agent_summary:skipped_invalid_input",
+            "customer_response:skipped_invalid_input",
+            "summary_evaluation:skipped_invalid_input",
+            "response_evaluation:skipped_invalid_input"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-20",
+      "title": "Unsupported ticket schema version",
+      "pass": true,
+      "failures": [],
+      "http_status": 400,
+      "route": "rejected_invalid_input",
+      "seconds": 0.05,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-020",
+        "ticket": {
+          "schema_version": "ticket.v2",
+          "support_ticket_id": "TKT-020",
+          "support_ticket_desc": "Order SNX-1234 has not arrived."
+        },
+        "mode": "mock"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-020",
+        "support_ticket_id": "TKT-020",
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "skipped",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "mock"
+        },
+        "error": {
+          "code": "UNSUPPORTED_VERSION",
+          "message": "ticket.schema_version must be ticket.v1.",
+          "retryable": false
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "intake:UNSUPPORTED_VERSION",
+            "decision:skipped_invalid_input",
+            "agent_summary:skipped_invalid_input",
+            "customer_response:skipped_invalid_input",
+            "summary_evaluation:skipped_invalid_input",
+            "response_evaluation:skipped_invalid_input"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-21",
+      "title": "Course intake fields only (support_ticket_id + support_ticket_desc) normalise to request.v1",
+      "pass": true,
+      "failures": [],
+      "http_status": 200,
+      "route": "draft_ready_for_agent",
+      "seconds": 0.25,
+      "request": {
+        "support_ticket_id": "3",
+        "support_ticket_desc": "not working. please help.",
+        "mode": "mock",
+        "mock_scenario": "success"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "req-1267",
+        "support_ticket_id": "3",
+        "status": "completed",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "issue_type": "delivery_issue",
+            "customer_intent": "status_update",
+            "next_action": "check_order_status",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:3:req-1267",
+            "kind": "agent_summary",
+            "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "3",
+            "unknowns": [
+              "tracking status",
+              "expected delivery date"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:3:req-1267",
+            "kind": "customer_response",
+            "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "3",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:3:req-1267",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:3:req-1267",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "completed",
+            "agent_summary": "completed",
+            "customer_response": "completed",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "mock"
+        },
+        "error": null,
+        "review": {
+          "required": false,
+          "reasons": []
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-22",
+      "title": "Override URL outside the Pipeline Config allowlist is rejected before any stage is called (SSRF guard)",
+      "pass": true,
+      "failures": [],
+      "http_status": 400,
+      "route": "rejected_invalid_input",
+      "seconds": 0.05,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-22",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "success",
+        "mock_base_url_overrides": {
+          "decision": "http://attacker.example"
+        }
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-22",
+        "support_ticket_id": "TKT-001",
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "skipped",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "mock"
+        },
+        "error": {
+          "code": "INVALID_INPUT",
+          "message": "mock_base_url_overrides may only map stage names to URLs listed in Pipeline Config mock_base_url_override_allowlist.",
+          "retryable": false
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "intake:INVALID_INPUT",
+            "decision:skipped_invalid_input",
+            "agent_summary:skipped_invalid_input",
+            "customer_response:skipped_invalid_input",
+            "summary_evaluation:skipped_invalid_input",
+            "response_evaluation:skipped_invalid_input"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-23",
+      "title": "Malformed outbound request: the summary request loses support_ticket_desc and the mock answers 400 INVALID_INPUT like the HQ27 host",
+      "pass": true,
+      "failures": [],
+      "http_status": 200,
+      "route": "review_stage_failure",
+      "seconds": 0.23,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-23",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "success",
+        "mock_request_fault": "summary_request_missing_ticket_desc"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-23",
+        "support_ticket_id": "TKT-001",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "issue_type": "delivery_issue",
+            "customer_intent": "status_update",
+            "next_action": "check_order_status",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": null,
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-23",
+            "kind": "customer_response",
+            "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": []
+          },
+          "summary_evaluation": null,
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-23",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "completed",
+            "agent_summary": "failed",
+            "customer_response": "completed",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "completed"
+          },
+          "mode": "mock"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "agent_summary:failed:INVALID_INPUT",
+            "agent_summary:INVALID_INPUT",
+            "summary_evaluation:skipped_no_usable_artifact"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-24",
+      "title": "Malformed outbound request: the response judge is sent a null artifact and the mock answers 400 INVALID_INPUT like the HQ27 host",
+      "pass": true,
+      "failures": [],
+      "http_status": 200,
+      "route": "review_stage_failure",
+      "seconds": 0.26,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-24",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "success",
+        "mock_request_fault": "response_judge_request_null_artifact"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-24",
+        "support_ticket_id": "TKT-001",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "issue_type": "delivery_issue",
+            "customer_intent": "status_update",
+            "next_action": "check_order_status",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-24",
+            "kind": "agent_summary",
+            "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": [
+              "tracking status",
+              "expected delivery date"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-24",
+            "kind": "customer_response",
+            "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-24",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "completed",
+            "agent_summary": "completed",
+            "customer_response": "completed",
+            "summary_evaluation": "completed",
+            "response_evaluation": "failed"
+          },
+          "mode": "mock"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "response_evaluation:failed:INVALID_INPUT",
+            "response_evaluation:INVALID_INPUT"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-25",
+      "title": "Decision flagged for review (borderline Jev check); every other stage passes",
+      "pass": true,
+      "failures": [],
+      "http_status": 200,
+      "route": "review_decision_flagged",
+      "seconds": 0.28,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-25",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "decision_flagged"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-25",
+        "support_ticket_id": "TKT-001",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "issue_type": "delivery_issue",
+            "customer_intent": "status_update",
+            "next_action": "check_order_status",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": [
+              "borderline check 'next_action' (p_yes=0.58)"
+            ]
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-25",
+            "kind": "agent_summary",
+            "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": [
+              "tracking status",
+              "expected delivery date"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-25",
+            "kind": "customer_response",
+            "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-25",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Preserves the reported facts and keeps the unverified delivery status as an unknown.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-25",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "needs_review",
+            "agent_summary": "needs_review",
+            "customer_response": "needs_review",
+            "summary_evaluation": "completed",
+            "response_evaluation": "completed"
+          },
+          "mode": "mock"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:decision_uncertain",
+            "agent_summary:decision_requires_review",
+            "customer_response:decision_requires_review"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-26",
+      "title": "Summary judge passes the rubric but still asks for review, for a reason outside the other lanes (deliberately non-conformant judge reply)",
+      "pass": true,
+      "failures": [],
+      "http_status": 200,
+      "route": "review_other",
+      "seconds": 0.25,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-26",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "summary_judge_other_reason"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-26",
+        "support_ticket_id": "TKT-001",
+        "status": "needs_review",
+        "data": {
+          "decision": {
+            "schema_version": "decision.v1",
+            "provider": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "issue_type": "delivery_issue",
+            "customer_intent": "status_update",
+            "next_action": "check_order_status",
+            "needs_clarification": false,
+            "missing_information": [],
+            "uncertainty_reasons": []
+          },
+          "agent_summary": {
+            "schema_version": "generation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-26",
+            "kind": "agent_summary",
+            "text": "Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "summary.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": [
+              "tracking status",
+              "expected delivery date"
+            ]
+          },
+          "customer_response": {
+            "schema_version": "generation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-26",
+            "kind": "customer_response",
+            "text": "I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.",
+            "generator": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "prompt_version": "response.v2",
+            "source_ticket_id": "TKT-001",
+            "unknowns": []
+          },
+          "summary_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "agent_summary:TKT-001:run-mock-26",
+            "target": "agent_summary",
+            "rubric_version": "summary-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "accuracy": 4,
+              "coverage": 4,
+              "concision": 4,
+              "uncertainty": 4
+            },
+            "critical_flags": [],
+            "rationale": "Meets every rubric line, but the judge reports low confidence in its own reading of the ticket.",
+            "verdict": "pass"
+          },
+          "response_evaluation": {
+            "schema_version": "evaluation.v1",
+            "artifact_id": "customer_response:TKT-001:run-mock-26",
+            "target": "customer_response",
+            "rubric_version": "response-rubric.v1",
+            "judge": {
+              "id": "mock",
+              "version": "hq05-mock-pack.v5"
+            },
+            "scores": {
+              "grounding": 4,
+              "empathy": 4,
+              "clarity": 4,
+              "next_step": 4
+            },
+            "critical_flags": [],
+            "rationale": "Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.",
+            "verdict": "pass"
+          },
+          "stage_statuses": {
+            "decision": "completed",
+            "agent_summary": "completed",
+            "customer_response": "completed",
+            "summary_evaluation": "needs_review",
+            "response_evaluation": "completed"
+          },
+          "mode": "mock"
+        },
+        "error": null,
+        "review": {
+          "required": true,
+          "reasons": [
+            "summary_evaluation:judge_low_confidence"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-27",
+      "title": "Unknown mock_scenario is rejected at intake as caller error (no stage is called)",
+      "pass": true,
+      "failures": [],
+      "http_status": 400,
+      "route": "rejected_invalid_input",
+      "seconds": 0.05,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-27",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "no_such_scenario"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-27",
+        "support_ticket_id": "TKT-001",
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "skipped",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "mock"
+        },
+        "error": {
+          "code": "INVALID_INPUT",
+          "message": "mock_scenario must be one of: success, incomplete_ticket, decision_flagged, summary_judge_low, summary_judge_other_reason, response_judge_critical, decision_refused, decision_failed_timeout, decision_transport_timeout, decision_schema_invalid, decision_id_mismatch, summary_malformed_json, response_upstream_503, summary_judge_no_body, response_judge_timeout, judge_verdict_conflict, decision_review_lost, judge_artifact_mismatch.",
+          "retryable": false
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "intake:INVALID_INPUT",
+            "decision:skipped_invalid_input",
+            "agent_summary:skipped_invalid_input",
+            "customer_response:skipped_invalid_input",
+            "summary_evaluation:skipped_invalid_input",
+            "response_evaluation:skipped_invalid_input"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-28",
+      "title": "Ticket description over HQ27's 16,384-character limit is rejected at intake (no stage is called)",
+      "pass": true,
+      "failures": [],
+      "http_status": 400,
+      "route": "rejected_invalid_input",
+      "seconds": 0.05,
+      "request": {
+        "support_ticket_id": "TKT-028",
+        "support_ticket_desc": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "mode": "mock"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "req-1298",
+        "support_ticket_id": "TKT-028",
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "skipped",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "mock"
+        },
+        "error": {
+          "code": "INVALID_INPUT",
+          "message": "support_ticket_desc must be at most 16384 characters.",
+          "retryable": false
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "intake:INVALID_INPUT",
+            "decision:skipped_invalid_input",
+            "agent_summary:skipped_invalid_input",
+            "customer_response:skipped_invalid_input",
+            "summary_evaluation:skipped_invalid_input",
+            "response_evaluation:skipped_invalid_input"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "MOCK-29",
+      "title": "Decision comes back completed although it asks for clarification: HQ27 review signal lost, typed invalid output",
+      "pass": true,
+      "failures": [],
+      "http_status": 502,
+      "route": "invalid_upstream_output",
+      "seconds": 0.11,
+      "request": {
+        "schema_version": "request.v1",
+        "request_id": "run-mock-29",
+        "ticket": {
+          "schema_version": "ticket.v1",
+          "support_ticket_id": "TKT-001",
+          "support_ticket_desc": "Order SNX-1234 has not arrived; please check status."
+        },
+        "mode": "mock",
+        "mock_scenario": "decision_review_lost"
+      },
+      "result": {
+        "schema_version": "result.v1",
+        "request_id": "run-mock-29",
+        "support_ticket_id": "TKT-001",
+        "status": "failed",
+        "data": {
+          "decision": null,
+          "agent_summary": null,
+          "customer_response": null,
+          "summary_evaluation": null,
+          "response_evaluation": null,
+          "stage_statuses": {
+            "decision": "failed",
+            "agent_summary": "skipped",
+            "customer_response": "skipped",
+            "summary_evaluation": "skipped",
+            "response_evaluation": "skipped"
+          },
+          "mode": "mock"
+        },
+        "error": {
+          "code": "INVALID_PROVIDER_OUTPUT",
+          "message": "decision returned completed although the decision carries HQ27 review signals",
+          "retryable": false
+        },
+        "review": {
+          "required": true,
+          "reasons": [
+            "decision:decision_review_signal_lost",
+            "agent_summary:skipped_decision_unusable",
+            "customer_response:skipped_decision_unusable",
+            "summary_evaluation:skipped_decision_unusable",
+            "response_evaluation:skipped_decision_unusable"
+          ]
+        }
+      }
+    }
+  ]
+}

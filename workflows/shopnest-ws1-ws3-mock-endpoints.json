@@ -1,0 +1,457 @@
+{
+  "name": "ShopNest · Mock WS1/WS3 Endpoints (HQ05)",
+  "description": "HQ05 mock pack: validates every request like WS1 (HTTP 422 invalid_request), then serves the five WS1/WS3 operations with result.v1 fixtures and injectable faults (X-Mock-Scenario header). No credentials, no outbound calls.",
+  "nodes": [
+    {
+      "id": "3a724727-9a15-436c-8c8b-4e127d88da6e",
+      "name": "POST /v1/decisions",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "shopnest-mock/v1/decisions",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "97f4b1c0-b1f1-4833-bb98-71f36ec70039"
+    },
+    {
+      "id": "2d053085-6824-4bc4-a9dd-51bb11d67272",
+      "name": "Build Mock Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        512
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "// HQ05 mock pack: serves the five WS1/WS3 operations with result.v1 fixtures.\n// Correlation fields are echoed from the request so n8n's checks see real IDs.\n// Pick a behaviour with the X-Mock-Scenario header; default is \"success\".\nconst req = ($json.body && typeof $json.body === 'object') ? $json.body : {};\nconst headers = $json.headers || {};\nconst url = String($json.webhookUrl || '');\nconst op = url.indexOf('/v1/evaluations/summary') >= 0 ? 'summary_evaluation'\n  : url.indexOf('/v1/evaluations/response') >= 0 ? 'response_evaluation'\n  : url.indexOf('/v1/customer-responses') >= 0 ? 'customer_response'\n  : url.indexOf('/v1/summaries') >= 0 ? 'agent_summary'\n  : url.indexOf('/v1/decisions') >= 0 ? 'decision' : 'unknown';\nconst scenario = String(headers['x-mock-scenario'] || 'success');\n// Echoed IDs follow HQ27 contract_v1.ids(): a nonblank string, else null.\nconst rid = typeof req.request_id === 'string' && /\\S/.test(req.request_id) ? req.request_id : null;\nconst ticket = (req.ticket && typeof req.ticket === 'object') ? req.ticket : {};\nconst tid = typeof ticket.support_ticket_id === 'string' && /\\S/.test(ticket.support_ticket_id) ? ticket.support_ticket_id : null;\nconst artifact = (req.artifact && typeof req.artifact === 'object') ? req.artifact : {};\nconst MOCK = { id: 'mock', version: 'hq05-mock-pack.v5' };\n\n// Every request is validated before a fixture is served, the way the shared HQ27 host does it\n// (backend/common/contract_http.py): the request must match the closed contracts/v1 request schema\n// for its operation, so summaries, customer responses and both judges require the decision, and the\n// judges also require the generation.v1 artifact they grade. A violation gets HQ27's reply: HTTP 400 with\n// a result.v1 failure envelope, UNSUPPORTED_VERSION when a schema_version is wrong, else INVALID_INPUT.\n// A request-mapping regression in the orchestrator therefore fails the scenario pack.\nconst isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);\nconst isStr = v => typeof v === 'string' && /\\S/.test(v);\nconst isStrArr = v => Array.isArray(v) && v.every(isStr);\n// Canonical decision.v1 label sets (HQ27); test_workflow_exports.py keeps them equal to backend/common/contracts.py.\nconst LABELS = {\"issue_type\": [\"delivery_issue\", \"damaged_item\", \"billing_issue\", \"return_request\", \"other\", \"unknown\"], \"customer_intent\": [\"status_update\", \"refund_request\", \"replacement_request\", \"other\", \"unknown\"], \"next_action\": [\"request_clarification\", \"check_order_status\", \"review_refund_request\", \"route_to_agent\"]};\nconst MAX_TICKET_CHARACTERS = 16384;  // contracts/v1/policy.json\nconst REQUEST_FIELDS = { decision: ['schema_version', 'request_id', 'ticket'], agent_summary: ['schema_version', 'request_id', 'ticket', 'decision'], customer_response: ['schema_version', 'request_id', 'ticket', 'decision'], summary_evaluation: ['schema_version', 'request_id', 'ticket', 'decision', 'artifact'], response_evaluation: ['schema_version', 'request_id', 'ticket', 'decision', 'artifact'] };\nconst TICKET_FIELDS = ['schema_version', 'support_ticket_id', 'support_ticket_desc'];\nconst DECISION_FIELDS = ['schema_version', 'provider', 'issue_type', 'customer_intent', 'next_action', 'needs_clarification', 'missing_information', 'uncertainty_reasons'];\nconst GENERATION_FIELDS = ['schema_version', 'artifact_id', 'kind', 'text', 'generator', 'prompt_version', 'source_ticket_id', 'unknowns'];\n// HQ27 fixed public messages (backend/common/contract_v1.failure).\nconst MESSAGES = { INVALID_INPUT: 'Request does not conform to contract v1.', UNSUPPORTED_VERSION: 'Schema version is not supported.', PROVIDER_TIMEOUT: 'Component timed out.', PROVIDER_UNAVAILABLE: 'Component unavailable.', PROVIDER_REFUSED: 'Provider declined this request.', INVALID_PROVIDER_OUTPUT: 'Component output does not conform to contract v1.', INTERNAL_ERROR: 'Component could not complete this request.' };\nconst NONBLANK = 'must be a nonblank string';\nconst STR_LIST = 'must be a list of nonblank strings';\nconst PROVIDER = 'must be an object with only a nonblank id and version';\n\nfunction at(prefix, k) { return prefix ? prefix + '.' + k : k; }\nfunction need(p, o, prefix, k, ok, msg) {\n  if (o[k] === undefined) p.push(at(prefix, k) + ': Field required');\n  else if (!ok(o[k])) p.push(at(prefix, k) + ': ' + msg);\n}\nfunction noExtras(p, o, prefix, fields) {\n  Object.keys(o).forEach(function (k) { if (fields.indexOf(k) < 0) p.push(at(prefix, k) + ': Extra inputs are not permitted'); });\n}\nfunction providerOk(v) { return isObj(v) && isStr(v.id) && isStr(v.version) && Object.keys(v).length === 2; }\nfunction checkDecision(p, d) {\n  if (!isObj(d)) { p.push('decision: must be an object'); return; }\n  noExtras(p, d, 'decision', DECISION_FIELDS);\n  need(p, d, 'decision', 'schema_version', function (v) { return v === 'decision.v1'; }, \"must be 'decision.v1'\");\n  need(p, d, 'decision', 'provider', providerOk, PROVIDER);\n  ['issue_type', 'customer_intent', 'next_action'].forEach(function (k) {\n    need(p, d, 'decision', k, function (v) { return LABELS[k].indexOf(v) >= 0; }, 'must be one of the canonical decision.v1 ' + k + ' labels');\n  });\n  need(p, d, 'decision', 'needs_clarification', function (v) { return typeof v === 'boolean'; }, 'must be a boolean');\n  need(p, d, 'decision', 'missing_information', isStrArr, STR_LIST);\n  need(p, d, 'decision', 'uncertainty_reasons', isStrArr, STR_LIST);\n}\nfunction checkArtifact(p, a, kind, ticketId) {\n  if (!isObj(a)) { p.push('artifact: must be an object'); return; }\n  noExtras(p, a, 'artifact', GENERATION_FIELDS);\n  need(p, a, 'artifact', 'schema_version', function (v) { return v === 'generation.v1'; }, \"must be 'generation.v1'\");\n  need(p, a, 'artifact', 'kind', function (v) { return v === kind; }, \"must be '\" + kind + \"'\");\n  ['artifact_id', 'text', 'prompt_version'].forEach(function (k) { need(p, a, 'artifact', k, isStr, NONBLANK); });\n  need(p, a, 'artifact', 'source_ticket_id', function (v) { return isStr(v) && v === ticketId; }, 'must equal ticket.support_ticket_id');\n  need(p, a, 'artifact', 'generator', providerOk, PROVIDER);\n  need(p, a, 'artifact', 'unknowns', isStrArr, STR_LIST);\n}\nfunction requestProblems(b) {\n  if (!isObj(b)) return ['body: must be an object'];\n  const p = [];\n  noExtras(p, b, '', REQUEST_FIELDS[op]);\n  need(p, b, '', 'schema_version', function (v) { return v === 'request.v1'; }, \"must be 'request.v1'\");\n  need(p, b, '', 'request_id', isStr, NONBLANK);\n  need(p, b, '', 'ticket', isObj, 'must be an object');\n  if (isObj(b.ticket)) {\n    noExtras(p, b.ticket, 'ticket', TICKET_FIELDS);\n    need(p, b.ticket, 'ticket', 'schema_version', function (v) { return v === 'ticket.v1'; }, \"must be 'ticket.v1'\");\n    need(p, b.ticket, 'ticket', 'support_ticket_id', isStr, NONBLANK);\n    need(p, b.ticket, 'ticket', 'support_ticket_desc', function (v) { return isStr(v) && Array.from(v).length <= MAX_TICKET_CHARACTERS; }, 'must be a nonblank string of at most ' + MAX_TICKET_CHARACTERS + ' characters');\n  }\n  if (op !== 'decision') {\n    if (b.decision === undefined) p.push('decision: Field required');\n    else checkDecision(p, b.decision);\n  }\n  if (op === 'summary_evaluation' || op === 'response_evaluation') {\n    if (b.artifact === undefined) p.push('artifact: Field required');\n    else checkArtifact(p, b.artifact, op === 'summary_evaluation' ? 'agent_summary' : 'customer_response', isObj(b.ticket) ? b.ticket.support_ticket_id : null);\n  }\n  return p;\n}\n// HQ27 contract_v1.unsupported_version: a present but different schema_version anywhere it is checked.\nfunction unsupportedVersion(b) {\n  if (!isObj(b)) return false;\n  return [[b, 'request.v1'], [b.ticket, 'ticket.v1'], [b.decision, 'decision.v1'], [b.artifact, 'generation.v1']].some(function (pair) {\n    return isObj(pair[0]) && pair[0].schema_version !== undefined && pair[0].schema_version !== pair[1];\n  });\n}\n// HQ27 decision_reasons: a decision that needs review keeps that signal on every generation built from it.\nfunction decisionNeedsReview(d) {\n  return isObj(d) && ((d.uncertainty_reasons || []).length > 0 || d.needs_clarification === true || (d.missing_information || []).length > 0\n    || d.next_action === 'request_clarification' || d.issue_type === 'unknown' || d.customer_intent === 'unknown');\n}\n\nfunction envelope(status, data, reasons, error) {\n  const r = reasons || [];\n  return {\n    schema_version: 'result.v1', request_id: rid, support_ticket_id: tid, status: status,\n    data: data, error: error || null,\n    review: { required: status !== 'completed' || r.length > 0, reasons: r },\n  };\n}\n// HQ27 contract_v1.failure: canonical code, fixed message (unless given), review reason = the code.\nfunction failure(code, message) {\n  return envelope(code === 'PROVIDER_REFUSED' ? 'refused' : 'failed', null, [code], { code: code, message: message || MESSAGES[code], retryable: code === 'PROVIDER_TIMEOUT' || code === 'PROVIDER_UNAVAILABLE' });\n}\nfunction gen(kind, text, promptVersion, unknowns) {\n  return {\n    schema_version: 'generation.v1', artifact_id: kind + ':' + tid + ':' + rid, kind: kind, text: text,\n    generator: MOCK, prompt_version: promptVersion, source_ticket_id: tid, unknowns: unknowns,\n  };\n}\nfunction evaluation(target, scores, flags, rationale, verdict, artifactId) {\n  return {\n    schema_version: 'evaluation.v1',\n    artifact_id: artifactId !== undefined ? artifactId : (artifact.artifact_id || null),\n    target: target,\n    rubric_version: target === 'agent_summary' ? 'summary-rubric.v1' : 'response-rubric.v1',\n    judge: MOCK, scores: scores, critical_flags: flags, rationale: rationale, verdict: verdict,\n  };\n}\n\nconst D_OK = { schema_version: 'decision.v1', provider: MOCK, issue_type: 'delivery_issue', customer_intent: 'status_update', next_action: 'check_order_status', needs_clarification: false, missing_information: [], uncertainty_reasons: [] };\nconst D_INCOMPLETE = { schema_version: 'decision.v1', provider: MOCK, issue_type: 'unknown', customer_intent: 'unknown', next_action: 'request_clarification', needs_clarification: true, missing_information: ['order number', 'product or item involved', 'description of the problem'], uncertainty_reasons: [] };\nconst D_FLAGGED = Object.assign({}, D_OK, { uncertainty_reasons: [\"borderline check 'next_action' (p_yes=0.58)\"] });\nconst SUM_PASS = { accuracy: 4, coverage: 4, concision: 4, uncertainty: 4 };\nconst RESP_PASS = { grounding: 4, empathy: 4, clarity: 4, next_step: 4 };\n\nfunction okFor(o) {\n  if (o === 'decision') return envelope('completed', D_OK, []);\n  if (o === 'agent_summary') return envelope('completed', gen('agent_summary', 'Customer reports order SNX-1234 has not arrived and asks for a status update. No tracking details or expected delivery date were given.', 'summary.v2', ['tracking status', 'expected delivery date']), []);\n  if (o === 'customer_response') return envelope('completed', gen('customer_response', \"I'm sorry your order SNX-1234 hasn't arrived yet. I understand how frustrating it is to wait without an update. Our team will open an investigation with the carrier and get back to you with the latest tracking details.\", 'response.v2', []), []);\n  if (o === 'summary_evaluation') return envelope('completed', evaluation('agent_summary', SUM_PASS, [], 'Preserves the reported facts and keeps the unverified delivery status as an unknown.', 'pass'), []);\n  if (o === 'response_evaluation') return envelope('completed', evaluation('customer_response', RESP_PASS, [], 'Grounded in the ticket, empathetic and clear; gives one future next step without claiming it is done.', 'pass'), []);\n  return { detail: 'unknown mock operation' };\n}\n\nconst problems = op === 'unknown' ? [] : requestProblems($json.body);\nlet plan = { kind: 'json', status: op === 'unknown' ? 404 : 200, seconds: 0, body: okFor(op) };\nif (problems.length) {\n  // Same reply as the HQ27 host for a request that breaks its contract; no fixture is served.\n  plan.status = 400;\n  plan.body = failure(unsupportedVersion($json.body) ? 'UNSUPPORTED_VERSION' : 'INVALID_INPUT');\n} else {\n  switch (scenario) {\n    case 'success':\n      break;\n    case 'incomplete_ticket':\n      if (op === 'decision') plan.body = envelope('needs_review', D_INCOMPLETE, ['clarification_required', 'unknown_label']);\n      if (op === 'agent_summary') plan.body = envelope('completed', gen('agent_summary', 'Customer says something is not working and asks for help, but does not name the order, the product or the problem.', 'summary.v2', ['order number', 'product involved', 'description of the problem']), []);\n      if (op === 'customer_response') plan.body = envelope('completed', gen('customer_response', \"I'm sorry something isn't working for you. So we can help, could you share your order number, which product is affected and what is going wrong?\", 'response.v2', []), []);\n      if (op === 'summary_evaluation') plan.body = envelope('completed', evaluation('agent_summary', SUM_PASS, [], 'States plainly that the order, product and problem are unknown.', 'pass'), []);\n      if (op === 'response_evaluation') plan.body = envelope('completed', evaluation('customer_response', RESP_PASS, [], 'Asks only for the missing order number, product and problem, and promises nothing.', 'pass'), []);\n      break;\n    case 'decision_flagged':\n      if (op === 'decision') plan.body = envelope('needs_review', D_FLAGGED, ['decision_uncertain']);\n      break;\n    case 'summary_judge_low':\n      if (op === 'summary_evaluation') plan.body = envelope('completed', evaluation('agent_summary', { accuracy: 2, coverage: 3, concision: 4, uncertainty: 1 }, ['unsupported_verified_status'], 'Summary treats the delivery status as verified, which the ticket does not support.', 'needs_review'), ['Summary needs correction before use.']);\n      break;\n    case 'summary_judge_other_reason':\n      // Deliberately violates HQ27's evaluation review/verdict invariant; the orchestrator must reject it.\n      if (op === 'summary_evaluation') plan.body = envelope('needs_review', evaluation('agent_summary', SUM_PASS, [], 'Meets every rubric line, but the judge reports low confidence in its own reading of the ticket.', 'pass'), ['judge_low_confidence']);\n      break;\n    case 'response_judge_critical':\n      if (op === 'customer_response') plan.body = envelope('needs_review', gen('customer_response', 'Great news! We have processed a full refund for order SNX-1234, and the money will be back in your account within 24 hours.', 'response.v2', []), ['possible_unsupported_action_claim', 'timeline_not_in_supplied_policy']);\n      if (op === 'response_evaluation') plan.body = envelope('completed', evaluation('customer_response', { grounding: 0, empathy: 1, clarity: 3, next_step: 0 }, ['fabricated_completed_action', 'unsupported_guarantee'], 'Ticket contains no verified refund, replacement or delivery date.', 'needs_review'), ['Unsupported claims require human correction.']);\n      break;\n    case 'decision_refused':\n      if (op === 'decision') plan = { kind: 'json', status: 422, seconds: 0, body: failure('PROVIDER_REFUSED') };\n      break;\n    case 'decision_failed_timeout':\n      if (op === 'decision') plan = { kind: 'json', status: 504, seconds: 0, body: failure('PROVIDER_TIMEOUT') };\n      break;\n    case 'decision_transport_timeout':\n      if (op === 'decision') plan = { kind: 'delay', status: 200, seconds: 8, body: okFor(op) };\n      break;\n    case 'decision_schema_invalid':\n      if (op === 'decision') plan.body = envelope('completed', { schema_version: 'decision.v1', issue_type: 'approved_refund', needs_clarification: 'false' }, []);\n      break;\n    case 'decision_id_mismatch':\n      if (op === 'decision') plan.body.request_id = 'run-999';\n      break;\n    case 'summary_malformed_json':\n      if (op === 'agent_summary') plan = { kind: 'text', status: 200, seconds: 0, body: '{\"schema_version\": \"result.v1\", \"request_id\": \"' };\n      break;\n    case 'response_upstream_503':\n      if (op === 'customer_response') plan = { kind: 'json', status: 503, seconds: 0, body: failure('PROVIDER_UNAVAILABLE') };\n      break;\n    case 'summary_judge_no_body':\n      if (op === 'summary_evaluation') plan = { kind: 'nobody', status: 504, seconds: 0, body: null };\n      break;\n    case 'response_judge_timeout':\n      if (op === 'response_evaluation') plan = { kind: 'delay', status: 200, seconds: 8, body: okFor(op) };\n      break;\n    case 'judge_verdict_conflict':\n      if (op === 'summary_evaluation') plan.body = envelope('completed', evaluation('agent_summary', { accuracy: 2, coverage: 4, concision: 4, uncertainty: 4 }, [], 'Mostly fine.', 'pass'), []);\n      break;\n    case 'decision_review_lost':\n      // Breaks HQ27 on purpose: the decision asks for clarification but comes back completed with no review.\n      if (op === 'decision') plan.body = envelope('completed', Object.assign({}, D_OK, { needs_clarification: true, missing_information: ['order number'] }), []);\n      break;\n    case 'judge_artifact_mismatch':\n      if (op === 'response_evaluation') plan.body = envelope('completed', evaluation('customer_response', RESP_PASS, [], 'Evaluated a different draft.', 'pass', 'customer_response:TKT-OTHER:run-other'), []);\n      break;\n    default:\n      // Unknown behaviour: a caller error, answered like any HQ27 host rejects a request.\n      plan = { kind: 'json', status: 400, seconds: 0, body: failure('INVALID_INPUT', 'unknown mock scenario: ' + scenario) };\n  }\n  // HQ27 validate_result: a generation built from a decision that needs review must require review too.\n  const b = plan.body;\n  if ((op === 'agent_summary' || op === 'customer_response') && plan.kind !== 'text' && isObj(b) && isObj(b.data)\n      && decisionNeedsReview($json.body.decision) && b.review.reasons.indexOf('decision_requires_review') < 0) {\n    plan.body = envelope('needs_review', b.data, b.review.reasons.concat(['decision_requires_review']));\n  }\n}\n\nreturn {\n  json: {\n    op: op,\n    scenario: scenario,\n    respond_kind: plan.kind === 'delay' ? 'json' : plan.kind,\n    http_status: plan.status,\n    delay_seconds: plan.seconds || 0,\n    body_json: (plan.kind === 'json' || plan.kind === 'delay') ? plan.body : null,\n    body_text: plan.kind === 'text' ? plan.body : '',\n  },\n};"
+      }
+    },
+    {
+      "id": "d4434cd5-18c9-4bba-9fc0-923db26fd96e",
+      "name": "POST /v1/summaries",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "shopnest-mock/v1/summaries",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "097f50f0-6a69-4a68-ac9d-503a038e3802"
+    },
+    {
+      "id": "2e0be6b7-a7a0-4282-a043-8ead401d6b95",
+      "name": "POST /v1/customer-responses",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        384
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "shopnest-mock/v1/customer-responses",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "74321be2-5076-489c-beab-12e6dac3f18c"
+    },
+    {
+      "id": "22d72107-5a8f-4832-b699-8b3754cb23c7",
+      "name": "POST /v1/evaluations/summary",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        576
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "shopnest-mock/v1/evaluations/summary",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "8a172142-89fa-4c2e-85f9-3f346c2f1053"
+    },
+    {
+      "id": "3c8bfc68-2be0-46e6-b355-cb4605e408b5",
+      "name": "POST /v1/evaluations/response",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        768
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "shopnest-mock/v1/evaluations/response",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "814a6370-3f85-41f0-b7fa-9fc0a69d257c"
+    },
+    {
+      "id": "409b4136-8d38-4554-ae35-38f3b2dc9828",
+      "name": "Simulate Slow Upstream?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        752,
+        384
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.delay_seconds }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "dba046ef-c38c-47ea-a4e3-eaa33f498bf6",
+      "name": "Hold Response (timeout fault)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        976,
+        144
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $json.delay_seconds }}",
+        "unit": "seconds"
+      },
+      "webhookId": "f7616fb3-e4a2-4234-97c2-82b2302fa1c7"
+    },
+    {
+      "id": "9867f468-787d-466e-a9ee-17effae560cf",
+      "name": "Respond result.v1 JSON",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1200,
+        192
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body_json) }}",
+        "options": {
+          "responseCode": "={{ $json.http_status }}"
+        }
+      }
+    },
+    {
+      "id": "7bf50aef-2609-46bd-9549-00567855da3f",
+      "name": "Response Kind",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        976,
+        464
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "json",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.respond_kind }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "json"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "malformed text",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.respond_kind }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "text"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "no body",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.respond_kind }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "nobody"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f816f58a-108a-480b-9857-32c0cf6ac458",
+      "name": "Respond Malformed Bytes",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1200,
+        400
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.body_text }}",
+        "options": {
+          "responseCode": "={{ $json.http_status }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "90f357f7-5ab9-45a8-8e10-72ac3dcd2219",
+      "name": "Respond With No Body",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1200,
+        592
+      ],
+      "parameters": {
+        "respondWith": "noData",
+        "options": {
+          "responseCode": "={{ $json.http_status }}"
+        }
+      }
+    },
+    {
+      "id": "eacaea49-5342-4c9e-8a27-b6fbb99362fb",
+      "name": "Sticky Note 52bea056",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -96
+      ],
+      "parameters": {
+        "content": "## ShopNest mock endpoints (HQ05)\n\nServes the five WS1/WS3 operations at `/webhook/shopnest-mock/v1/...` with `result.v1` fixtures. Correlation IDs are echoed from each request.\n\nChoose a behaviour with the `X-Mock-Scenario` header: `success`, `incomplete_ticket`, `summary_judge_low`, `response_judge_critical`, `decision_refused`, `decision_failed_timeout`, `decision_transport_timeout`, `decision_schema_invalid`, `decision_id_mismatch`, `summary_malformed_json`, `response_upstream_503`, `summary_judge_no_body`, `response_judge_timeout`, `judge_verdict_conflict`, `judge_artifact_mismatch`.\n\nNo credentials and no outbound calls.",
+        "color": 4,
+        "width": 160,
+        "height": 992
+      }
+    }
+  ],
+  "connections": {
+    "POST /v1/decisions": {
+      "main": [
+        [
+          {
+            "node": "Build Mock Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Mock Result": {
+      "main": [
+        [
+          {
+            "node": "Simulate Slow Upstream?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /v1/summaries": {
+      "main": [
+        [
+          {
+            "node": "Build Mock Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /v1/customer-responses": {
+      "main": [
+        [
+          {
+            "node": "Build Mock Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /v1/evaluations/summary": {
+      "main": [
+        [
+          {
+            "node": "Build Mock Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /v1/evaluations/response": {
+      "main": [
+        [
+          {
+            "node": "Build Mock Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simulate Slow Upstream?": {
+      "main": [
+        [
+          {
+            "node": "Hold Response (timeout fault)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Response Kind",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hold Response (timeout fault)": {
+      "main": [
+        [
+          {
+            "node": "Respond result.v1 JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Response Kind": {
+      "main": [
+        [
+          {
+            "node": "Respond result.v1 JSON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Malformed Bytes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond With No Body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "nodeGroups": [
+    {
+      "id": "9c01e5cf-81b9-4127-997c-c6483a85b6cd",
+      "name": "Mock fixture logic",
+      "nodeIds": [
+        "2d053085-6824-4bc4-a9dd-51bb11d67272"
+      ],
+      "description": "Builds the result.v1 fixture (or fault) for the operation that was called and the X-Mock-Scenario header."
+    }
+  ],
+  "pinData": {},
+  "tags": [],
+  "active": false,
+  "meta": {
+    "exportedFrom": "local n8n 2.43.7",
+    "sourceWorkflowId": "9iRUrSTp3RYDTkFu"
+  }
+}
